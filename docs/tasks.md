@@ -46,7 +46,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 - [x] **1.7 Question bank.** Add the question schema, `data/questions.json` with 2 questions per topic, and `lib/questions.ts` to read and check it.
   - Done when: a wrong field in the JSON file stops `npm run build` with a clear message. If nothing uses the file yet, import it in `app/page.tsx`.
-- [ ] **1.8 Topic list (F1).** Show the topics on the home page with a Server Component.
+- [x] **1.8 Topic list (F1).** Show the topics on the home page with a Server Component.
   - Done when: each topic links to `/practice/<topic>`.
 - [ ] **1.9 Practice page (F2).** Show a question at `/practice/[topic]` and add "Next question". An unknown topic shows the 404 page.
   - Done when: "Next question" changes the question, and `keyPoints` are not in the page source.

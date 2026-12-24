@@ -1,6 +1,7 @@
 import Link from "next/link";
-// Checks the question bank during the build. Task 1.8 will use the questions.
-import "@/lib/questions";
+import { questions } from "@/lib/questions";
+import { topicSchema } from "@/lib/schemas/question";
+import { topicNames } from "@/lib/topics";
 
 export default function HomePage() {
   return (
@@ -9,15 +10,38 @@ export default function HomePage() {
         Practice for your frontend interview
       </h1>
       <p className="mt-4 text-lg text-stone-600">
-        Interview questions are coming soon. For now, you can send a message to
-        the AI and see how it replies.
+        Pick a topic to get an interview question.
       </p>
-      <Link
-        href="/chat"
-        className="mt-8 inline-block rounded-lg bg-teal-700 px-5 py-3 font-medium text-white transition-colors hover:bg-teal-800"
-      >
-        Try the chat
-      </Link>
+      <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+        {topicSchema.options.map((topic) => {
+          const count = questions.filter((q) => q.topic === topic).length;
+          return (
+            <li key={topic}>
+              <Link
+                href={`/practice/${topic}`}
+                className="block rounded-xl border border-stone-200 bg-white p-5 shadow-sm transition-colors hover:border-teal-700"
+              >
+                <span className="block text-lg font-semibold text-teal-800">
+                  {topicNames[topic]}
+                </span>
+                <span className="mt-1 block text-sm text-stone-600">
+                  {count} {count === 1 ? "question" : "questions"}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-8 text-stone-600">
+        You can also{" "}
+        <Link
+          href="/chat"
+          className="font-medium text-teal-800 underline underline-offset-4 hover:text-teal-900"
+        >
+          try the chat
+        </Link>
+        .
+      </p>
     </>
   );
 }
