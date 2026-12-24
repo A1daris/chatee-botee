@@ -1,8 +1,15 @@
 # Tasks
 
-One task is one commit. A task is done when its "Done when" check passes. Requirements (F1, F2 and so on) are in [spec.md](spec.md).
+One task is one branch and one pull request. A task is done when its "Done when" check passes and the pull request is merged. Requirements (F1, F2 and so on) are in [spec.md](spec.md).
 
 Releases 1 to 3 are split into tasks. Releases 4 to 9 are outlines; split each one before it starts.
+
+## Before task 1.1
+
+- [x] Add the starter files to `main` through a pull request.
+- [x] In the GitHub settings, allow only squash merging, use the pull request title as the commit message, and delete branches after a merge.
+- [x] Add a rule for `main`: changes need a pull request, with 0 required approvals. Block force pushes.
+- [x] Install the GitHub CLI and sign in: `gh auth login`.
 
 ## Release 1: practice chat
 
@@ -107,7 +114,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a type error makes the workflow fail.
 - [ ] **3.10 CI: browser tests.** Add Playwright to the workflow and save the report when a test fails.
   - Done when: both jobs are green on a pull request.
-- [ ] **3.11 Protect `main`.** Require the CI jobs before a merge. Add the CI badge to the README.
+- [ ] **3.11 Required checks.** Add the CI jobs to the rule for `main`, so they must pass before a merge. Add the CI badge to the README.
   - Done when: a pull request with a failing test can't be merged.
 
 ## Release 4: saved sessions
