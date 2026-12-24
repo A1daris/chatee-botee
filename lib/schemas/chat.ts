@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const MAX_MESSAGES = 10;
 export const MAX_MESSAGE_LENGTH = 4000;
+// Above any reply of 800 tokens, so it only stops made-up assistant messages.
+export const MAX_REPLY_LENGTH = 8000;
 
 const textPartSchema = z.object({ type: z.literal("text"), text: z.string() });
 
@@ -29,23 +31,23 @@ export const chatRequestSchema = z.object({
       error: "The last message must be from the user",
     })
     .refine((messages) => messages.every(hasValidLength), {
-      error: `A user message must have 1 to ${MAX_MESSAGE_LENGTH} characters`,
-    }),
+      error: "A message is empty or too long",
+    })
+    // A reply that was stopped early can be empty, and the model rejects it.
+    .transform((messages) => messages.filter((m) => getText(m) !== "")),
 });
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
-export const chatResponseSchema = z.object({
-  reply: z.string(),
-});
-
-export type ChatResponse = z.infer<typeof chatResponseSchema>;
-
-function hasValidLength({ role, parts }: ChatMessage) {
-  if (role !== "user") return true;
-  const { length } = parts
+function getText({ parts }: ChatMessage) {
+  return parts
     .map((part) => part.text)
     .join("")
     .trim();
+}
+
+function hasValidLength(message: ChatMessage) {
+  const { length } = getText(message);
+  if (message.role === "assistant") return length <= MAX_REPLY_LENGTH;
   return length >= 1 && length <= MAX_MESSAGE_LENGTH;
 }

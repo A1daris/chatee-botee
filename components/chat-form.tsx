@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { chatResponseSchema, type ChatRequest } from "@/lib/schemas/chat";
+import { z } from "zod";
+import type { ChatRequest } from "@/lib/schemas/chat";
 import { errorResponseSchema } from "@/lib/schemas/error";
 
 type Status =
@@ -97,11 +98,14 @@ async function requestReply(body: ChatRequest): Promise<Status> {
     };
   }
 
-  const data: unknown = await response.json().catch(() => null);
-  const reply = chatResponseSchema.safeParse(data);
-  if (response.ok && reply.success) {
-    return { type: "reply", text: reply.data.reply };
+  if (response.ok) {
+    const text = readReply(await response.text());
+    return text
+      ? { type: "reply", text }
+      : { type: "error", text: "Something went wrong. Try again." };
   }
+
+  const data: unknown = await response.json().catch(() => null);
 
   const failure = errorResponseSchema.safeParse(data);
   return {
@@ -110,4 +114,19 @@ async function requestReply(body: ChatRequest): Promise<Status> {
       ? failure.data.error.message
       : "Something went wrong. Try again.",
   };
+}
+
+const textDeltaSchema = z.object({
+  type: z.literal("text-delta"),
+  delta: z.string(),
+});
+
+// Waits for the whole stream. Task 1.13 replaces this form with useChat.
+function readReply(events: string) {
+  return events
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => textDeltaSchema.safeParse(JSON.parse(line.slice(6))))
+    .map((chunk) => (chunk.success ? chunk.data.delta : ""))
+    .join("");
 }

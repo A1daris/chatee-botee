@@ -106,7 +106,7 @@ Request: `{ questionId, messages }`, where `messages` are AI SDK UI messages.
 
 - The browser sends only the last 10 messages.
 - The last message is from the user.
-- A user message has 1 to 4,000 characters after trimming.
+- A user message has 1 to 4,000 characters after trimming. An assistant message has up to 8,000.
 - The server finds the question by `questionId`. An unknown id is `INVALID_REQUEST`.
 
 Response: an AI SDK UI message stream, sent as server-sent events.

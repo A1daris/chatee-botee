@@ -57,7 +57,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the key is in `.env.local` and Vercel, and `git status` doesn't show `.env.local`.
 - [x] **1.11 Request check.** Change `POST /api/chat` to the request from section 6 of the spec, with its schema and the error helper. It checks the request and returns a fixed reply, without AI.
   - Done when: `curl` with an empty message, a long message and an unknown `questionId` returns 400 `INVALID_REQUEST`.
-- [ ] **1.12 Streaming endpoint (F4).** Add the prompt from section 7 of the spec and stream the model's answer.
+- [x] **1.12 Streaming endpoint (F4).** Add the prompt from section 7 of the spec and stream the model's answer.
   - Done when: `curl -N` shows the answer arriving in parts.
 - [ ] **1.13 Chat UI (F3, F4, F6).** Install `@ai-sdk/react`. Add the answer form and the message list to the practice page. Remove `/chat`.
   - Done when: feedback appears while it is written, and a follow-up uses the earlier messages.
