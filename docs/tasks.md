@@ -55,7 +55,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 - [ ] **1.10 AI model.** Choose a free-tier model, using what you learned from the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
   - Done when: the key is in `.env.local` and Vercel, and `git status` doesn't show `.env.local`.
-- [ ] **1.11 Request check.** Change `POST /api/chat` to the request from section 6 of the spec, with its schema and the error helper. It checks the request and returns a fixed reply, without AI.
+- [x] **1.11 Request check.** Change `POST /api/chat` to the request from section 6 of the spec, with its schema and the error helper. It checks the request and returns a fixed reply, without AI.
   - Done when: `curl` with an empty message, a long message and an unknown `questionId` returns 400 `INVALID_REQUEST`.
 - [ ] **1.12 Streaming endpoint (F4).** Add the prompt from section 7 of the spec and stream the model's answer.
   - Done when: `curl -N` shows the answer arriving in parts.

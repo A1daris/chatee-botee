@@ -1,0 +1,22 @@
+import type { ErrorCode, ErrorResponse } from "@/lib/schemas/error";
+
+// Statuses and messages from section 6 of docs/spec.md.
+const errors: Record<ErrorCode, { status: number; message: string }> = {
+  INVALID_REQUEST: {
+    status: 400,
+    message: "Something is wrong with this message. Check it and send again.",
+  },
+  AI_UNAVAILABLE: {
+    status: 502,
+    message: "The AI is busy. Try again in a minute.",
+  },
+  AI_TIMEOUT: { status: 504, message: "This takes too long. Try again." },
+  INTERNAL_ERROR: { status: 500, message: "Something went wrong. Try again." },
+};
+
+export function errorResponse(code: ErrorCode) {
+  const { status, message } = errors[code];
+  return Response.json({ error: { code, message } } satisfies ErrorResponse, {
+    status,
+  });
+}

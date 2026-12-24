@@ -10,7 +10,7 @@ type Status =
   | { type: "reply"; text: string }
   | { type: "error"; text: string };
 
-export function ChatForm() {
+export function ChatForm({ questionId }: { questionId: string }) {
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<Status>({ type: "idle" });
 
@@ -18,7 +18,14 @@ export function ChatForm() {
 
   async function send() {
     setStatus({ type: "loading" });
-    setStatus(await requestReply({ message }));
+    setStatus(
+      await requestReply({
+        questionId,
+        messages: [
+          { id: "1", role: "user", parts: [{ type: "text", text: message }] },
+        ],
+      }),
+    );
   }
 
   return (
