@@ -11,7 +11,7 @@ export default function ChatPage() {
     <>
       <h1 className="text-3xl font-bold tracking-tight">Chat</h1>
       <p className="mt-2 mb-6 text-stone-600">
-        The AI is off for now, so every message gets the same reply.
+        Your message is an answer to this question: {question.text}
       </p>
       <ChatForm questionId={question.id} />
     </>
