@@ -48,7 +48,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a wrong field in the JSON file stops `npm run build` with a clear message. If nothing uses the file yet, import it in `app/page.tsx`.
 - [x] **1.8 Topic list (F1).** Show the topics on the home page with a Server Component.
   - Done when: each topic links to `/practice/<topic>`.
-- [ ] **1.9 Practice page (F2).** Show a question at `/practice/[topic]` and add "Next question". An unknown topic shows the 404 page.
+- [x] **1.9 Practice page (F2).** Show a question at `/practice/[topic]` and add "Next question". An unknown topic shows the 404 page.
   - Done when: "Next question" changes the question, and `keyPoints` are not in the page source.
 
 ### Streamed feedback
