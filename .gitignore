@@ -1,0 +1,12 @@
+node_modules/
+
+# Build output
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Secrets
+.env*
+!.env.example
