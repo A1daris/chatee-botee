@@ -21,7 +21,15 @@ Each script exists only after the task that adds it.
 - Install only the packages that the task names. If another one is needed, stop and ask.
 - Write config files by hand with only the options the project needs. Don't run `create-next-app` or other generators.
 - When the task is done, run its "Done when" check and show the output. Then list each changed file with one line on why it changed, and stop. Don't start the next task.
-- Commit only when asked. One task is one commit, in the form `feat(1.9): show a question for a topic`.
+
+## Git and pull requests
+
+- One task is one branch and one pull request. Never commit to `main`.
+- Start each task from an up-to-date `main`. Branch name: type, task number, short name, for example `feat/1.9-practice-page`.
+- Commit messages and pull request titles use Conventional Commits: `feat(practice): show a question for a topic`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`.
+- The title says what changed, in the imperative, up to 72 characters, without the task number. The body says why, if the title is not enough.
+- Commit, push and open the pull request with `gh pr create` only after an OK. Fill in `.github/pull_request_template.md` and put the task number there.
+- A person merges, with "Squash and merge", so `main` has one commit per task.
 
 ## Decisions
 
