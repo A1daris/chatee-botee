@@ -1,4 +1,6 @@
 import Link from "next/link";
+// Checks the question bank during the build. Task 1.8 will use the questions.
+import "@/lib/questions";
 
 export default function HomePage() {
   return (

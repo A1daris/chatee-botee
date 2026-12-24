@@ -1,0 +1,101 @@
+[
+  {
+    "id": "js-event-loop-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "A script calls setTimeout with a delay of 0, then Promise.resolve().then(), then console.log(). In what order do the two callbacks and the log run, and why?",
+    "keyPoints": [
+      "Synchronous code runs first, until the call stack is empty",
+      "Promise callbacks are microtasks, and all microtasks run before the next task",
+      "The setTimeout callback is a task, so it runs last",
+      "A delay of 0 is a minimum delay, not a promise to run immediately"
+    ]
+  },
+  {
+    "id": "js-closures-memory-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "How can a closure cause a memory leak in a long-running web app? Give an example, and explain how you would find and fix it.",
+    "keyPoints": [
+      "A closure keeps the variables it uses reachable, so they can't be garbage collected while the function is reachable",
+      "Typical causes are event listeners, timers, subscriptions and caches that are never cleaned up",
+      "Compare heap snapshots in the browser's memory tools and look at what retains the objects",
+      "Fix it by removing the listener, clearing the timer, unsubscribing or limiting the cache"
+    ]
+  },
+  {
+    "id": "ts-unknown-any-1",
+    "topic": "typescript",
+    "level": "middle",
+    "text": "What is the difference between unknown and any? Which one would you use for the result of JSON.parse(), and why?",
+    "keyPoints": [
+      "Any value can be assigned to both types",
+      "any turns off type checking for the value, and this spreads to the code that uses it",
+      "unknown must be narrowed or checked before it is used",
+      "JSON.parse() returns any, so treat the result as unknown and validate it at runtime"
+    ]
+  },
+  {
+    "id": "ts-discriminated-unions-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "How would you type the state of a data request that can be loading, successful or failed? Explain why your approach is better than one object with optional fields.",
+    "keyPoints": [
+      "Use a discriminated union with a shared literal field, such as status",
+      "Each state has only its own fields, so impossible combinations can't be written",
+      "Checking the shared field narrows the type to one state",
+      "An exhaustive check with never gives a compile error when a new state is not handled"
+    ]
+  },
+  {
+    "id": "react-keys-1",
+    "topic": "react",
+    "level": "middle",
+    "text": "Why does React need keys when you render a list? What can go wrong if you use the array index as the key?",
+    "keyPoints": [
+      "Keys tell React which item is which between renders",
+      "Keys must be unique among siblings and stay the same between renders",
+      "With index keys, state and input values can move to the wrong item after an insert, a delete or a reorder",
+      "Index keys are acceptable only for a list that never changes order and whose items have no state"
+    ]
+  },
+  {
+    "id": "react-effects-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "When is useEffect the wrong tool? Give two examples from real code and say what you would use instead.",
+    "keyPoints": [
+      "Effects are for synchronizing with something outside React",
+      "Calculate derived data during render, with useMemo only if the calculation is slow",
+      "Put logic caused by a user action in the event handler",
+      "Reset the state of a component with a key instead of an effect",
+      "Unneeded effects cause extra renders and can show stale values for a moment"
+    ]
+  },
+  {
+    "id": "browser-rendering-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "What does the browser do between receiving the HTML and showing pixels on the screen? Which steps run again when you change an element's width, and which when you change its transform?",
+    "keyPoints": [
+      "HTML becomes the DOM and CSS becomes the CSSOM; together they form the render tree",
+      "Then come layout, paint and compositing",
+      "A change of width usually needs layout, paint and compositing",
+      "A change of transform doesn't need layout, and often needs only compositing",
+      "CSS blocks rendering, and scripts without defer or async block HTML parsing"
+    ]
+  },
+  {
+    "id": "browser-cors-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "What problem does CORS solve? When does the browser send a preflight request, and what does CORS not protect against?",
+    "keyPoints": [
+      "The same-origin policy stops a page from reading responses from other origins, and CORS lets a server allow it",
+      "A preflight is an OPTIONS request, sent before requests that are not simple, for example with PUT, DELETE, a JSON content type or custom headers",
+      "The server answers with the Access-Control-Allow headers, and requests with credentials need an exact origin, not a wildcard",
+      "The browser enforces CORS, so it doesn't replace authentication or stop calls from other clients",
+      "CORS alone doesn't prevent CSRF, because simple requests are still sent"
+    ]
+  }
+]
