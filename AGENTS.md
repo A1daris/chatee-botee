@@ -1,0 +1,51 @@
+# ChateeBotee
+
+Interview practice chat for frontend developers. Next.js App Router, TypeScript, Gemini through the AI SDK.
+
+- What to build: `docs/spec.md`
+- What to do next: `docs/tasks.md`
+
+## Commands
+
+Each script exists only after the task that adds it.
+
+- Dev server: `npm run dev`
+- Types, lint and formatting together: `npm run check`
+- Unit tests, one file: `npx vitest run path/to/file.test.ts`
+- Browser tests, one file: `npx playwright test e2e/file.spec.ts`
+
+## Workflow
+
+- Work on one task from `docs/tasks.md` at a time. Change only what that task needs.
+- Before you write config or use a library API, read its docs in `node_modules` (`next/dist/docs/`, `ai/docs/`). Next.js 16 and AI SDK 7 differ from older versions.
+- Install only the packages that the task names. If another one is needed, stop and ask.
+- Write config files by hand with only the options the project needs. Don't run `create-next-app` or other generators.
+- When the task is done, run its "Done when" check and show the output. Then list each changed file with one line on why it changed, and stop. Don't start the next task.
+- Commit only when asked. One task is one commit, in the form `feat(1.9): show a question for a topic`.
+
+## Decisions
+
+- Server Components by default. Add `"use client"` only to the smallest component that needs state or browser events.
+- Zod schemas in `lib/schemas/` are the source for request, response and AI output types. Use `z.infer`, don't write the type twice.
+- Only `lib/ai/model.ts` imports a provider package, so the provider can change in one place.
+- API errors always have the shape and codes from section 6 of `docs/spec.md`.
+- Never log the text of an answer.
+- `next dev` adds its own marked block to this file. Keep it and commit it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
