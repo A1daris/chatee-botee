@@ -14,18 +14,18 @@ Releases 1 to 3 are split into tasks. Releases 4 to 9 are outlines; split each o
   - Done when: `npm run dev` shows the page and `npm run typecheck` passes.
 - [x] **1.3 ESLint.** Install `eslint@10` and `eslint-config-next`. Write `eslint.config.mjs`. Add the script `lint`.
   - Done when: `npm run lint` passes, and an unused variable gives a warning.
-- [ ] **1.4 Prettier.** Install `prettier`. Write its config and ignore file. Add the scripts `format`, `format:check` and `check` (types, lint and formatting).
+- [x] **1.4 Prettier.** Install `prettier`. Write its config and ignore file. Add the scripts `format`, `format:check` and `check` (types, lint and formatting).
   - Done when: `npm run check` passes.
-- [ ] **1.5 Tailwind CSS.** Install `tailwindcss` and `@tailwindcss/turbopack`. Connect it in `next.config.ts` and `app/globals.css`.
+- [x] **1.5 Tailwind CSS.** Install `tailwindcss` and `@tailwindcss/turbopack`. Connect it in `next.config.ts` and `app/globals.css`.
   - Done when: a Tailwind class changes the page in `npm run dev` and after `npm run build`.
 
 ### Chat MVP
 
 A small chat for trying different LLM APIs: one message, one reply. No history, streaming or questions yet.
 
-- [ ] **1.5.1 Model and endpoint.** Install `ai`, `@ai-sdk/google` and `zod`. Add `lib/ai/model.ts`, which reads `GEMINI_API_KEY` and gives a clear error if it is missing. Add `POST /api/chat`: it takes `{ message }` and returns `{ reply }`. Add `.env.example`, and a `.gitignore` that covers `.env.local`, `node_modules` and build output.
+- [x] **1.5.1 Model and endpoint.** Install `ai`, `@ai-sdk/google` and `zod`. Add `lib/ai/model.ts`, which reads `GEMINI_API_KEY` and gives a clear error if it is missing. Add `POST /api/chat`: it takes `{ message }` and returns `{ reply }`. Add `.env.example`, and a `.gitignore` that covers `.env.local`, `node_modules` and build output.
   - Done when: `curl` with a message returns a reply from Gemini, and a blank message returns 400 `INVALID_REQUEST`.
-- [ ] **1.5.2 Chat page.** Add `/chat` with a message field, a Send button and the reply. Show a loading state and an error message. Stop the AI call after 25 seconds with 504 `AI_TIMEOUT`.
+- [x] **1.5.2 Chat page.** Add `/chat` with a message field, a Send button and the reply. Show a loading state and an error message. Stop the AI call after 25 seconds with 504 `AI_TIMEOUT`.
   - Done when: a message sent in the browser gets a reply, and a wrong key and a timeout each show an error and keep the message.
 - [ ] **1.5.3 Switch the LLM API.** Add a second provider to `lib/ai/model.ts`. Choose the provider and model with `AI_PROVIDER` and `AI_MODEL` in `.env.local`. Show their names next to the reply.
   - Done when: changing only `.env.local` and restarting gets a reply from the other provider, and an unknown provider gives a clear error.
