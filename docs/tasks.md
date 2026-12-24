@@ -32,7 +32,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ### First deploy
 
-- [ ] **1.6 First deploy.** Push to GitHub and connect the repo to Vercel. Don't add API keys to Vercel yet: `/api/chat` has no daily limit.
+- [x] **1.6 First deploy.** Push to GitHub and connect the repo to Vercel. Don't add API keys to Vercel yet: `/api/chat` has no daily limit.
   - Done when: the page opens at the public URL on a phone.
 
 ### Questions
