@@ -44,7 +44,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ### Questions
 
-- [ ] **1.7 Question bank.** Add the question schema, `data/questions.json` with 2 questions per topic, and `lib/questions.ts` to read and check it.
+- [x] **1.7 Question bank.** Add the question schema, `data/questions.json` with 2 questions per topic, and `lib/questions.ts` to read and check it.
   - Done when: a wrong field in the JSON file stops `npm run build` with a clear message. If nothing uses the file yet, import it in `app/page.tsx`.
 - [ ] **1.8 Topic list (F1).** Show the topics on the home page with a Server Component.
   - Done when: each topic links to `/practice/<topic>`.
