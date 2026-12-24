@@ -150,6 +150,7 @@ In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can cle
 
 ## 7. AI behaviour
 
+- **Model:** `gemini-3.5-flash-lite`, set in `lib/ai/model.ts`. It is on the Gemini free tier and was the fastest of the free models tried in task 1.10. The name is a fixed version, not a `-latest` alias, so the model doesn't change without a pull request.
 - **Role:** a friendly senior interviewer. Direct, specific, no empty praise.
 - **Feedback format:** short plain text. First what is correct, then what is missing, then a stronger answer in 2 or 3 sentences.
 - **Input:** the question, its key points and the user's messages.
@@ -182,5 +183,5 @@ In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can cle
 
 ## 10. Open questions
 
-- The free quota of the chosen Gemini model. Check it in Google AI Studio during task 1.10.
+- The free quota of `gemini-3.5-flash-lite`. Google shows it only in [AI Studio](https://aistudio.google.com/rate-limit), for each project.
 - How long to keep saved sessions. Decide before release 4.

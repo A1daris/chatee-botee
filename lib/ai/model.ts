@@ -9,5 +9,5 @@ export function getModel() {
       "GEMINI_API_KEY is missing. Copy .env.example to .env.local and add your key.",
     );
   }
-  return createGoogle({ apiKey })("gemini-flash-lite-latest");
+  return createGoogle({ apiKey })("gemini-3.5-flash-lite");
 }
