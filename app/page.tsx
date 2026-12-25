@@ -32,16 +32,6 @@ export default function HomePage() {
           );
         })}
       </ul>
-      <p className="mt-8 text-stone-600">
-        You can also{" "}
-        <Link
-          href="/chat"
-          className="font-medium text-teal-800 underline underline-offset-4 hover:text-teal-900"
-        >
-          try the chat
-        </Link>
-        .
-      </p>
     </>
   );
 }

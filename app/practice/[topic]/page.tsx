@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PracticeChat } from "@/components/practice-chat";
 import { questions } from "@/lib/questions";
 import { topicSchema } from "@/lib/schemas/question";
 import { topicNames } from "@/lib/topics";
@@ -40,10 +41,14 @@ export default async function PracticePage({
           {question.text}
         </h2>
       </section>
+      <div className="mt-6">
+        {/* The key starts a new chat when the question changes. */}
+        <PracticeChat key={question.id} questionId={question.id} />
+      </div>
       {next && next.id !== question.id && (
         <Link
           href={`/practice/${topic.data}?question=${encodeURIComponent(next.id)}`}
-          className="mt-6 inline-block rounded-lg bg-teal-700 px-5 py-3 font-medium text-white transition-colors hover:bg-teal-800"
+          className="mt-6 inline-block rounded-lg border border-teal-700 px-5 py-3 font-medium text-teal-800 transition-colors hover:bg-teal-50"
         >
           Next question
         </Link>

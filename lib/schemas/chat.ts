@@ -19,7 +19,7 @@ const chatMessageSchema = z.object({
     .pipe(z.array(textPartSchema)),
 });
 
-export type ChatMessage = z.infer<typeof chatMessageSchema>;
+type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 export const chatRequestSchema = z.object({
   questionId: z.string().min(1),
@@ -36,8 +36,6 @@ export const chatRequestSchema = z.object({
     // A reply that was stopped early can be empty, and the model rejects it.
     .transform((messages) => messages.filter((m) => getText(m) !== "")),
 });
-
-export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 function getText({ parts }: ChatMessage) {
   return parts

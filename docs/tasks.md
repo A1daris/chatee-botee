@@ -59,7 +59,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `curl` with an empty message, a long message and an unknown `questionId` returns 400 `INVALID_REQUEST`.
 - [x] **1.12 Streaming endpoint (F4).** Add the prompt from section 7 of the spec and stream the model's answer.
   - Done when: `curl -N` shows the answer arriving in parts.
-- [ ] **1.13 Chat UI (F3, F4, F6).** Install `@ai-sdk/react`. Add the answer form and the message list to the practice page. Remove `/chat`.
+- [x] **1.13 Chat UI (F3, F4, F6).** Install `@ai-sdk/react`. Add the answer form and the message list to the practice page. Remove `/chat`.
   - Done when: feedback appears while it is written, and a follow-up uses the earlier messages.
 - [ ] **1.14 Stop (F5).** Add the Stop button and pass the abort signal to the AI call.
   - Done when: Stop keeps the partial text, and the server log shows that the call ended early.
