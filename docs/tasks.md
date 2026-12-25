@@ -61,7 +61,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `curl -N` shows the answer arriving in parts.
 - [x] **1.13 Chat UI (F3, F4, F6).** Install `@ai-sdk/react`. Add the answer form and the message list to the practice page. Remove `/chat`.
   - Done when: feedback appears while it is written, and a follow-up uses the earlier messages.
-- [ ] **1.14 Stop (F5).** Add the Stop button and pass the abort signal to the AI call.
+- [x] **1.14 Stop (F5).** Add the Stop button and pass the abort signal to the AI call.
   - Done when: Stop keeps the partial text, and the server log shows that the call ended early.
 - [ ] **1.15 Errors and timeout (F7).** Keep the 25-second timeout for streams, and add the remaining error codes and UI messages.
   - Done when: a wrong key, offline mode and a 1 ms timeout each show the right message, and the answer stays in the form.

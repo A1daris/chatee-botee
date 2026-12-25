@@ -23,6 +23,7 @@ export async function POST(request: Request) {
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
 
+  const startedAt = Date.now();
   try {
     const result = streamText({
       model: getModel(),
@@ -31,6 +32,17 @@ export async function POST(request: Request) {
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       maxRetries: 0,
       timeout: AI_TIMEOUT_MS,
+      // Aborts when the user stops the reply or closes the page. On Vercel this
+      // needs "supportsCancellation" in vercel.json.
+      abortSignal: request.signal,
+      onAbort: () => {
+        const reason = request.signal.aborted
+          ? "stopped by user"
+          : "AI_TIMEOUT";
+        console.info(
+          `AI call ended early: ${reason}, ${Date.now() - startedAt} ms`,
+        );
+      },
       // Replaces the default, which logs the whole error. It can contain the
       // user's answer.
       onError: ({ error }) => {
