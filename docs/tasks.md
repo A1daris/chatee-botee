@@ -34,7 +34,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `curl` with a message returns a reply from Gemini, and a blank message returns 400 `INVALID_REQUEST`.
 - [x] **1.5.2 Chat page.** Add `/chat` with a message field, a Send button and the reply. Show a loading state and an error message. Stop the AI call after 25 seconds with 504 `AI_TIMEOUT`.
   - Done when: a message sent in the browser gets a reply, and a wrong key and a timeout each show an error and keep the message.
-- [ ] **1.5.3 Switch the LLM API.** Add a second provider to `lib/ai/model.ts`. Choose the provider and model with `AI_PROVIDER` and `AI_MODEL` in `.env.local`. Show their names next to the reply.
+- [x] **1.5.3 Switch the LLM API.** Add a second provider to `lib/ai/model.ts`. Choose the provider and model with `AI_PROVIDER` and `AI_MODEL` in `.env.local`. Show their names next to the reply.
   - Done when: changing only `.env.local` and restarting gets a reply from the other provider, and an unknown provider gives a clear error.
 
 ### First deploy
@@ -63,7 +63,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: feedback appears while it is written, and a follow-up uses the earlier messages.
 - [x] **1.14 Stop (F5).** Add the Stop button and pass the abort signal to the AI call.
   - Done when: Stop keeps the partial text, and the server log shows that the call ended early.
-- [ ] **1.15 Errors and timeout (F7).** Keep the 25-second timeout for streams, and add the remaining error codes and UI messages.
+- [x] **1.15 Errors and timeout (F7).** Keep the 25-second timeout for streams, and add the remaining error codes and UI messages.
   - Done when: a wrong key, offline mode and a 1 ms timeout each show the right message, and the answer stays in the form.
 - [ ] **1.16 Daily limit (F8).** Count requests in an `httpOnly` cookie.
   - Done when: with the limit set to 2, the third request returns 429 `DAILY_LIMIT`.

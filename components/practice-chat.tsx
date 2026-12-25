@@ -2,13 +2,15 @@
 
 import { useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { APICallError, DefaultChatTransport } from "ai";
+import { APICallError, DefaultChatTransport, type UIMessage } from "ai";
 import { apiErrors } from "@/lib/api-error";
 import { MAX_MESSAGE_LENGTH, MAX_MESSAGES } from "@/lib/schemas/chat";
-import { errorResponseSchema } from "@/lib/schemas/error";
+import { errorCodeSchema, errorResponseSchema } from "@/lib/schemas/error";
 
 export function PracticeChat({ questionId }: { questionId: string }) {
   const [input, setInput] = useState("");
+  // A failed message whose text is back in the form. The next one replaces it.
+  const [failedId, setFailedId] = useState<string>();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { messages, sendMessage, stop, status, error } = useChat({
     transport: new DefaultChatTransport({
@@ -17,6 +19,14 @@ export function PracticeChat({ questionId }: { questionId: string }) {
         body: { questionId, messages: messages.slice(-MAX_MESSAGES) },
       }),
     }),
+    onFinish: ({ isError, messages }) => {
+      // Don't overwrite text that was typed while waiting for the reply.
+      if (!isError || input.trim() !== "") return;
+      const failed = messages.findLast((message) => message.role === "user");
+      if (!failed) return;
+      setInput(getMessageText(failed));
+      setFailedId(failed.id);
+    },
   });
 
   const isBusy = status === "submitted" || status === "streaming";
@@ -24,8 +34,9 @@ export function PracticeChat({ questionId }: { questionId: string }) {
 
   function send() {
     if (!canSend) return;
-    void sendMessage({ text: input.trim() });
+    void sendMessage({ text: input.trim(), messageId: failedId });
     setInput("");
+    setFailedId(undefined);
   }
 
   return (
@@ -34,9 +45,7 @@ export function PracticeChat({ questionId }: { questionId: string }) {
       <div aria-live="polite" aria-busy={isBusy}>
         <ol className="space-y-4">
           {messages.map((message) => {
-            const text = message.parts
-              .map((part) => (part.type === "text" ? part.text : ""))
-              .join("");
+            const text = getMessageText(message);
             if (!text) return null;
             const isUser = message.role === "user";
             return (
@@ -125,6 +134,10 @@ export function PracticeChat({ questionId }: { questionId: string }) {
   );
 }
 
+function getMessageText({ parts }: UIMessage) {
+  return parts.map((part) => (part.type === "text" ? part.text : "")).join("");
+}
+
 function getErrorText(error: Error) {
   // fetch() rejects with a TypeError when there is no connection.
   if (error instanceof TypeError) {
@@ -135,8 +148,9 @@ function getErrorText(error: Error) {
       readErrorBody(error.responseBody) ?? apiErrors.INTERNAL_ERROR.message
     );
   }
-  // The stream failed after it started.
-  return apiErrors.AI_UNAVAILABLE.message;
+  // The stream failed after it started. The server sends the code as the text.
+  const code = errorCodeSchema.safeParse(error.message).data;
+  return apiErrors[code ?? "AI_UNAVAILABLE"].message;
 }
 
 function readErrorBody(body = "") {
