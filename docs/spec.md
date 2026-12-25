@@ -136,7 +136,7 @@ Before a stream starts, every error has the body `{ "error": { "code": string, "
 | 504    | `AI_TIMEOUT`      | No complete answer in 25 seconds        | This takes too long. Try again.                                |
 | 500    | `INTERNAL_ERROR`  | Anything else                           | Something went wrong. Try again.                               |
 
-If the stream fails after it starts, the status is already 200. The partial text stays, and the UI shows the `AI_UNAVAILABLE` message under it. If the browser is offline, the UI shows "No connection. Check your internet and send again."
+If the stream fails after it starts, the status is already 200. The partial text stays, and the UI shows the `AI_TIMEOUT` message under it after a timeout, or the `AI_UNAVAILABLE` message after any other failure. If the browser is offline, the UI shows "No connection. Check your internet and send again."
 
 ### Limits
 
