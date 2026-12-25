@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport } from "ai";
 import { apiErrors } from "@/lib/api-error";
@@ -9,7 +9,8 @@ import { errorResponseSchema } from "@/lib/schemas/error";
 
 export function PracticeChat({ questionId }: { questionId: string }) {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status, error } = useChat({
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { messages, sendMessage, stop, status, error } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
       prepareSendMessagesRequest: ({ messages }) => ({
@@ -75,6 +76,7 @@ export function PracticeChat({ questionId }: { questionId: string }) {
           {messages.length === 0 ? "Your answer" : "Your message"}
         </label>
         <textarea
+          ref={inputRef}
           id="message"
           className="mt-2 block w-full resize-y rounded-lg border border-stone-400 p-3 focus:border-teal-700 focus:outline-2 focus:outline-teal-700"
           rows={4}
@@ -95,13 +97,28 @@ export function PracticeChat({ questionId }: { questionId: string }) {
           <p id="message-hint" className="text-sm text-stone-600">
             Enter sends, Shift+Enter adds a line.
           </p>
-          <button
-            type="submit"
-            className="rounded-lg bg-teal-700 px-5 py-2 font-medium text-white transition-colors hover:bg-teal-800 disabled:bg-stone-200 disabled:text-stone-500"
-            disabled={!canSend}
-          >
-            Send
-          </button>
+          <div className="flex gap-2">
+            {isBusy && (
+              <button
+                type="button"
+                className="rounded-lg border border-teal-700 px-5 py-2 font-medium text-teal-800 transition-colors hover:bg-teal-50"
+                onClick={() => {
+                  void stop();
+                  // This button disappears, so keep the focus in the form.
+                  inputRef.current?.focus();
+                }}
+              >
+                Stop
+              </button>
+            )}
+            <button
+              type="submit"
+              className="rounded-lg bg-teal-700 px-5 py-2 font-medium text-white transition-colors hover:bg-teal-800 disabled:bg-stone-200 disabled:text-stone-500"
+              disabled={!canSend}
+            >
+              Send
+            </button>
+          </div>
         </div>
       </form>
     </>
