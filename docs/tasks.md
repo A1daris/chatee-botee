@@ -72,7 +72,13 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 - [x] **1.17 Privacy notice and basics (F9).** Add the notice, input labels, visible focus and page titles.
   - Done when: one question can be answered with the keyboard only, at 360 px wide.
-- [ ] **1.18 Release check.** Update the README: live link, screenshot, status.
+- [x] **1.18 Redesign.** Give the app a modern look on every page.
+  - Chat layout: the messages scroll in their own area and the form stays at the bottom of the screen. The question stays easy to reach. New text scrolls into view, unless the user has scrolled up.
+  - Colours: replace the green palette with a neutral one and one accent colour that is not green.
+  - Privacy notice: move it to the very bottom of the practice page, under the form, in small text.
+  - Favicon: add `app/icon.svg`, a chat bubble with a robot face in the accent colour.
+  - Done when: after five long replies the form hasn't moved, at 360 px and on a desktop; the notice is visible without scrolling the page; text contrast is at least 4.5:1; one question can still be answered with the keyboard only; and the browser tab shows the favicon.
+- [ ] **1.19 Release check.** Update the README: live link, screenshot, status.
   - Done when: the full flow works at the public URL on a phone, and the key is not in the browser code.
 
 ## Release 2: score card

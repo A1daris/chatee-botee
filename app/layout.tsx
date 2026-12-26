@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import icon from "./icon.svg";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,15 +14,19 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
-      <body className="min-h-dvh bg-stone-50 text-stone-900 antialiased">
-        <header className="border-b border-stone-200 bg-white">
-          <div className="mx-auto max-w-2xl px-4 py-3">
-            <Link href="/" className="font-semibold text-teal-800">
+      <body className="min-h-dvh bg-slate-50 text-slate-900 antialiased">
+        <header className="h-14 border-b border-slate-200 bg-white">
+          <div className="mx-auto flex h-full max-w-3xl items-center px-4">
+            <Link
+              href="/"
+              className="flex items-center gap-2 font-semibold tracking-tight"
+            >
+              <Image src={icon} alt="" className="size-7" />
               ChateeBotee
             </Link>
           </div>
         </header>
-        <main className="mx-auto max-w-2xl px-4 py-10">{children}</main>
+        <main className="mx-auto max-w-3xl px-4">{children}</main>
       </body>
     </html>
   );

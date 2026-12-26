@@ -34,38 +34,43 @@ export default async function PracticePage({
   const next = topicQuestions[(index + 1) % topicQuestions.length];
 
   return (
-    <>
-      <h1 className="text-3xl font-bold tracking-tight">
-        {topicNames[topic.data]}
-      </h1>
+    // The page fills the screen under the header, and only the chat scrolls.
+    // On very short screens the minimum height makes the page scroll instead.
+    <div className="flex h-[calc(100dvh-3.5rem)] min-h-120 flex-col py-3 sm:py-4">
       <section
         aria-labelledby="question"
-        className="mt-6 rounded-xl border border-stone-200 bg-white p-5 shadow-sm"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
       >
-        <p className="text-sm text-stone-600">
-          Question {index + 1} of {topicQuestions.length} ·{" "}
-          <span className="capitalize">{question.level}</span>
-        </p>
-        <h2 id="question" className="mt-2 text-lg leading-relaxed font-medium">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="font-semibold">{topicNames[topic.data]}</h1>
+            <p className="text-sm text-slate-600">
+              Question {index + 1} of {topicQuestions.length} ·{" "}
+              <span className="capitalize">{question.level}</span>
+            </p>
+          </div>
+          {next && next.id !== question.id && (
+            <Link
+              href={`/practice/${topic.data}?question=${encodeURIComponent(next.id)}`}
+              className="shrink-0 rounded-full border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
+            >
+              Next question
+            </Link>
+          )}
+        </div>
+        <h2
+          id="question"
+          className="mt-2 text-sm leading-relaxed font-medium sm:text-base"
+        >
           {question.text}
         </h2>
       </section>
-      <p className="mt-4 text-sm text-stone-600">
+      {/* The key starts a new chat when the question changes. */}
+      <PracticeChat key={question.id} questionId={question.id} />
+      <p className="mt-2 text-center text-xs text-slate-600">
         Your answers are sent to Google&apos;s Gemini API. Google can use them
         to improve its products. Don&apos;t enter personal data.
       </p>
-      <div className="mt-6">
-        {/* The key starts a new chat when the question changes. */}
-        <PracticeChat key={question.id} questionId={question.id} />
-      </div>
-      {next && next.id !== question.id && (
-        <Link
-          href={`/practice/${topic.data}?question=${encodeURIComponent(next.id)}`}
-          className="mt-6 inline-block rounded-lg border border-teal-700 px-5 py-3 font-medium text-teal-800 transition-colors hover:bg-teal-50"
-        >
-          Next question
-        </Link>
-      )}
-    </>
+    </div>
   );
 }
