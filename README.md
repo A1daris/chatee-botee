@@ -2,9 +2,11 @@
 
 An interview practice chat for frontend developers. Pick a topic, answer a question, and get feedback as it is written.
 
-**Status:** in progress, release 1 of 9. See [docs/tasks.md](docs/tasks.md).
+**Try it:** https://chatee-botee.vercel.app
 
-<!-- Add after task 1.18: live link and a screenshot -->
+**Status:** release 1 of 9 is live. Release 2, the score card, is next. See [docs/tasks.md](docs/tasks.md).
+
+![The practice page: a React question, an answer about list keys, and the interviewer's feedback](docs/screenshot.png)
 
 ## Project goals
 
