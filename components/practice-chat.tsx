@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport, type UIMessage } from "ai";
 import { apiErrors } from "@/lib/api-error";
@@ -12,6 +12,9 @@ export function PracticeChat({ questionId }: { questionId: string }) {
   // A failed message whose text is back in the form. The next one replaces it.
   const [failedId, setFailedId] = useState<string>();
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // False while the user has scrolled up to read earlier messages.
+  const followRef = useRef(true);
   const { messages, sendMessage, stop, status, error } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
@@ -31,9 +34,17 @@ export function PracticeChat({ questionId }: { questionId: string }) {
 
   const isBusy = status === "submitted" || status === "streaming";
   const canSend = !isBusy && input.trim() !== "";
+  const inputLabel = messages.length === 0 ? "Your answer" : "Your message";
+
+  // No dependencies: new text and a taller form both need a new position.
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (element && followRef.current) element.scrollTop = element.scrollHeight;
+  });
 
   function send() {
     if (!canSend) return;
+    followRef.current = true;
     void sendMessage({ text: input.trim(), messageId: failedId });
     setInput("");
     setFailedId(undefined);
@@ -43,55 +54,90 @@ export function PracticeChat({ questionId }: { questionId: string }) {
 
   return (
     <>
-      {/* With aria-busy, screen readers can wait for the complete feedback. */}
-      <div aria-live="polite" aria-busy={isBusy}>
-        <ol className="space-y-4">
-          {messages.map((message) => {
-            const text = getMessageText(message);
-            if (!text) return null;
-            const isUser = message.role === "user";
-            return (
-              <li
-                key={message.id}
-                className={`rounded-xl border p-4 ${isUser ? "border-stone-200 bg-white" : "border-teal-200 bg-teal-50"}`}
-              >
-                <p className="text-sm font-medium text-teal-800">
-                  {isUser ? "You" : "Interviewer"}
-                </p>
-                <p className="mt-1 leading-relaxed wrap-anywhere whitespace-pre-wrap">
-                  {text}
-                </p>
-              </li>
-            );
-          })}
-        </ol>
-        {status === "submitted" && (
-          <p className="mt-4 animate-pulse text-stone-600 motion-reduce:animate-none">
-            Waiting for feedback…
+      {/* tabIndex lets keyboard users scroll the messages. "relative" keeps the
+          sr-only labels inside, or they make the whole page scroll. */}
+      <div
+        ref={scrollRef}
+        role="region"
+        aria-label="Chat messages"
+        tabIndex={0}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-4 focus-visible:-outline-offset-2"
+        onScroll={({ currentTarget: element }) => {
+          const { scrollHeight, scrollTop, clientHeight } = element;
+          followRef.current = scrollHeight - scrollTop - clientHeight < 10;
+        }}
+      >
+        {messages.length === 0 && (
+          <p className="flex h-full items-center justify-center text-center text-slate-600">
+            Write your answer below to get feedback.
           </p>
         )}
-        {error && (
-          <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-            {getErrorText(error)}
-          </p>
-        )}
+        {/* With aria-busy, screen readers can wait for the complete feedback. */}
+        <div aria-live="polite" aria-busy={isBusy}>
+          <ol className="space-y-6">
+            {messages.map((message) => {
+              const text = getMessageText(message);
+              if (!text) return null;
+              const isUser = message.role === "user";
+              return (
+                <li
+                  key={message.id}
+                  className={
+                    isUser
+                      ? "ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-indigo-600 px-4 py-3 text-white"
+                      : undefined
+                  }
+                >
+                  <p
+                    className={
+                      isUser
+                        ? "sr-only"
+                        : "mb-1 text-sm font-medium text-indigo-700"
+                    }
+                  >
+                    {isUser ? "You" : "Interviewer"}
+                  </p>
+                  <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
+                    {text}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+          {status === "submitted" && (
+            <p className="mt-6 animate-pulse text-slate-600 motion-reduce:animate-none">
+              Waiting for feedback…
+            </p>
+          )}
+        </div>
       </div>
+      {/* Outside the messages, so it is visible at any scroll position. */}
+      {error && (
+        <p
+          role="alert"
+          className="mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {getErrorText(error)}
+        </p>
+      )}
       <form
-        className="mt-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm"
+        className="rounded-3xl border border-slate-400 bg-white p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-1 focus-within:ring-indigo-600"
         onSubmit={(event) => {
           event.preventDefault();
           send();
         }}
       >
-        <label htmlFor="message" className="text-sm font-medium">
-          {messages.length === 0 ? "Your answer" : "Your message"}
+        <label htmlFor="message" className="sr-only">
+          {inputLabel}
         </label>
         <textarea
           ref={inputRef}
           id="message"
-          className="mt-2 block w-full resize-y rounded-lg border border-stone-400 p-3 focus:border-teal-700 focus:outline-2 focus:outline-teal-700"
-          rows={4}
+          // The field grows with its text. The form's border shows the focus.
+          className="block field-sizing-content max-h-40 min-h-12 w-full resize-none px-3 py-2 outline-none placeholder:text-slate-500"
+          rows={1}
           maxLength={MAX_MESSAGE_LENGTH}
+          placeholder={inputLabel}
           aria-describedby="message-hint"
           value={input}
           onChange={(event) => setInput(event.target.value)}
@@ -104,32 +150,33 @@ export function PracticeChat({ questionId }: { questionId: string }) {
             }
           }}
         />
-        <div className="mt-3 flex items-center justify-between gap-4">
-          <p id="message-hint" className="text-sm text-stone-600">
+        <div className="flex items-center justify-between gap-4 pl-3">
+          <p id="message-hint" className="text-xs text-slate-600">
             Enter sends, Shift+Enter adds a line.
           </p>
-          <div className="flex gap-2">
-            {isBusy && (
-              <button
-                type="button"
-                className="rounded-lg border border-teal-700 px-5 py-2 font-medium text-teal-800 transition-colors hover:bg-teal-50"
-                onClick={() => {
-                  void stop();
-                  // This button disappears, so keep the focus in the form.
-                  inputRef.current?.focus();
-                }}
-              >
-                Stop
-              </button>
-            )}
+          {isBusy ? (
             <button
+              key="stop"
+              type="button"
+              className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
+              onClick={() => {
+                void stop();
+                // This button disappears, so keep the focus in the form.
+                inputRef.current?.focus();
+              }}
+            >
+              Stop
+            </button>
+          ) : (
+            <button
+              key="send"
               type="submit"
-              className="rounded-lg bg-teal-700 px-5 py-2 font-medium text-white transition-colors hover:bg-teal-800 disabled:bg-stone-200 disabled:text-stone-500"
+              className="rounded-full border border-transparent bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-600"
               disabled={!canSend}
             >
               Send
             </button>
-          </div>
+          )}
         </div>
       </form>
     </>
