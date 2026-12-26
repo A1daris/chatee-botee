@@ -78,7 +78,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Privacy notice: move it to the very bottom of the practice page, under the form, in small text.
   - Favicon: add `app/icon.svg`, a chat bubble with a robot face in the accent colour.
   - Done when: after five long replies the form hasn't moved, at 360 px and on a desktop; the notice is visible without scrolling the page; text contrast is at least 4.5:1; one question can still be answered with the keyboard only; and the browser tab shows the favicon.
-- [ ] **1.19 Release check.** Update the README: live link, screenshot, status.
+- [x] **1.19 Release check.** Update the README: live link, screenshot, status.
   - Done when: the full flow works at the public URL on a phone, and the key is not in the browser code.
 
 ## Release 2: score card
