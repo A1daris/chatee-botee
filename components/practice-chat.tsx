@@ -37,6 +37,8 @@ export function PracticeChat({ questionId }: { questionId: string }) {
     void sendMessage({ text: input.trim(), messageId: failedId });
     setInput("");
     setFailedId(undefined);
+    // Send is disabled while the field is empty, so move the focus off it.
+    inputRef.current?.focus();
   }
 
   return (

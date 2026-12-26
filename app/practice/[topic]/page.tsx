@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PracticeChat } from "@/components/practice-chat";
 import { questions } from "@/lib/questions";
 import { topicSchema } from "@/lib/schemas/question";
 import { topicNames } from "@/lib/topics";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/practice/[topic]">): Promise<Metadata> {
+  const topic = topicSchema.safeParse((await params).topic);
+  if (!topic.success) notFound();
+  return { title: `${topicNames[topic.data]} practice` };
+}
 
 export default async function PracticePage({
   params,
@@ -41,6 +50,10 @@ export default async function PracticePage({
           {question.text}
         </h2>
       </section>
+      <p className="mt-4 text-sm text-stone-600">
+        Your answers are sent to Google&apos;s Gemini API. Google can use them
+        to improve its products. Don&apos;t enter personal data.
+      </p>
       <div className="mt-6">
         {/* The key starts a new chat when the question changes. */}
         <PracticeChat key={question.id} questionId={question.id} />

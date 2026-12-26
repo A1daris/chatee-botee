@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
+
+export const metadata: Metadata = {
+  title: {
+    default: "ChateeBotee: frontend interview practice",
+    template: "%s | ChateeBotee",
+  },
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

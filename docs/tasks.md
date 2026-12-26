@@ -70,7 +70,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ### Finish
 
-- [ ] **1.17 Privacy notice and basics (F9).** Add the notice, input labels, visible focus and page titles.
+- [x] **1.17 Privacy notice and basics (F9).** Add the notice, input labels, visible focus and page titles.
   - Done when: one question can be answered with the keyboard only, at 360 px wide.
 - [ ] **1.18 Release check.** Update the README: live link, screenshot, status.
   - Done when: the full flow works at the public URL on a phone, and the key is not in the browser code.
