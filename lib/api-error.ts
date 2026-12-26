@@ -7,6 +7,10 @@ export const apiErrors: Record<ErrorCode, { status: number; message: string }> =
       status: 400,
       message: "Something is wrong with this message. Check it and send again.",
     },
+    DAILY_LIMIT: {
+      status: 429,
+      message: "You reached today's limit. Come back tomorrow.",
+    },
     AI_UNAVAILABLE: {
       status: 502,
       message: "The AI is busy. Try again in a minute.",

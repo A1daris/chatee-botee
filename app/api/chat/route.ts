@@ -12,6 +12,7 @@ import {
 import { getModel, ModelConfigError } from "@/lib/ai/model";
 import { feedbackInstructions } from "@/lib/ai/prompts";
 import { errorResponse } from "@/lib/api-error";
+import { countRequest } from "@/lib/daily-limit";
 import { questions } from "@/lib/questions";
 import { chatRequestSchema } from "@/lib/schemas/chat";
 import type { ErrorCode } from "@/lib/schemas/error";
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
   const { questionId, messages } = parsed.data;
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
+
+  if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
 
   const startedAt = Date.now();
   try {
