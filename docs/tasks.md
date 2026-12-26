@@ -53,7 +53,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ### Streamed feedback
 
-- [ ] **1.10 AI model.** Choose a free-tier model, using what you learned from the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
+- [x] **1.10 AI model.** Choose a free-tier model, using what you learned from the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
   - Done when: the key is in `.env.local` and Vercel, and `git status` doesn't show `.env.local`.
 - [x] **1.11 Request check.** Change `POST /api/chat` to the request from section 6 of the spec, with its schema and the error helper. It checks the request and returns a fixed reply, without AI.
   - Done when: `curl` with an empty message, a long message and an unknown `questionId` returns 400 `INVALID_REQUEST`.
@@ -65,7 +65,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: Stop keeps the partial text, and the server log shows that the call ended early.
 - [x] **1.15 Errors and timeout (F7).** Keep the 25-second timeout for streams, and add the remaining error codes and UI messages.
   - Done when: a wrong key, offline mode and a 1 ms timeout each show the right message, and the answer stays in the form.
-- [ ] **1.16 Daily limit (F8).** Count requests in an `httpOnly` cookie.
+- [x] **1.16 Daily limit (F8).** Count requests in an `httpOnly` cookie.
   - Done when: with the limit set to 2, the third request returns 429 `DAILY_LIMIT`.
 
 ### Finish

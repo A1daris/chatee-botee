@@ -146,6 +146,8 @@ If the stream fails after it starts, the status is already 200. The partial text
 | Output tokens                | 800 for feedback, 300 for a score |
 | AI timeout                   | 25 seconds                        |
 
+Every valid request counts, even if the AI call then fails. A request that gets `INVALID_REQUEST` doesn't count. The day changes at midnight UTC.
+
 In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can clear it, so it only stops accidental overuse. The hard limit is the provider's free quota with billing off. Release 4 moves the count to the database.
 
 ## 7. AI behaviour
