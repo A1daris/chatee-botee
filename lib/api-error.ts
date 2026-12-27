@@ -15,6 +15,10 @@ export const apiErrors: Record<ErrorCode, { status: number; message: string }> =
       status: 502,
       message: "The AI is busy. Try again in a minute.",
     },
+    AI_BAD_FORMAT: {
+      status: 502,
+      message: "The score didn't come through. Try again.",
+    },
     AI_TIMEOUT: { status: 504, message: "This takes too long. Try again." },
     INTERNAL_ERROR: {
       status: 500,

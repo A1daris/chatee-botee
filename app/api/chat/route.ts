@@ -1,5 +1,4 @@
 import {
-  APICallError,
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
@@ -9,6 +8,7 @@ import {
   type ToolSet,
   type UIMessageChunk,
 } from "ai";
+import { AI_TIMEOUT_MS, logProviderError } from "@/lib/ai/errors";
 import { getModel, ModelConfigError } from "@/lib/ai/model";
 import { feedbackInstructions } from "@/lib/ai/prompts";
 import { errorResponse } from "@/lib/api-error";
@@ -17,7 +17,6 @@ import { questions } from "@/lib/questions";
 import { chatRequestSchema } from "@/lib/schemas/chat";
 import type { ErrorCode } from "@/lib/schemas/error";
 
-const AI_TIMEOUT_MS = 25_000;
 const MAX_OUTPUT_TOKENS = 800;
 
 export async function POST(request: Request) {
@@ -81,12 +80,6 @@ export async function POST(request: Request) {
     console.error(`INTERNAL_ERROR: ${reason}`);
     return errorResponse("INTERNAL_ERROR");
   }
-}
-
-// Logs only the status. The whole error can contain the user's answer.
-function logProviderError(error: unknown) {
-  const status = APICallError.isInstance(error) ? error.statusCode : "none";
-  console.error(`AI_UNAVAILABLE: provider status ${status}`);
 }
 
 async function findErrorBeforeText(

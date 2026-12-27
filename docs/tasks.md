@@ -91,9 +91,9 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 - [x] **2.1 Score schema.** Add the `Score` schema and its type.
   - Done when: 0, 6 and 2.5 are rejected, and 1 to 5 pass.
-- [ ] **2.2 Score endpoint (F10).** Add `POST /api/score` with structured output. It uses the same error helper and daily limit.
+- [x] **2.2 Score endpoint (F10).** Add `POST /api/score` with structured output. It uses the same error helper and daily limit.
   - Done when: `curl` returns a valid score.
-- [ ] **2.3 Bad format.** Return 502 `AI_BAD_FORMAT` when the output doesn't match the schema.
+- [x] **2.3 Bad format.** Return 502 `AI_BAD_FORMAT` when the output doesn't match the schema.
   - Done when: a schema changed on purpose gives this error and not 500.
 - [ ] **2.4 Score card (F10).** Show both scores and the thing to fix after the first feedback. The card is in the chat, right under that feedback, and scrolls with it. Once there is a score, a small button in the topic bar scrolls to the card.
   - Done when: the card is readable without colour, at 360 px wide.

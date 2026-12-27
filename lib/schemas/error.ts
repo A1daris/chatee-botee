@@ -4,6 +4,7 @@ export const errorCodeSchema = z.enum([
   "INVALID_REQUEST",
   "DAILY_LIMIT",
   "AI_UNAVAILABLE",
+  "AI_BAD_FORMAT",
   "AI_TIMEOUT",
   "INTERNAL_ERROR",
 ]);
