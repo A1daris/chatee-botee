@@ -1,12 +1,12 @@
 # ChateeBotee
 
-An interview practice chat for frontend developers. Pick a topic, answer a question, and get feedback as it is written.
+An interview practice chat for frontend developers. Pick a topic, answer a question, get feedback as it is written, and see a score with one thing to fix.
 
 **Try it:** https://chatee-botee.vercel.app
 
-**Status:** release 1 of 9 is live. Release 2, the score card, is next. See [docs/tasks.md](docs/tasks.md).
+**Status:** releases 1 and 2 of 9 are live. Release 3, tests and CI, is next. See [docs/tasks.md](docs/tasks.md).
 
-![The practice page: a React question, an answer about list keys, and the interviewer's feedback](docs/screenshot.png)
+![The practice page: a React question, an answer about list keys, the interviewer's feedback, and the score card](docs/screenshot.png)
 
 ## Project goals
 
