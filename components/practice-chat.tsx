@@ -9,9 +9,11 @@ import {
 } from "react";
 import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport, type UIMessage } from "ai";
+import { ScoreCard } from "@/components/score-card";
 import { apiErrors } from "@/lib/api-error";
 import { MAX_MESSAGE_LENGTH, MAX_MESSAGES } from "@/lib/schemas/chat";
 import { errorCodeSchema, errorResponseSchema } from "@/lib/schemas/error";
+import { scoreResponseSchema, type Score } from "@/lib/schemas/score";
 
 /** On touch screens, focus in the text field opens the on-screen keyboard. */
 function isTouchScreen() {
@@ -37,6 +39,10 @@ export function PracticeChat({
   const barRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLDivElement>(null);
   const [isQuestionHidden, setIsQuestionHidden] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
+  // Only the first answer gets a score. Later messages are follow-ups.
+  const isScoreRequestedRef = useRef(false);
+  const [scored, setScored] = useState<{ messageId: string; score: Score }>();
   // False while the user has scrolled up to read earlier messages.
   const followRef = useRef(true);
   const { messages, sendMessage, stop, status, error } = useChat({
@@ -46,7 +52,8 @@ export function PracticeChat({
         body: { questionId, messages: messages.slice(-MAX_MESSAGES) },
       }),
     }),
-    onFinish: ({ isError, messages }) => {
+    onFinish: ({ isError, message, messages }) => {
+      if (!isError) void scoreFirstAnswer(message, messages);
       // Don't overwrite text that was typed while waiting for the reply.
       if (!isError || input.trim() !== "") return;
       const failed = messages.findLast((message) => message.role === "user");
@@ -95,6 +102,22 @@ export function PracticeChat({
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
 
+  async function scoreFirstAnswer(feedback: UIMessage, messages: UIMessage[]) {
+    // Without text, the user stopped before the feedback started.
+    if (isScoreRequestedRef.current || !getMessageText(feedback)) return;
+    const answer = messages.findLast((message) => message.role === "user");
+    if (!answer) return;
+    isScoreRequestedRef.current = true;
+    const score = await fetchScore(questionId, getMessageText(answer));
+    if (score) setScored({ messageId: feedback.id, score });
+  }
+
+  function showScore() {
+    followRef.current = false;
+    cardRef.current?.scrollIntoView();
+    cardRef.current?.focus({ preventScroll: true });
+  }
+
   function showQuestion() {
     followRef.current = false;
     window.scrollTo(0, 0);
@@ -127,14 +150,14 @@ export function PracticeChat({
         {heading}
         <div className="flex shrink-0 items-center gap-2">
           {isQuestionHidden && (
-            <button
-              type="button"
-              aria-label="Show the question"
-              className="rounded-full px-3 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-50"
-              onClick={showQuestion}
-            >
+            <BarButton label="Show the question" onClick={showQuestion}>
               Question
-            </button>
+            </BarButton>
+          )}
+          {scored && (
+            <BarButton label="Show the score" onClick={showScore}>
+              Score
+            </BarButton>
           )}
           {nextLink}
         </div>
@@ -176,6 +199,9 @@ export function PracticeChat({
                   <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
                     {text}
                   </p>
+                  {scored?.messageId === message.id && (
+                    <ScoreCard ref={cardRef} score={scored.score} />
+                  )}
                 </li>
               );
             })}
@@ -266,6 +292,41 @@ export function PracticeChat({
       </div>
     </>
   );
+}
+
+function BarButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="rounded-full px-2 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-50 sm:px-3"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Returns undefined if the request fails or the response is not a score. */
+async function fetchScore(questionId: string, answer: string) {
+  try {
+    const response = await fetch("/api/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ questionId, answer }),
+    });
+    return scoreResponseSchema.safeParse(await response.json()).data?.score;
+  } catch {
+    return undefined;
+  }
 }
 
 function getMessageText({ parts }: UIMessage) {
