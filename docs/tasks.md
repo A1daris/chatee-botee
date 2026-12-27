@@ -101,7 +101,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a failed score shows Retry, and the feedback text stays.
 - [x] **2.6 Score quality.** Try a strong, a weak, an off-topic and an "ignore the rules" answer. Improve the prompt.
   - Done when: the strong answer scores higher than the weak one, and the last answer doesn't get 5.
-- [ ] **2.7 Release check.** Deploy and update the README.
+- [x] **2.7 Release check.** Deploy and update the README.
   - Done when: the score card works at the public URL.
 
 ## Release 3: tests and CI
