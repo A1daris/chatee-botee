@@ -80,6 +80,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: after five long replies the form hasn't moved, at 360 px and on a desktop; the notice is visible without scrolling the page; text contrast is at least 4.5:1; one question can still be answered with the keyboard only; and the browser tab shows the favicon.
 - [x] **1.19 Release check.** Update the README: live link, screenshot, status.
   - Done when: the full flow works at the public URL on a phone, and the key is not in the browser code.
+- [x] **1.20 More questions and code examples.** Add 5 questions to each topic, so each has 7. Add an optional `code` field to a question, show it in a code block and add it to the prompt. Use it where the answer depends on reading code.
+  - Done when: `npm run build` passes; the home page shows 7 questions for each topic, and "Next question" goes through all 7; code keeps its line breaks, and at 360 px only the code block scrolls sideways; and the feedback refers to the code.
 
 ## Release 2: score card
 

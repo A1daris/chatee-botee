@@ -3,8 +3,10 @@
     "id": "js-event-loop-1",
     "topic": "javascript",
     "level": "middle",
-    "text": "A script calls setTimeout with a delay of 0, then Promise.resolve().then(), then console.log(). In what order do the two callbacks and the log run, and why?",
+    "text": "What does this code print, and in what order? Explain why.",
+    "code": "setTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"script\");",
     "keyPoints": [
+      "It prints script, then promise, then timeout",
       "Synchronous code runs first, until the call stack is empty",
       "Promise callbacks are microtasks, and all microtasks run before the next task",
       "The setTimeout callback is a task, so it runs last",
@@ -21,6 +23,74 @@
       "Typical causes are event listeners, timers, subscriptions and caches that are never cleaned up",
       "Compare heap snapshots in the browser's memory tools and look at what retains the objects",
       "Fix it by removing the listener, clearing the timer, unsubscribing or limiting the cache"
+    ]
+  },
+  {
+    "id": "js-this-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "This code runs in an ES module. What do user.regular(), user.arrow() and regular() return, and why?",
+    "code": "const user = {\n  name: \"Ada\",\n  regular() { return this?.name; },\n  arrow: () => this?.name,\n};\nconst { regular } = user;",
+    "keyPoints": [
+      "user.regular() returns \"Ada\", and the other two return undefined",
+      "In a regular function, this depends on how the function is called, not where it is written",
+      "A method call sets this to the object before the dot; call, apply and bind set it explicitly; new sets it to the new object",
+      "In a plain call, this is undefined in strict mode and the global object otherwise",
+      "An arrow function has no this of its own and uses the one from the surrounding scope",
+      "Passing a method as a callback loses its object; fix it with bind or an arrow function"
+    ]
+  },
+  {
+    "id": "js-debounce-throttle-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "What is the difference between debounce and throttle? Which one would you use for a search field and which for a scroll handler, and how would you write debounce?",
+    "keyPoints": [
+      "Debounce waits until the calls stop for a set time, then runs once",
+      "Throttle runs at most once in each time interval while the calls continue",
+      "Debounce fits a search field, and throttle fits a scroll handler that needs regular updates",
+      "Debounce keeps a timer id in a closure, clears it on every call and starts a new timer",
+      "Pass the arguments on, and cancel the timer when it is no longer needed"
+    ]
+  },
+  {
+    "id": "js-async-errors-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "These three requests don't depend on each other. How would you make this code faster, and what happens in your version when one request fails?",
+    "code": "const user = await fetch(\"/api/user\");\nconst posts = await fetch(\"/api/posts\");\nconst tags = await fetch(\"/api/tags\");",
+    "keyPoints": [
+      "Awaiting the requests one by one is slower, because each waits for the one before it",
+      "Start them together with Promise.all, which rejects as soon as one of them rejects",
+      "Promise.all doesn't cancel the other requests; use an AbortController for that",
+      "Promise.allSettled gives the result of every request, so the page can show partial data",
+      "fetch doesn't reject for a 404 or a 500, so check response.ok"
+    ]
+  },
+  {
+    "id": "js-prototypes-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "How does JavaScript find a property that is not on the object itself? How do classes relate to this, and when would you choose composition over inheritance?",
+    "keyPoints": [
+      "The lookup follows the prototype chain until it finds the property or reaches null",
+      "Class methods live on the prototype and are shared by all instances, while class fields are created on each instance",
+      "extends links the prototypes, so classes use the prototype system and don't replace it",
+      "Writing a normal property usually creates it on the object itself and hides the one on the prototype",
+      "Composition avoids deep, tightly coupled hierarchies and lets you combine behaviour freely"
+    ]
+  },
+  {
+    "id": "js-modules-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "What is the difference between ES modules and CommonJS? Why does it matter for the size of a frontend bundle?",
+    "keyPoints": [
+      "ES module imports and exports are static, while require is a function call that runs at any point",
+      "Static structure lets a bundler find unused exports and remove them, which is called tree shaking",
+      "ES module imports are live bindings, while CommonJS gives you the value of module.exports",
+      "Modules with side effects are harder to remove; the sideEffects field in package.json helps the bundler",
+      "Dynamic import() loads a module on demand and lets the bundler split the code"
     ]
   },
   {
@@ -45,6 +115,72 @@
       "Each state has only its own fields, so impossible combinations can't be written",
       "Checking the shared field narrows the type to one state",
       "An exhaustive check with never gives a compile error when a new state is not handled"
+    ]
+  },
+  {
+    "id": "ts-type-interface-1",
+    "topic": "typescript",
+    "level": "middle",
+    "text": "What is the difference between a type alias and an interface? When would you choose each one?",
+    "keyPoints": [
+      "Both can describe the shape of an object, and a class can implement both",
+      "Only a type alias can name unions, tuples, primitives and mapped or conditional types",
+      "Interfaces with the same name merge, which is useful for extending types from a library",
+      "An interface uses extends and reports conflicts there; a type alias combines types with an intersection",
+      "For plain object shapes either works, so follow one convention in the project"
+    ]
+  },
+  {
+    "id": "ts-generics-1",
+    "topic": "typescript",
+    "level": "middle",
+    "text": "How would you type this function, so that the result has the exact type of the chosen property? When does a function need a generic type parameter?",
+    "code": "function getValue(object, key) {\n  return object[key];\n}",
+    "keyPoints": [
+      "Use a generic when types are related, for example when the return type depends on an argument",
+      "Use one type parameter for the object and one for the key, where the key extends keyof the object type",
+      "The return type is the indexed access type T[K], so each key gives its exact type",
+      "TypeScript usually infers the type arguments from the call",
+      "A type parameter that is used only once usually isn't needed"
+    ]
+  },
+  {
+    "id": "ts-utility-types-1",
+    "topic": "typescript",
+    "level": "middle",
+    "text": "You have a User type. How would you derive the types for creating a user without an id, and for updating only some fields? Why derive them and not write them by hand?",
+    "keyPoints": [
+      "Omit<User, 'id'> gives the type for creating a user",
+      "Partial makes fields optional, so Partial<Omit<User, 'id'>> fits an update",
+      "Pick selects a few fields, which is clearer when only some may be updated",
+      "Derived types follow the source type, so they don't get out of step when it changes",
+      "These types exist only at compile time, so data from outside still needs a runtime check"
+    ]
+  },
+  {
+    "id": "ts-satisfies-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "Compare a type annotation, as and satisfies. Which one would you use for a config object, and why?",
+    "keyPoints": [
+      "An annotation checks the value and gives the variable the annotated type, so more exact types can be lost",
+      "as tells the compiler to trust you, so it can hide missing or wrong fields",
+      "satisfies checks the value against a type and keeps the more exact inferred type",
+      "satisfies fits a config object, because it catches typos and keeps the known keys and values",
+      "as const makes literals exact and readonly, and it can be combined with satisfies"
+    ]
+  },
+  {
+    "id": "ts-structural-typing-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "Why does TypeScript accept the last line of this code? How would you change the types so that it becomes an error?",
+    "code": "type UserId = string;\ntype OrderId = string;\n\ndeclare function deleteUser(id: UserId): void;\ndeclare const orderId: OrderId;\ndeleteUser(orderId);",
+    "keyPoints": [
+      "Types are compatible when their shapes match, whatever their names are",
+      "Two aliases of string are the same type, so the compiler doesn't catch the mix-up",
+      "A branded type adds a unique marker to the string type, so the two ids are no longer compatible",
+      "Create branded values in one place, such as a validation function, because it needs an assertion or a schema"
     ]
   },
   {
@@ -73,6 +209,74 @@
     ]
   },
   {
+    "id": "react-state-updates-1",
+    "topic": "react",
+    "level": "middle",
+    "text": "The count is 0. What is it after one click, and why? How would you change the code so that one click adds 3?",
+    "code": "function handleClick() {\n  setCount(count + 1);\n  setCount(count + 1);\n  setCount(count + 1);\n}",
+    "keyPoints": [
+      "After one click the count is 1",
+      "State is a snapshot: count has the same value during the whole handler",
+      "All three calls ask for the same new value",
+      "React batches the updates and renders after the handler finishes",
+      "The updater form, setCount(c => c + 1), uses the latest queued value, so the count goes up by 3",
+      "Reading count right after the setter still gives the old value"
+    ]
+  },
+  {
+    "id": "react-controlled-inputs-1",
+    "topic": "react",
+    "level": "middle",
+    "text": "What is the difference between a controlled and an uncontrolled input? When would you choose each one?",
+    "keyPoints": [
+      "A controlled input gets its value from state and updates it in onChange",
+      "An uncontrolled input keeps its value in the DOM; read it with a ref or FormData, and set the start value with defaultValue",
+      "Controlled inputs fit live validation, formatting or a UI that depends on the value",
+      "Uncontrolled inputs need less code and fewer renders, and file inputs are always uncontrolled",
+      "Changing the value from undefined to a string switches the mode and gives a warning"
+    ]
+  },
+  {
+    "id": "react-context-1",
+    "topic": "react",
+    "level": "middle",
+    "text": "What problem does React context solve? What are its downsides, and what would you try before using it?",
+    "keyPoints": [
+      "Context passes a value to deep components without passing props through every level",
+      "Every component that reads the context renders again when its value changes",
+      "A new object as the value on every render causes extra renders; split the context or keep the value stable",
+      "Try passing props or passing components as children first",
+      "Context shares a value but doesn't manage state; it fits values that change rarely, such as a theme or the current user"
+    ]
+  },
+  {
+    "id": "react-server-components-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "What is the difference between Server Components and Client Components? How do you decide where to put the \"use client\" line?",
+    "keyPoints": [
+      "Server Components run only on the server or at build time, can read data directly, and their code is not sent to the browser",
+      "Client Components can use state, effects and browser events, and they are usually also rendered to HTML on the server",
+      "\"use client\" marks a boundary: the modules imported from that file are in the client bundle too",
+      "Put the boundary as low as possible, around the interactive part",
+      "Props that cross the boundary must be serializable and must not contain secrets",
+      "A Client Component can show Server Components that it receives as children"
+    ]
+  },
+  {
+    "id": "react-slow-render-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "Typing in a filter field above a long list feels slow. How would you find the cause, and what would you do to fix it?",
+    "keyPoints": [
+      "Measure first with the React Profiler and the browser's performance tools",
+      "Move the state down or pass the slow part as children, so fewer components render",
+      "Render only the visible rows with list virtualization",
+      "useDeferredValue or a transition keeps the field responsive while the list updates",
+      "memo and useMemo help only when their props and dependencies stay stable; React Compiler can add memoization automatically"
+    ]
+  },
+  {
     "id": "browser-rendering-1",
     "topic": "browser",
     "level": "middle",
@@ -96,6 +300,74 @@
       "The server answers with the Access-Control-Allow headers, and requests with credentials need an exact origin, not a wildcard",
       "The browser enforces CORS, so it doesn't replace authentication or stop calls from other clients",
       "CORS alone doesn't prevent CSRF, because simple requests are still sent"
+    ]
+  },
+  {
+    "id": "browser-storage-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "Compare cookies, localStorage and sessionStorage. Where would you keep a login session, and why?",
+    "keyPoints": [
+      "Cookies are sent to the server with matching requests and hold about 4 KB each",
+      "localStorage stays until it is cleared, and sessionStorage lasts for one tab; neither is sent to the server",
+      "Any script on the page can read web storage, so an XSS attack can steal a token from it",
+      "Keep a session in a cookie with HttpOnly, Secure and SameSite",
+      "Cookies need protection from CSRF, and SameSite helps with it"
+    ]
+  },
+  {
+    "id": "browser-event-delegation-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "What are the phases of a DOM event? How would you handle clicks on 1,000 rows of a table without adding 1,000 listeners?",
+    "keyPoints": [
+      "An event goes down in the capture phase, reaches the target and then bubbles up",
+      "With event delegation, one listener on the parent handles the clicks of all rows",
+      "Find the row with event.target.closest(), because the target can be an element inside the row",
+      "Delegation also works for rows that are added later",
+      "Some events, such as focus and blur, don't bubble; use focusin and focusout"
+    ]
+  },
+  {
+    "id": "browser-http-cache-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "How would you set up HTTP caching for a site's HTML and for its JavaScript files, so that visits are fast and a new release appears at once?",
+    "keyPoints": [
+      "Put a content hash in the names of JavaScript and CSS files, so a new version has a new URL",
+      "Cache the hashed files for a long time, with max-age of one year and immutable",
+      "Send no-cache for the HTML, so the browser checks it with the server before each use",
+      "no-cache allows storing with a check, while no-store forbids storing",
+      "With an ETag, the server can answer 304 Not Modified without sending the file again"
+    ]
+  },
+  {
+    "id": "browser-xss-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "What is cross-site scripting (XSS)? How would you protect an app that shows text and HTML written by its users?",
+    "keyPoints": [
+      "XSS runs an attacker's script in your page, with the user's access",
+      "It can be stored on the server, reflected from a request or happen only in the DOM",
+      "Show user text as text; frameworks such as React escape it by default",
+      "If user HTML is needed, clean it with a maintained sanitizer before using innerHTML or dangerouslySetInnerHTML",
+      "Check user links too, because a javascript: URL can run code",
+      "A Content Security Policy and HttpOnly cookies limit the damage, but don't replace escaping"
+    ]
+  },
+  {
+    "id": "browser-web-vitals-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "What do the Core Web Vitals LCP, INP and CLS measure? Choose one that is poor on a page and explain how you would improve it.",
+    "keyPoints": [
+      "LCP is the time until the largest visible element is shown; good is 2.5 seconds or less",
+      "INP is how quickly the page responds to interactions; good is 200 ms or less",
+      "CLS is how much the layout moves unexpectedly; good is 0.1 or less",
+      "Improve LCP with a faster server response, an early load of the main image and less code that blocks rendering",
+      "Improve INP by splitting long tasks and doing less work in event handlers",
+      "Improve CLS by reserving space for images, ads and late content",
+      "Use data from real users, because lab tests can miss their problems"
     ]
   }
 ]
