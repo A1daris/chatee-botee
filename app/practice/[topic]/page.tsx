@@ -34,50 +34,61 @@ export default async function PracticePage({
   const next = topicQuestions[(index + 1) % topicQuestions.length];
 
   return (
-    // The page fills the screen under the header, and only the chat scrolls.
+    // The page fills the screen under the header. Only the question and
+    // the chat scroll, together.
     // On very short screens the minimum height makes the page scroll instead.
     <div className="flex h-[calc(100dvh-3.5rem)] min-h-120 flex-col py-3 sm:py-4">
-      <section
-        aria-labelledby="question"
-        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-semibold">{topicNames[topic.data]}</h1>
-            <p className="text-sm text-slate-600">
-              Question {index + 1} of {topicQuestions.length} ·{" "}
+      {/* The key starts a new chat when the question changes. */}
+      <PracticeChat
+        key={question.id}
+        questionId={question.id}
+        heading={
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold sm:text-base">
+              {topicNames[topic.data]}
+            </h1>
+            <p className="text-xs text-slate-600 sm:text-sm">
+              <span className="sr-only">Question </span>
+              {index + 1} of {topicQuestions.length} ·{" "}
               <span className="capitalize">{question.level}</span>
             </p>
           </div>
-          {next && next.id !== question.id && (
+        }
+        nextLink={
+          next &&
+          next.id !== question.id && (
             <Link
               href={`/practice/${topic.data}?question=${encodeURIComponent(next.id)}`}
-              className="shrink-0 rounded-full border border-slate-300 px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
+              className="shrink-0 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 sm:px-4"
             >
               Next question
             </Link>
-          )}
-        </div>
-        <h2
-          id="question"
-          className="mt-2 text-sm leading-relaxed font-medium sm:text-base"
+          )
+        }
+      >
+        <section
+          aria-labelledby="question"
+          className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
         >
-          {question.text}
-        </h2>
-        {question.code && (
-          // tabIndex lets keyboard users scroll long code.
-          <pre
-            role="region"
-            aria-label="Code for the question"
-            tabIndex={0}
-            className="mt-3 max-h-44 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed sm:text-sm"
+          <h2
+            id="question"
+            className="text-sm leading-relaxed font-medium sm:text-base"
           >
-            <code>{question.code}</code>
-          </pre>
-        )}
-      </section>
-      {/* The key starts a new chat when the question changes. */}
-      <PracticeChat key={question.id} questionId={question.id} />
+            {question.text}
+          </h2>
+          {question.code && (
+            // tabIndex lets keyboard users scroll wide code.
+            <pre
+              role="region"
+              aria-label="Code for the question"
+              tabIndex={0}
+              className="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed sm:text-sm"
+            >
+              <code>{question.code}</code>
+            </pre>
+          )}
+        </section>
+      </PracticeChat>
       <p className="mt-2 text-center text-xs text-slate-600">
         Your answers are sent to Google&apos;s Gemini API. Google can use them
         to improve its products. Don&apos;t enter personal data.
