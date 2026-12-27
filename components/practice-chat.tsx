@@ -1,11 +1,22 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport, type UIMessage } from "ai";
 import { apiErrors } from "@/lib/api-error";
 import { MAX_MESSAGE_LENGTH, MAX_MESSAGES } from "@/lib/schemas/chat";
 import { errorCodeSchema, errorResponseSchema } from "@/lib/schemas/error";
+
+/** On touch screens, focus in the text field opens the on-screen keyboard. */
+function isTouchScreen() {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
 
 export function PracticeChat({
   questionId,
@@ -23,7 +34,7 @@ export function PracticeChat({
   // A failed message whose text is back in the form. The next one replaces it.
   const [failedId, setFailedId] = useState<string>();
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLDivElement>(null);
   const [isQuestionHidden, setIsQuestionHidden] = useState(false);
   // False while the user has scrolled up to read earlier messages.
@@ -49,19 +60,46 @@ export function PracticeChat({
   const canSend = !isBusy && input.trim() !== "";
   const inputLabel = messages.length === 0 ? "Your answer" : "Your message";
 
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+
+    function handleScroll() {
+      const { scrollHeight, clientHeight } = document.documentElement;
+      const isAtEnd = scrollHeight - window.scrollY - clientHeight < 10;
+      // Only a move up stops following. New text also adds space below, but
+      // the user didn't ask for that.
+      if (isAtEnd) followRef.current = true;
+      else if (window.scrollY < lastScrollY) followRef.current = false;
+      lastScrollY = window.scrollY;
+
+      const bar = barRef.current;
+      const question = questionRef.current;
+      if (!bar || !question) return;
+      setIsQuestionHidden(
+        question.getBoundingClientRect().bottom <=
+          bar.getBoundingClientRect().bottom,
+      );
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   // No dependencies: new text and a taller form both need a new position.
   useLayoutEffect(() => {
-    const element = scrollRef.current;
     // Before the first answer, a long question must stay at its start.
-    if (!element || !followRef.current || messages.length === 0) return;
-    element.scrollTop = element.scrollHeight;
+    if (!followRef.current || messages.length === 0) return;
+    // While the keyboard is open, Safari on iOS scrolls past the end of the page
+    // and leaves a gap under the form.
+    if (isTouchScreen() && document.activeElement === inputRef.current) return;
+    window.scrollTo(0, document.documentElement.scrollHeight);
   });
 
   function showQuestion() {
     followRef.current = false;
-    scrollRef.current?.scrollTo({ top: 0 });
-    // The button disappears, so move the focus to the area with the question.
-    scrollRef.current?.focus();
+    window.scrollTo(0, 0);
+    // The button disappears, so move the focus to the question.
+    questionRef.current?.focus({ preventScroll: true });
   }
 
   function send() {
@@ -70,13 +108,22 @@ export function PracticeChat({
     void sendMessage({ text: input.trim(), messageId: failedId });
     setInput("");
     setFailedId(undefined);
-    // Send is disabled while the field is empty, so move the focus off it.
-    inputRef.current?.focus();
+    resetFocus();
+  }
+
+  // Send and Stop can't keep the focus: one gets disabled, the other disappears.
+  // On touch screens, close the keyboard to leave the screen to the feedback.
+  function resetFocus() {
+    if (isTouchScreen()) inputRef.current?.blur();
+    else inputRef.current?.focus();
   }
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 pb-2">
+      <div
+        ref={barRef}
+        className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 py-2"
+      >
         {heading}
         <div className="flex shrink-0 items-center gap-2">
           {isQuestionHidden && (
@@ -92,25 +139,8 @@ export function PracticeChat({
           {nextLink}
         </div>
       </div>
-      {/* tabIndex lets keyboard users scroll the messages. "relative" keeps the
-          sr-only labels inside, or they make the whole page scroll. */}
-      <div
-        ref={scrollRef}
-        role="region"
-        aria-label="Question and chat messages"
-        tabIndex={0}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-slate-200 px-1 py-3 focus-visible:-outline-offset-2"
-        onScroll={({ currentTarget: element }) => {
-          const { scrollHeight, scrollTop, clientHeight } = element;
-          followRef.current = scrollHeight - scrollTop - clientHeight < 10;
-          const question = questionRef.current;
-          if (!question) return;
-          setIsQuestionHidden(
-            scrollTop >= question.offsetTop + question.offsetHeight,
-          );
-        }}
-      >
-        <div ref={questionRef} className="mb-6">
+      <div className="flex-1 py-4">
+        <div ref={questionRef} tabIndex={-1} className="mb-6">
           {children}
         </div>
         {messages.length === 0 && (
@@ -157,78 +187,83 @@ export function PracticeChat({
           )}
         </div>
       </div>
-      {/* Outside the messages, so it is visible at any scroll position. */}
-      {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {getErrorText(error)}
-        </p>
-      )}
-      <form
-        className="flex items-end gap-2 rounded-3xl border border-slate-400 bg-white p-1.5 sm:block sm:p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-1 focus-within:ring-indigo-600"
-        onSubmit={(event) => {
-          event.preventDefault();
-          send();
-        }}
-      >
-        <label htmlFor="message" className="sr-only">
-          {inputLabel}
-        </label>
-        <textarea
-          ref={inputRef}
-          id="message"
-          // The field grows with its text. The form's border shows the focus.
-          className="block field-sizing-content max-h-40 w-full min-w-0 flex-1 resize-none px-3 py-2 sm:min-h-12 outline-none placeholder:text-slate-500"
-          rows={1}
-          maxLength={MAX_MESSAGE_LENGTH}
-          placeholder={inputLabel}
-          aria-describedby="message-hint"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            // During text composition (IME), Enter accepts the typed word.
-            if (event.nativeEvent.isComposing) return;
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              send();
-            }
-          }}
-        />
-        <div className="flex shrink-0 items-center justify-between gap-4 sm:pl-3">
-          {/* Little use on a phone keyboard, so the chat gets the space. */}
+      <div className="sticky bottom-0 z-10 bg-slate-50 pb-3">
+        {/* Outside the messages, so it is visible at any scroll position. */}
+        {error && (
           <p
-            id="message-hint"
-            className="hidden text-xs text-slate-600 sm:block"
+            role="alert"
+            className="mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
-            Enter sends, Shift+Enter adds a line.
+            {getErrorText(error)}
           </p>
-          {isBusy ? (
-            <button
-              key="stop"
-              type="button"
-              className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
-              onClick={() => {
-                void stop();
-                // This button disappears, so keep the focus in the form.
-                inputRef.current?.focus();
-              }}
+        )}
+        <form
+          className="flex items-end gap-2 rounded-3xl border border-slate-400 bg-white p-1.5 sm:block sm:p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-1 focus-within:ring-indigo-600"
+          onSubmit={(event) => {
+            event.preventDefault();
+            send();
+          }}
+        >
+          <label htmlFor="message" className="sr-only">
+            {inputLabel}
+          </label>
+          <textarea
+            ref={inputRef}
+            id="message"
+            // The field grows with its text. The form's border shows the focus.
+            className="block field-sizing-content max-h-40 w-full min-w-0 flex-1 resize-none px-3 py-2 sm:min-h-12 outline-none placeholder:text-slate-500"
+            rows={1}
+            maxLength={MAX_MESSAGE_LENGTH}
+            placeholder={inputLabel}
+            aria-describedby="message-hint"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              // During text composition (IME), Enter accepts the typed word.
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                send();
+              }
+            }}
+          />
+          <div className="flex shrink-0 items-center justify-between gap-4 sm:pl-3">
+            {/* Little use on a phone keyboard, so the chat gets the space. */}
+            <p
+              id="message-hint"
+              className="hidden text-xs text-slate-600 sm:block"
             >
-              Stop
-            </button>
-          ) : (
-            <button
-              key="send"
-              type="submit"
-              className="rounded-full border border-transparent bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-600"
-              disabled={!canSend}
-            >
-              Send
-            </button>
-          )}
-        </div>
-      </form>
+              Enter sends, Shift+Enter adds a line.
+            </p>
+            {isBusy ? (
+              <button
+                key="stop"
+                type="button"
+                className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
+                onClick={() => {
+                  void stop();
+                  resetFocus();
+                }}
+              >
+                Stop
+              </button>
+            ) : (
+              <button
+                key="send"
+                type="submit"
+                className="rounded-full border border-transparent bg-indigo-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-600"
+                disabled={!canSend}
+              >
+                Send
+              </button>
+            )}
+          </div>
+        </form>
+        <p className="mt-2 text-center text-xs text-slate-600">
+          Your answers are sent to Google&apos;s Gemini API. Google can use them
+          to improve its products. Don&apos;t enter personal data.
+        </p>
+      </div>
     </>
   );
 }

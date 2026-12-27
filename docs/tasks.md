@@ -84,6 +84,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `npm run build` passes; the home page shows 7 questions for each topic, and "Next question" goes through all 7; code keeps its line breaks, and at 360 px only the code block scrolls sideways; and the feedback refers to the code.
 - [x] **1.21 Bigger chat on phones.** Move the question into the scroll area with the messages, under a slim bar with the topic and "Next question". When the question is out of view, a "Question" button scrolls back to it. On phones, put Send beside the text field and hide the keyboard hint.
   - Done when: on a phone-size screen with the longest code question, the chat area is at least twice as tall as before; the question starts at its top; the "Question" button works with the keyboard only; and nothing but code scrolls sideways at 360 px.
+- [x] **1.22 Page-scroll chat layout.** Safari on iOS doesn't resize the page for the on-screen keyboard, so a chat with its own scroll area can't be scrolled to its top. Let the page scroll instead. The topic bar sticks to the top, and the form with the privacy notice sticks to the bottom. On touch screens, sending closes the keyboard.
+  - Done when: on an iPhone in Safari, after three messages and with the keyboard open, the page scrolls up to the question and back down to the form; closing the keyboard leaves no empty space; new text scrolls into view, unless the user has scrolled up; and nothing but code scrolls sideways at 360 px.
 
 ## Release 2: score card
 
@@ -93,7 +95,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `curl` returns a valid score.
 - [ ] **2.3 Bad format.** Return 502 `AI_BAD_FORMAT` when the output doesn't match the schema.
   - Done when: a schema changed on purpose gives this error and not 500.
-- [ ] **2.4 Score card (F10).** Show both scores and the thing to fix after the first feedback.
+- [ ] **2.4 Score card (F10).** Show both scores and the thing to fix after the first feedback. The card is in the chat, right under that feedback, and scrolls with it. Once there is a score, a small button in the topic bar scrolls to the card.
   - Done when: the card is readable without colour, at 360 px wide.
 - [ ] **2.5 Loading and Retry (F11).** Add the loading state and the Retry button.
   - Done when: a failed score shows Retry, and the feedback text stays.

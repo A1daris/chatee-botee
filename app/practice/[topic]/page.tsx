@@ -34,10 +34,9 @@ export default async function PracticePage({
   const next = topicQuestions[(index + 1) % topicQuestions.length];
 
   return (
-    // The page fills the screen under the header. Only the question and
-    // the chat scroll, together.
-    // On very short screens the minimum height makes the page scroll instead.
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-120 flex-col py-3 sm:py-4">
+    // The page itself scrolls, so the browser can handle the on-screen
+    // keyboard. The minimum height keeps the form at the bottom of the screen.
+    <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
       {/* The key starts a new chat when the question changes. */}
       <PracticeChat
         key={question.id}
@@ -89,10 +88,6 @@ export default async function PracticePage({
           )}
         </section>
       </PracticeChat>
-      <p className="mt-2 text-center text-xs text-slate-600">
-        Your answers are sent to Google&apos;s Gemini API. Google can use them
-        to improve its products. Don&apos;t enter personal data.
-      </p>
     </div>
   );
 }
