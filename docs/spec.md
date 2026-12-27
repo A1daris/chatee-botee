@@ -141,6 +141,8 @@ Before a stream starts, every error has the body `{ "error": { "code": string, "
 
 If the stream fails after it starts, the status is already 200. The partial text stays, and the UI shows the `AI_TIMEOUT` message under it after a timeout, or the `AI_UNAVAILABLE` message after any other failure. If the browser is offline, the UI shows "No connection. Check your internet and send again."
 
+A failed score shows its message in the score card, with a Retry button. After `DAILY_LIMIT` there is no Retry. If the browser is offline, the card shows "No connection. Check your internet and try again."
+
 ### Limits
 
 | Limit                        | Value                             |

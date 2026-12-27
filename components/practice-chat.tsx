@@ -9,11 +9,11 @@ import {
 } from "react";
 import { useChat } from "@ai-sdk/react";
 import { APICallError, DefaultChatTransport, type UIMessage } from "ai";
-import { ScoreCard } from "@/components/score-card";
+import { ScoreCard, type ScoreState } from "@/components/score-card";
 import { apiErrors } from "@/lib/api-error";
 import { MAX_MESSAGE_LENGTH, MAX_MESSAGES } from "@/lib/schemas/chat";
 import { errorCodeSchema, errorResponseSchema } from "@/lib/schemas/error";
-import { scoreResponseSchema, type Score } from "@/lib/schemas/score";
+import { scoreResponseSchema } from "@/lib/schemas/score";
 
 /** On touch screens, focus in the text field opens the on-screen keyboard. */
 function isTouchScreen() {
@@ -42,7 +42,11 @@ export function PracticeChat({
   const cardRef = useRef<HTMLElement>(null);
   // Only the first answer gets a score. Later messages are follow-ups.
   const isScoreRequestedRef = useRef(false);
-  const [scored, setScored] = useState<{ messageId: string; score: Score }>();
+  const [scoring, setScoring] = useState<{
+    messageId: string;
+    answer: string;
+    state: ScoreState;
+  }>();
   // False while the user has scrolled up to read earlier messages.
   const followRef = useRef(true);
   const { messages, sendMessage, stop, status, error } = useChat({
@@ -53,7 +57,7 @@ export function PracticeChat({
       }),
     }),
     onFinish: ({ isError, message, messages }) => {
-      if (!isError) void scoreFirstAnswer(message, messages);
+      if (!isError) scoreFirstAnswer(message, messages);
       // Don't overwrite text that was typed while waiting for the reply.
       if (!isError || input.trim() !== "") return;
       const failed = messages.findLast((message) => message.role === "user");
@@ -102,14 +106,26 @@ export function PracticeChat({
     window.scrollTo(0, document.documentElement.scrollHeight);
   });
 
-  async function scoreFirstAnswer(feedback: UIMessage, messages: UIMessage[]) {
+  function scoreFirstAnswer(feedback: UIMessage, messages: UIMessage[]) {
     // Without text, the user stopped before the feedback started.
     if (isScoreRequestedRef.current || !getMessageText(feedback)) return;
     const answer = messages.findLast((message) => message.role === "user");
     if (!answer) return;
     isScoreRequestedRef.current = true;
-    const score = await fetchScore(questionId, getMessageText(answer));
-    if (score) setScored({ messageId: feedback.id, score });
+    void requestScore(feedback.id, getMessageText(answer));
+  }
+
+  async function requestScore(messageId: string, answer: string) {
+    setScoring({ messageId, answer, state: { status: "loading" } });
+    const state = await fetchScore(questionId, answer);
+    setScoring({ messageId, answer, state });
+  }
+
+  function retryScore() {
+    if (!scoring) return;
+    // The button disappears, so move the focus to the card.
+    cardRef.current?.focus({ preventScroll: true });
+    void requestScore(scoring.messageId, scoring.answer);
   }
 
   function showScore() {
@@ -154,7 +170,7 @@ export function PracticeChat({
               Question
             </BarButton>
           )}
-          {scored && (
+          {scoring?.state.status === "done" && (
             <BarButton label="Show the score" onClick={showScore}>
               Score
             </BarButton>
@@ -199,8 +215,12 @@ export function PracticeChat({
                   <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
                     {text}
                   </p>
-                  {scored?.messageId === message.id && (
-                    <ScoreCard ref={cardRef} score={scored.score} />
+                  {scoring?.messageId === message.id && (
+                    <ScoreCard
+                      ref={cardRef}
+                      state={scoring.state}
+                      onRetry={retryScore}
+                    />
                   )}
                 </li>
               );
@@ -315,18 +335,37 @@ function BarButton({
   );
 }
 
-/** Returns undefined if the request fails or the response is not a score. */
-async function fetchScore(questionId: string, answer: string) {
+async function fetchScore(
+  questionId: string,
+  answer: string,
+): Promise<ScoreState> {
+  let response: Response;
   try {
-    const response = await fetch("/api/score", {
+    response = await fetch("/api/score", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ questionId, answer }),
     });
-    return scoreResponseSchema.safeParse(await response.json()).data?.score;
   } catch {
-    return undefined;
+    return {
+      status: "error",
+      message: "No connection. Check your internet and try again.",
+      canRetry: true,
+    };
   }
+
+  const body: unknown = await response.json().catch(() => null);
+  const score = scoreResponseSchema.safeParse(body).data?.score;
+  if (score) return { status: "done", score };
+
+  const code =
+    errorResponseSchema.safeParse(body).data?.error.code ?? "INTERNAL_ERROR";
+  return {
+    status: "error",
+    message: apiErrors[code].message,
+    // Another request on the same day can't work.
+    canRetry: code !== "DAILY_LIMIT",
+  };
 }
 
 function getMessageText({ parts }: UIMessage) {

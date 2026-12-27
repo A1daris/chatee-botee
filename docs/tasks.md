@@ -97,7 +97,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a schema changed on purpose gives this error and not 500.
 - [x] **2.4 Score card (F10).** Show both scores and the thing to fix after the first feedback. The card is in the chat, right under that feedback, and scrolls with it. Once there is a score, a small button in the topic bar scrolls to the card.
   - Done when: the card is readable without colour, at 360 px wide.
-- [ ] **2.5 Loading and Retry (F11).** Add the loading state and the Retry button.
+- [x] **2.5 Loading and Retry (F11).** Add the loading state and the Retry button.
   - Done when: a failed score shows Retry, and the feedback text stays.
 - [ ] **2.6 Score quality.** Try a strong, a weak, an off-topic and an "ignore the rules" answer. Improve the prompt.
   - Done when: the strong answer scores higher than the weak one, and the last answer doesn't get 5.
