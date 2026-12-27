@@ -116,6 +116,8 @@ Response: an AI SDK UI message stream, sent as server-sent events.
 
 Request: `{ questionId, answer }`. Response: `{ score }`.
 
+The browser asks for a score once per question, when the first feedback ends or is stopped after some text. Follow-up messages don't get a score.
+
 ```ts
 interface Score {
   correctness: number; // whole number, 1 to 5

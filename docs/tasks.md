@@ -95,7 +95,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `curl` returns a valid score.
 - [x] **2.3 Bad format.** Return 502 `AI_BAD_FORMAT` when the output doesn't match the schema.
   - Done when: a schema changed on purpose gives this error and not 500.
-- [ ] **2.4 Score card (F10).** Show both scores and the thing to fix after the first feedback. The card is in the chat, right under that feedback, and scrolls with it. Once there is a score, a small button in the topic bar scrolls to the card.
+- [x] **2.4 Score card (F10).** Show both scores and the thing to fix after the first feedback. The card is in the chat, right under that feedback, and scrolls with it. Once there is a score, a small button in the topic bar scrolls to the card.
   - Done when: the card is readable without colour, at 360 px wide.
 - [ ] **2.5 Loading and Retry (F11).** Add the loading state and the Retry button.
   - Done when: a failed score shows Retry, and the feedback text stays.
