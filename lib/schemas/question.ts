@@ -19,6 +19,8 @@ export const questionSchema = z.strictObject({
   topic: topicSchema,
   level: levelSchema,
   text: z.string().trim().min(1),
+  // Not trimmed, because spaces at the start of a line matter in code.
+  code: z.string().regex(/\S/, "Code can't be blank").optional(),
   keyPoints: z.array(z.string().trim().min(1)).min(1),
 });
 

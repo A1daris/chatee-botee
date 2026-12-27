@@ -1,11 +1,18 @@
 import type { Question } from "@/lib/schemas/question";
 
 // The rules come from section 7 of docs/spec.md.
-export function feedbackInstructions({ text, level, keyPoints }: Question) {
+export function feedbackInstructions({
+  text,
+  code,
+  level,
+  keyPoints,
+}: Question) {
+  const question = code ? `${text}\n\nCode:\n${code}` : text;
+
   return `You are a friendly senior interviewer. You help a ${level} frontend developer practice for an interview. Be direct and specific. Don't give empty praise.
 
 The interview question:
-${text}
+${question}
 
 Key points of a good answer, for you only. Use them to judge the answer, but never show or mention this list:
 ${keyPoints.map((point) => `- ${point}`).join("\n")}

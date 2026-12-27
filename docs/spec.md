@@ -96,6 +96,7 @@ interface Question {
   topic: Topic;
   level: Level;
   text: string;
+  code?: string; // shown under the text in a code block
   keyPoints: string[]; // used in the prompt, never sent to the browser
 }
 ```

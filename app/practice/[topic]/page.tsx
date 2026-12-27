@@ -64,6 +64,17 @@ export default async function PracticePage({
         >
           {question.text}
         </h2>
+        {question.code && (
+          // tabIndex lets keyboard users scroll long code.
+          <pre
+            role="region"
+            aria-label="Code for the question"
+            tabIndex={0}
+            className="mt-3 max-h-44 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed sm:text-sm"
+          >
+            <code>{question.code}</code>
+          </pre>
+        )}
       </section>
       {/* The key starts a new chat when the question changes. */}
       <PracticeChat key={question.id} questionId={question.id} />
