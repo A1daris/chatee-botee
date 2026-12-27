@@ -82,6 +82,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the full flow works at the public URL on a phone, and the key is not in the browser code.
 - [x] **1.20 More questions and code examples.** Add 5 questions to each topic, so each has 7. Add an optional `code` field to a question, show it in a code block and add it to the prompt. Use it where the answer depends on reading code.
   - Done when: `npm run build` passes; the home page shows 7 questions for each topic, and "Next question" goes through all 7; code keeps its line breaks, and at 360 px only the code block scrolls sideways; and the feedback refers to the code.
+- [x] **1.21 Bigger chat on phones.** Move the question into the scroll area with the messages, under a slim bar with the topic and "Next question". When the question is out of view, a "Question" button scrolls back to it. On phones, put Send beside the text field and hide the keyboard hint.
+  - Done when: on a phone-size screen with the longest code question, the chat area is at least twice as tall as before; the question starts at its top; the "Question" button works with the keyboard only; and nothing but code scrolls sideways at 360 px.
 
 ## Release 2: score card
 
