@@ -212,7 +212,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Finish
 
-- [ ] **5.7 Browser tests.** With the fake model and the test database, test: a finished session changes the average, a weak topic links to its practice page, and the scores show with JavaScript switched off.
+- [ ] **5.7 Browser tests.** With the fake model and the test database, test: a finished session changes the average, a weak topic links to its practice page, and the scores are in the HTML response from the server.
   - Done when: each test fails if its feature is removed, and CI is green.
 - [ ] **5.8 Release check.** Deploy and update the README.
   - Done when: the progress page works at the public URL on a phone.
@@ -263,7 +263,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ## Release 8: GraphQL
 
-The scores by topic stay in the Server Component from release 5, so they work without JavaScript. GraphQL adds the part that needs interaction: open a topic to see its sessions, and load more of them.
+The scores by topic stay in the Server Component from release 5, so they are rendered on the server. GraphQL adds the part that needs interaction: open a topic to see its sessions, and load more of them.
 
 - [ ] **8.1 Schema design.** Write the GraphQL schema in the spec: topics with their average, and the sessions of a topic with question, date and scores, in pages. Say in two sentences why this part uses GraphQL and the rest doesn't.
   - Done when: one query gets everything that an open topic shows, and each field has a source in the database or the question bank.
