@@ -1,0 +1,66 @@
+import { expect, test, type Page } from "@playwright/test";
+import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
+import { apiErrors } from "@/lib/api-error";
+
+const ANSWER = "My test answer";
+
+async function sendAnswer(page: Page) {
+  await page.goto("/practice/javascript");
+  await page.getByRole("textbox", { name: "Your answer" }).fill(ANSWER);
+  await page.getByRole("button", { name: "Send" }).click();
+}
+
+test("Stop ends the feedback and keeps the partial text", async ({ page }) => {
+  await sendAnswer(page);
+  const partialFeedback = page.getByText("The main idea is correct.");
+  await expect(partialFeedback).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  // The score comes only after the feedback ends, so no more text can arrive.
+  await expect(page.getByRole("region", { name: "Score" })).toContainText(
+    FAKE_SCORE.fix,
+  );
+  await expect(partialFeedback).toBeVisible();
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
+});
+
+test("a provider error shows a message and keeps the answer", async ({
+  page,
+}) => {
+  // The fake model never fails, so the browser gets the error from the test.
+  const { status, message } = apiErrors.AI_UNAVAILABLE;
+  await page.route("/api/chat", (route) =>
+    route.fulfill({
+      status,
+      json: { error: { code: "AI_UNAVAILABLE", message } },
+    }),
+  );
+
+  await sendAnswer(page);
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: message }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveValue(ANSWER);
+});
+
+test("the daily limit stops the next request", async ({ context, page }) => {
+  // The same cookie as in lib/daily-limit.ts, with all 30 requests used.
+  const today = new Date().toISOString().slice(0, 10);
+  await context.addCookies([
+    {
+      name: "daily-requests",
+      value: `${today}:30`,
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
+
+  await sendAnswer(page);
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: apiErrors.DAILY_LIMIT.message }),
+  ).toBeVisible();
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
+});
