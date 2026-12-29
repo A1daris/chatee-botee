@@ -106,11 +106,11 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ## Release 3: tests and CI
 
-- [ ] **3.1 Vitest.** Install `vitest`. Write `vitest.config.mts` with the `@/*` alias. Add the script `test` and one test for the `Score` schema.
+- [x] **3.1 Vitest.** Install `vitest`. Write `vitest.config.mts` with the `@/*` alias. Add the script `test` and one test for the `Score` schema.
   - Done when: `npm run test` passes, and fails when the schema is broken.
-- [ ] **3.2 Unit tests.** Test the request schema, the question bank and the daily limit.
+- [x] **3.2 Unit tests.** Test the request schema, the question bank and the daily limit.
   - Done when: each rule in section 6 of the spec has a test.
-- [ ] **3.3 Component test setup.** Install `@vitejs/plugin-react`, `jsdom` and React Testing Library. Add them to the Vitest config.
+- [x] **3.3 Component test setup.** Install `@vitejs/plugin-react`, `jsdom` and React Testing Library. Add them to the Vitest config.
   - Done when: a small component test passes.
 - [ ] **3.4 Score card tests.** Test the score, loading, error and Retry states.
   - Done when: removing the Retry button fails a test.
