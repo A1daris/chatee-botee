@@ -158,6 +158,7 @@ In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can cle
 ## 7. AI behaviour
 
 - **Model:** `gemini-3.5-flash-lite`, set in `lib/ai/model.ts`. It is on the Gemini free tier and was the fastest of the free models tried in task 1.10. The name is a fixed version, not a `-latest` alias, so the model doesn't change without a pull request.
+- **Fake model:** `FAKE_AI=1` gives fixed feedback and a fixed score without an API key. It is for tests and works only with `npm run dev`. In a production build, it makes every AI request fail with `INTERNAL_ERROR`.
 - **Role:** a friendly senior interviewer. Direct, specific, no empty praise.
 - **Feedback format:** short plain text. First what is correct, then what is missing, then a stronger answer in 2 or 3 sentences.
 - **Input:** the question, its key points and the user's messages.
