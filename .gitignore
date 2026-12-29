@@ -10,3 +10,6 @@ next-env.d.ts
 # Secrets
 .env*
 !.env.example
+
+# Test output
+test-results/
