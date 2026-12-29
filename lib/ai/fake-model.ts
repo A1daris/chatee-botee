@@ -1,0 +1,55 @@
+import { simulateReadableStream } from "ai";
+import { MockLanguageModelV4 } from "ai/test";
+import type { Score } from "@/lib/schemas/score";
+
+export const FAKE_FEEDBACK =
+  "The main idea is correct. An example is missing. A stronger answer explains the rule first and then shows it in a short piece of code.";
+
+export const FAKE_SCORE: Score = {
+  correctness: 4,
+  clarity: 3,
+  fix: "Add a short example.",
+};
+
+// Slow enough to see the text arrive and to press Stop.
+const WORD_DELAY_MS = 50;
+
+const finishReason = { unified: "stop", raw: undefined } as const;
+const usage = {
+  inputTokens: {
+    total: 0,
+    noCache: 0,
+    cacheRead: undefined,
+    cacheWrite: undefined,
+  },
+  outputTokens: { total: 0, text: 0, reasoning: undefined },
+};
+
+/** Always gives the same feedback and score, without a network request. */
+export function createFakeModel() {
+  return new MockLanguageModelV4({
+    // The chat endpoint streams its reply.
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunkDelayInMs: WORD_DELAY_MS,
+        chunks: [
+          { type: "text-start", id: "1" },
+          ...FAKE_FEEDBACK.split(/(?<= )/).map((delta) => ({
+            type: "text-delta" as const,
+            id: "1",
+            delta,
+          })),
+          { type: "text-end", id: "1" },
+          { type: "finish", finishReason, usage },
+        ],
+      }),
+    }),
+    // The score endpoint asks for the whole reply at once.
+    doGenerate: async () => ({
+      content: [{ type: "text", text: JSON.stringify(FAKE_SCORE) }],
+      finishReason,
+      usage,
+      warnings: [],
+    }),
+  });
+}
