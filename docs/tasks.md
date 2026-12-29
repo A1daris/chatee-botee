@@ -118,9 +118,9 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the app answers with fixed text and no API key.
 - [x] **3.6 Playwright.** Install `@playwright/test`. Write `playwright.config.ts`, which starts the app with the fake model. Add one test that opens the home page.
   - Done when: `npm run test:e2e` passes.
-- [ ] **3.7 Full session test.** Topic, question, answer, feedback, score.
+- [x] **3.7 Full session test.** Topic, question, answer, feedback, score.
   - Done when: the test passes three times in a row.
-- [ ] **3.8 Stop and error tests.** Test Stop, a provider error and the daily limit.
+- [x] **3.8 Stop and error tests.** Test Stop, a provider error and the daily limit.
   - Done when: each test fails if its feature is removed.
 - [ ] **3.9 CI: checks and unit tests.** Add a GitHub Actions workflow for pull requests.
   - Done when: a type error makes the workflow fail.
