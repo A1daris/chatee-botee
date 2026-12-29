@@ -112,7 +112,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: each rule in section 6 of the spec has a test.
 - [x] **3.3 Component test setup.** Install `@vitejs/plugin-react`, `jsdom` and React Testing Library. Add them to the Vitest config.
   - Done when: a small component test passes.
-- [ ] **3.4 Score card tests.** Test the score, loading, error and Retry states.
+- [x] **3.4 Score card tests.** Test the score, loading, error and Retry states.
   - Done when: removing the Retry button fails a test.
 - [ ] **3.5 Fake AI model.** Add a fake model to `lib/ai/`, switched on by an environment variable. It can't be switched on in production.
   - Done when: the app answers with fixed text and no API key.
