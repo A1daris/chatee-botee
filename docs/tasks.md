@@ -116,7 +116,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: removing the Retry button fails a test.
 - [x] **3.5 Fake AI model.** Add a fake model to `lib/ai/`, switched on by an environment variable. It can't be switched on in production.
   - Done when: the app answers with fixed text and no API key.
-- [ ] **3.6 Playwright.** Install `@playwright/test`. Write `playwright.config.ts`, which starts the app with the fake model. Add one test that opens the home page.
+- [x] **3.6 Playwright.** Install `@playwright/test`. Write `playwright.config.ts`, which starts the app with the fake model. Add one test that opens the home page.
   - Done when: `npm run test:e2e` passes.
 - [ ] **3.7 Full session test.** Topic, question, answer, feedback, score.
   - Done when: the test passes three times in a row.
