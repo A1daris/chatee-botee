@@ -2,7 +2,7 @@
 
 One task is one branch and one pull request. A task is done when its "Done when" check passes and the pull request is merged. Requirements (F1, F2 and so on) are in [spec.md](spec.md).
 
-Releases 1 to 3 are split into tasks. Releases 4 to 9 are outlines; split each one before it starts.
+Releases 1 to 4 are split into tasks. Releases 5 to 9 are outlines; split each one before it starts.
 
 ## Before task 1.1
 
@@ -131,12 +131,61 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ## Release 4: saved sessions
 
-- Database connection, tables and migrations
-- Anonymous visitor id in a cookie
-- Save a session, its messages and its score
-- Session list with TanStack Query; delete with an optimistic update (F12)
-- Level and timer with Zustand (F13)
-- Daily limit moves from the cookie to the database
+A session is one visitor's chat about one question: the messages and the score. Before this release is deployed, the privacy notice must say that answers are saved.
+
+### Design
+
+- [ ] **4.1 Design in the spec.** Before any code, add to `docs/spec.md`: the tables and their columns, the session endpoints with requests and responses, a 404 error code for a session that doesn't exist or belongs to another visitor, and the new steps of the main flow. Also decide these:
+  - How long to keep a session. Suggestion: 90 days after its last message, with old sessions deleted when a new one is created, so no scheduled job is needed.
+  - What happens when the database is down. Suggestion: feedback and scores still work, the daily limit is skipped, and the UI says that the session isn't saved.
+  - What the list shows for a session whose question is no longer in the bank.
+  - Done when: the question about saved sessions is gone from section 10, and tasks 4.2 to 4.14 need no other decision about data or API.
+
+### Database
+
+- [ ] **4.2 Database connection.** Create a Neon project on the Free plan, with one branch for production and one for development. Install `pg`, `drizzle-orm`, `@vercel/functions` and `@types/pg`. Add `lib/db/client.ts` with one connection pool, passed to `attachDatabasePool` so that idle connections close on Vercel. Add `DATABASE_URL` to `.env.example`. On Vercel, only Production gets the production URL; Preview gets the development one.
+  - Done when: a temporary script reads `select 1` from the development branch, a missing `DATABASE_URL` gives a clear error, and the URL is not in Git or in the browser code.
+- [ ] **4.3 Tables and migrations.** Install `drizzle-kit`. Write the tables from the spec in `lib/db/schema.ts`, with foreign keys, and an index for listing one visitor's sessions. Add the scripts `db:generate` and `db:migrate`, and commit the SQL files. Production migrations run before the production build.
+  - Done when: `npm run db:migrate` creates the tables in an empty database, a second run changes nothing, and deleting a session row also deletes its messages.
+- [ ] **4.4 Test database.** Tests that need a database use `TEST_DATABASE_URL` and never `DATABASE_URL`. In CI, start a Postgres service in the workflow and run the migrations before the tests. Locally, use a third Neon branch.
+  - Done when: a test that writes and reads a row passes locally and in CI, and the tests stop with a clear message if `TEST_DATABASE_URL` is missing.
+
+### Visitor and limit
+
+- [ ] **4.5 Visitor id.** Give each visitor a random id in an `httpOnly` cookie, set by the server on the first chat request. Keep it as long as the spec keeps sessions.
+  - Done when: two browsers get different ids, a second request keeps the id, and `document.cookie` doesn't show it.
+- [ ] **4.6 Daily limit in the database (F8).** Count requests by visitor id and UTC day, in one SQL statement that adds 1 and returns the new count. Remove the old cookie. Clearing cookies still gives a new visitor id, so correct the last paragraph of section 6 in the spec: the hard limit stays the provider's free quota.
+  - Done when: with the limit set to 2, three requests sent at the same time give exactly one 429 `DAILY_LIMIT`, and the limit tests are updated and pass.
+
+### Save and restore
+
+- [ ] **4.7 Save messages (F12).** First change the privacy notice and the README: answers are saved, for how long, and that they can be deleted. Then add a `sessionId` to `POST /api/chat`. The browser creates it with `crypto.randomUUID()` for each new chat. Save the user's message before the AI call and the reply when the stream ends, also after Stop. Never log the text.
+  - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
+- [ ] **4.8 Save the score.** Add the `sessionId` to `POST /api/score` and save the score in the session. A session keeps its first saved score, so a repeated request can't change it.
+  - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.
+- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" starts a new session.
+  - Done when: a refresh shows the same messages and score without a new AI request, a follow-up continues the chat, and the URL opened in another browser shows the 404 page.
+
+### Session list
+
+- [ ] **4.10 Session list (F12).** Install `@tanstack/react-query`. Add `GET /api/sessions` with the visitor's last 50 sessions, newest first, checked with a Zod schema. Add the page `/sessions` with the topic, question, date and score of each session, and a link to it from the home page. Load it with TanStack Query, with loading, empty and error states.
+  - Done when: each session opens its chat, the error state has a Retry button, going back to the list shows the cached list at once, and it works at 360 px wide.
+- [ ] **4.11 Delete a session (F12).** Add `DELETE /api/sessions/[id]` and a Delete button with a confirmation. Use an optimistic update: the session disappears at once and comes back with a message if the request fails.
+  - Done when: a deleted session and its messages are gone from the database, a failed request puts the session back in its place, the focus moves to a sensible element after a delete, and another visitor's session can't be deleted.
+
+### Level and timer
+
+- [ ] **4.12 Level (F13).** Install `zustand`. Add a store with the chosen level: all, middle or senior. Keep it in `localStorage`. Add the choice to the practice page; "Next question" then goes only through questions of that level. The browser can get question ids and levels, but not `keyPoints`.
+  - Done when: with "Senior", "Next question" shows only senior questions; a refresh keeps the level without a hydration warning; and `keyPoints` are not in the page source.
+- [ ] **4.13 Timer (F13).** Show the time for the current answer. It starts when the user starts typing, stops at Send and resets with the next question. Only the timer component renders each second.
+  - Done when: a test with fake timers covers start, stop and reset; the React profiler shows that the message list doesn't render each second; and a screen reader doesn't read every second.
+
+### Finish
+
+- [ ] **4.14 Browser tests.** With the fake model, test: a refresh keeps the session, delete works, a failed delete puts the session back, and a second browser can't open the session.
+  - Done when: each test fails if its feature is removed, and CI is green.
+- [ ] **4.15 Release check.** Deploy and update the README: status, stack table and screenshot.
+  - Done when: at the public URL on a phone, a session survives a refresh and can be deleted, and the privacy notice matches what is saved.
 
 ## Release 5: progress page
 
