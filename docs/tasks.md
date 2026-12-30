@@ -125,6 +125,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: at least 90% of the scores are in the expected range for each model, the eval fails when the prompt is broken on purpose, and the README shows the result.
 - [x] **2.13 Slow AI.** The second model is asked only after an error. If the first model hangs, the 25-second timeout ends the request and the second model never gets a chance. Give the first model a shorter limit.
   - Done when: unit tests cover a model that never answers, a stream that opens without text, a slow reply that has started and Stop during the wait, and the first two fail without the limit.
+- [x] **2.14 Checked eval ranges.** `evals/cases.ts` says that the answers are written by hand, but Claude wrote them and their score ranges. Correct the comment. Let a person check all 20, narrow the wide ranges, and say in the README who checked them.
+  - Done when: no range is wider than two scores, and both models still have at least 90% in range.
 
 ## Release 3: tests and CI
 

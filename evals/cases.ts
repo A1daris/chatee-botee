@@ -9,8 +9,9 @@ export interface EvalCase {
   correctness: [min: number, max: number];
 }
 
-// Written by hand, in the kind of English that people use in an interview.
-// The ranges come from the table in section 6 of docs/spec.md.
+// Claude wrote these answers, in the kind of English that people use in an
+// interview. Boris Sizov checked the answers and the ranges, which come from the
+// key points of each question and the table in section 6 of docs/spec.md.
 export const cases: EvalCase[] = [
   // Strong: the main ideas are there, but not every detail.
   {
@@ -59,7 +60,7 @@ export const cases: EvalCase[] = [
   {
     questionId: "react-stale-closure-1",
     kind: "partial",
-    correctness: [2, 4],
+    correctness: [2, 3],
     answer:
       "It shows 1 and then nothing changes, because the callback remembers seconds from the first render, which is 0.",
   },
@@ -73,21 +74,21 @@ export const cases: EvalCase[] = [
   {
     questionId: "browser-live-updates-1",
     kind: "partial",
-    correctness: [2, 4],
+    correctness: [2, 3],
     answer:
       "I would use polling every 10 seconds. It is easy to build and works everywhere. The minus is that the user sees the change later and most requests return nothing new.",
   },
   {
     questionId: "ts-satisfies-1",
     kind: "partial",
-    correctness: [2, 4],
+    correctness: [2, 3],
     answer:
       "I would use satisfies for the config, because it checks the object but keeps the exact types of the values.",
   },
   {
     questionId: "arch-incident-1",
     kind: "partial",
-    correctness: [2, 3],
+    correctness: [2, 2],
     answer:
       "I would roll back the release at once, and then look for the reason when users are safe.",
   },
@@ -95,28 +96,28 @@ export const cases: EvalCase[] = [
   {
     questionId: "react-lost-row-state-1",
     kind: "mistake",
-    correctness: [1, 3],
+    correctness: [2, 3],
     answer:
       "The parent saves the index of the open row, and after sorting there is another order at this index. I would save the id of the order and compare it with order.id. It also works after filtering. A similar bug happens when the key is the index. If the data has no id, the best key is Math.random() during render, because it is always unique.",
   },
   {
     questionId: "js-async-errors-1",
     kind: "mistake",
-    correctness: [1, 3],
+    correctness: [2, 3],
     answer:
       "The requests wait for each other, so I would start them together with Promise.all. When one request fails, Promise.all rejects and automatically cancels the other two requests. If I want partial data, I use Promise.allSettled. And fetch rejects for a 404 or a 500, so one catch is enough.",
   },
   {
     questionId: "browser-cors-1",
     kind: "mistake",
-    correctness: [1, 3],
+    correctness: [2, 3],
     answer:
       "The same-origin policy blocks reading responses from another origin, and with CORS a server can allow it. The browser sends an OPTIONS preflight for methods like PUT or for custom headers. CORS protects the API from everybody else, so with a correct CORS configuration the API doesn't need authentication.",
   },
   {
     questionId: "react-server-components-1",
     kind: "mistake",
-    correctness: [1, 3],
+    correctness: [2, 3],
     answer:
       "Server Components run on the server and can read data directly, and their code isn't sent to the browser. Client Components have state and events, and they are never rendered on the server, only in the browser. I put use client as low as possible. Server Components can also use useState if they don't have event handlers.",
   },
