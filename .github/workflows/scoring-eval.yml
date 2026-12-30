@@ -1,0 +1,51 @@
+name: Scoring eval
+
+# Scores the saved answers in evals/cases.ts with the real AI. It uses the free
+# quota, so it runs only when a pull request changes the scoring, or by hand.
+on:
+  pull_request:
+    paths:
+      - data/questions.json
+      - evals/**
+      - lib/ai/**
+      - lib/score.ts
+      - lib/schemas/score.ts
+      - .github/workflows/scoring-eval.yml
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Which model to check
+        type: choice
+        options: [main, backup]
+
+permissions:
+  contents: read
+
+# Two runs at the same time would share one quota.
+concurrency:
+  group: scoring-eval
+
+jobs:
+  eval:
+    name: Scoring eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      EVAL_MODEL: ${{ inputs.model || 'main' }}
+    steps:
+      # Pull requests from forks get no secrets.
+      - name: Skip without a key
+        if: env.GEMINI_API_KEY == ''
+        run: echo "::notice::No eval. Add the secret GEMINI_API_KEY to turn it on."
+      - uses: actions/checkout@v7
+        if: env.GEMINI_API_KEY != ''
+      - uses: actions/setup-node@v7
+        if: env.GEMINI_API_KEY != ''
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+        if: env.GEMINI_API_KEY != ''
+      - run: npm run eval
+        if: env.GEMINI_API_KEY != ''

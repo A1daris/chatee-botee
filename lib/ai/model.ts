@@ -16,6 +16,12 @@ export function getModel() {
     return createFakeModel();
   }
 
+  const { main, backup } = createGeminiModels();
+  return withBackup(main, backup);
+}
+
+/** Each model alone, so the scoring test can check them one by one. */
+export function createGeminiModels() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new ModelConfigError(
@@ -35,5 +41,5 @@ export function getModel() {
       },
     }),
   });
-  return withBackup(google("gemini-3.5-flash-lite"), backup);
+  return { main: google("gemini-3.5-flash-lite"), backup };
 }
