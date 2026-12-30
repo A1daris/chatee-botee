@@ -1,5 +1,7 @@
 # ChateeBotee
 
+[![CI](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml?query=branch%3Amain)
+
 An interview practice chat for frontend developers. Pick a topic, answer a question, get feedback as it is written, and see a score with one thing to fix.
 
 **Try it:** https://chatee-botee.vercel.app
