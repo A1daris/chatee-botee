@@ -123,6 +123,15 @@ export function PracticeChat({
     if (isFirstAnswer) startTimer();
   }
 
+  useEffect(() => {
+    // Text that was typed before the scripts had loaded. React keeps it in the
+    // field, but sends no event for it.
+    const typed = inputRef.current?.value;
+    if (typed && typed !== input) changeInput(typed);
+    // Only when the page appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function retry() {
     // The button disappears, so move the focus to the card.
     cardRef.current?.focus({ preventScroll: true });

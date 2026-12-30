@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { useIsHydrated } from "@/components/use-is-hydrated";
 import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/chat";
 
 /** The text field with Send, or Stop while a reply is written. */
@@ -22,6 +23,7 @@ export function AnswerForm({
   onSend: () => void;
   onStop: () => void;
 }) {
+  const isReady = useIsHydrated();
   return (
     <form
       className="flex items-end gap-2 rounded-3xl border border-slate-400 bg-white p-1.5 sm:block sm:p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-1 focus-within:ring-indigo-600"
@@ -43,6 +45,9 @@ export function AnswerForm({
         placeholder={label}
         aria-describedby="message-hint"
         value={value}
+        // Before the scripts have loaded, only a restored message is here. React
+        // would undo a change to it.
+        readOnly={!isReady && value !== ""}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           // During text composition (IME), Enter accepts the typed word.
