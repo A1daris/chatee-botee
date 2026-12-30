@@ -8,6 +8,7 @@ import { questions } from "@/lib/questions";
 import type { ErrorCode } from "@/lib/schemas/error";
 import { scoreRequestSchema, type ScoreResponse } from "@/lib/schemas/score";
 import { toScore } from "@/lib/score";
+import { ensureVisitorId } from "@/lib/visitor";
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
 
+  await ensureVisitorId();
   if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
 
   try {

@@ -22,6 +22,7 @@ import { questions } from "@/lib/questions";
 import { chatRequestSchema } from "@/lib/schemas/chat";
 import type { ErrorCode } from "@/lib/schemas/error";
 import { getMessageText } from "@/lib/ui-message";
+import { renewVisitorId } from "@/lib/visitor";
 
 // For a follow-up. A first answer has its limit in lib/ai/verdict.ts.
 const MAX_OUTPUT_TOKENS = 800;
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
 
+  await renewVisitorId();
   if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
 
   // Without a reply before it, the message is an answer to judge. A user who
