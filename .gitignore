@@ -7,6 +7,9 @@ build/
 next-env.d.ts
 *.tsbuildinfo
 
+# Reports of `npm run eval`
+evals/results/
+
 # Secrets
 .env*
 !.env.example
@@ -14,3 +17,7 @@ next-env.d.ts
 # Test output
 test-results/
 playwright-report/
+
+# Lighthouse
+.lighthouseci/
+lighthouse-report/

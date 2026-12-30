@@ -5,6 +5,7 @@ export const topicSchema = z.enum([
   "typescript",
   "react",
   "browser",
+  "architecture",
 ]);
 
 export type Topic = z.infer<typeof topicSchema>;

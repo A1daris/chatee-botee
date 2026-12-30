@@ -13,6 +13,7 @@ Each script exists only after the task that adds it.
 - Types, lint and formatting together: `npm run check`
 - Unit tests, one file: `npx vitest run path/to/file.test.ts`
 - Browser tests, one file: `npx playwright test e2e/file.spec.ts`
+- Scoring with the real AI: `npm run eval`. Run it after a change to the prompts, the model or the scoring rules. It takes a few minutes and uses the free quota.
 
 ## Workflow
 

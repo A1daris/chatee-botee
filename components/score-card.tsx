@@ -1,5 +1,6 @@
 import { useId, type Ref } from "react";
-import { MAX_RATING, type Score } from "@/lib/schemas/score";
+import { ScoreResult } from "@/components/score-result";
+import type { Score } from "@/lib/schemas/score";
 
 export type ScoreState =
   | { status: "loading" }
@@ -9,11 +10,21 @@ export type ScoreState =
 export function ScoreCard({
   ref,
   state,
+  previousScore,
+  isBusy,
   onRetry,
+  onTryAgain,
 }: {
   ref: Ref<HTMLElement>;
   state: ScoreState;
+  /** The score of the previous attempt at the same question. */
+  previousScore?: Score;
+  /** True while a reply is written, so a new attempt has to wait. */
+  isBusy: boolean;
+  /** Asks for the same score again after an error. */
   onRetry: () => void;
+  /** Starts a new attempt at the question. */
+  onTryAgain: () => void;
 }) {
   const headingId = useId();
   return (
@@ -43,21 +54,26 @@ export function ScoreCard({
           )}
         </>
       )}
-      {state.status === "done" && <Result score={state.score} />}
+      {state.status === "done" && (
+        <>
+          <ScoreResult score={state.score} />
+          {previousScore && (
+            <p className="mt-4 text-sm text-slate-600">
+              Your last try: correctness {previousScore.correctness}, clarity{" "}
+              {previousScore.clarity}.
+            </p>
+          )}
+          <button
+            type="button"
+            className="mt-4 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 disabled:bg-slate-200 disabled:text-slate-600"
+            disabled={isBusy}
+            onClick={onTryAgain}
+          >
+            Try again
+          </button>
+        </>
+      )}
     </section>
-  );
-}
-
-function Result({ score }: { score: Score }) {
-  return (
-    <dl className="mt-3 grid gap-4 sm:grid-cols-2">
-      <Rating label="Correctness" value={score.correctness} />
-      <Rating label="Clarity" value={score.clarity} />
-      <div className="sm:col-span-2">
-        <dt className="text-sm font-medium text-slate-600">One thing to fix</dt>
-        <dd className="mt-1 leading-relaxed wrap-anywhere">{score.fix}</dd>
-      </div>
-    </dl>
   );
 }
 
@@ -71,30 +87,6 @@ function Loading() {
         <div className="h-12 rounded-xl bg-slate-100" />
         <div className="h-20 rounded-xl bg-slate-100 sm:col-span-2 sm:h-14" />
       </div>
-    </div>
-  );
-}
-
-function Rating({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <dt className="text-sm font-medium text-slate-600">{label}</dt>
-      <dd className="mt-1">
-        <span className="font-semibold">{value}</span> out of {MAX_RATING}
-        {/* Repeats the number above, so screen readers can skip it. */}
-        <span aria-hidden="true" className="mt-2 flex gap-1">
-          {Array.from({ length: MAX_RATING }, (_, index) => (
-            <span
-              key={index}
-              className={`h-2 flex-1 rounded-full border ${
-                index < value
-                  ? "border-indigo-600 bg-indigo-600"
-                  : "border-slate-400"
-              }`}
-            />
-          ))}
-        </span>
-      </dd>
     </div>
   );
 }

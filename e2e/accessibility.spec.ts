@@ -1,0 +1,85 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { apiErrors } from "@/lib/api-error";
+
+const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function expectNoViolations(page: Page) {
+  // A colour that is still changing can have too little contrast for a moment.
+  await page.addStyleTag({ content: "* { transition: none !important; }" });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(WCAG_22_AA)
+    .analyze();
+  // Only the rule and the elements, so a failed test is easy to read.
+  const found = violations.map(({ id, help, nodes }) => ({
+    id,
+    help,
+    elements: nodes.map(({ html }) => html),
+  }));
+  expect(found).toEqual([]);
+}
+
+async function sendAnswer(page: Page) {
+  await page.goto("/practice/javascript");
+  await page.getByRole("textbox").fill("My test answer");
+  await page.getByRole("button", { name: "Send" }).click();
+}
+
+async function failRequests(page: Page, path: string) {
+  const { status, message } = apiErrors.AI_UNAVAILABLE;
+  await page.route(path, (route) =>
+    route.fulfill({
+      status,
+      json: { error: { code: "AI_UNAVAILABLE", message } },
+    }),
+  );
+  return message;
+}
+
+for (const [name, viewport] of [
+  ["desktop", { width: 1280, height: 800 }],
+  ["phone", { width: 360, height: 740 }],
+] as const) {
+  test.describe(name, () => {
+    test.use({ viewport });
+
+    test("home page", async ({ page }) => {
+      await page.goto("/");
+      await expectNoViolations(page);
+    });
+
+    test("question with code", async ({ page }) => {
+      await page.goto("/practice/javascript");
+      await expect(
+        page.getByRole("region", { name: "Code for the question" }),
+      ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("feedback and score card", async ({ page }) => {
+      await sendAnswer(page);
+      await expect(page.getByRole("region", { name: "Score" })).toContainText(
+        "out of 5",
+      );
+      await expectNoViolations(page);
+    });
+
+    test("chat error", async ({ page }) => {
+      const message = await failRequests(page, "/api/chat");
+      await sendAnswer(page);
+      await expect(
+        page.getByRole("alert").filter({ hasText: message }),
+      ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("score error", async ({ page }) => {
+      const message = await failRequests(page, "/api/score");
+      await sendAnswer(page);
+      await expect(page.getByRole("region", { name: "Score" })).toContainText(
+        message,
+      );
+      await expectNoViolations(page);
+    });
+  });
+}

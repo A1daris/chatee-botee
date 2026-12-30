@@ -27,7 +27,8 @@ test("the thing to fix has 1 to 300 characters", () => {
 
 test("an answer has 1 to 4,000 characters after trimming", () => {
   const isValid = (answer: string) =>
-    scoreRequestSchema.safeParse({ questionId: "js-this-1", answer }).success;
+    scoreRequestSchema.safeParse({ questionId: "js-request-race-1", answer })
+      .success;
   expect(isValid(" ")).toBe(false);
   expect(isValid(` ${"a".repeat(4000)} `)).toBe(true);
   expect(isValid("a".repeat(4001))).toBe(false);

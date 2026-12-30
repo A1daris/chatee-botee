@@ -86,6 +86,16 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: on a phone-size screen with the longest code question, the chat area is at least twice as tall as before; the question starts at its top; the "Question" button works with the keyboard only; and nothing but code scrolls sideways at 360 px.
 - [x] **1.22 Page-scroll chat layout.** Safari on iOS doesn't resize the page for the on-screen keyboard, so a chat with its own scroll area can't be scrolled to its top. Let the page scroll instead. The topic bar sticks to the top, and the form with the privacy notice sticks to the bottom. On touch screens, sending closes the keyboard.
   - Done when: on an iPhone in Safari, after three messages and with the keyboard open, the page scrolls up to the question and back down to the form; closing the keyboard leaves no empty space; new text scrolls into view, unless the user has scrolled up; and nothing but code scrolls sideways at 360 px.
+- [x] **1.23 Twelve questions per topic.** Add 5 questions to each topic, so each has 12. Write them in our own words, and check the key points against the MDN, React and TypeScript docs. Don't copy questions from other interview sites.
+  - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
+- [x] **1.24 Senior questions.** Replace the 17 most basic questions with problems from real work, where the user has to find a cause or weigh options. Add the topic Architecture with 8 questions for senior and lead roles. In each topic, senior questions come first.
+  - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
+- [x] **1.25 README update.** Many visitors read only the README. Replace the screenshot with a senior question, and add a short section on the main technical decisions.
+  - Done when: the screenshot shows the live site with the current questions, and each decision matches the code.
+- [x] **1.26 First screen (F18).** The home page shows only topic cards, so a visitor can't see what the app does with an answer. Say it in one sentence, and show a real answer with its score and the thing to fix. Make the topic cards smaller, so the example is visible without much scrolling.
+  - Done when: a browser test opens the example's question from the home page, nothing scrolls sideways at 360 px, and the home page adds no client component.
+- [ ] **1.27 Feedback without labels.** The feedback sometimes repeats the prompt as headings, such as "A stronger answer in 2 or 3 sentences:". Describe the parts in the prompt as paragraphs, not as a numbered list of titles.
+  - Done when: with the real AI, the feedback for a strong, a partial, a wrong and an off-topic answer has no headings from the prompt, and still says what is correct, what is missing and a stronger answer.
 
 ## Release 2: score card
 
@@ -103,6 +113,16 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the strong answer scores higher than the weak one, and the last answer doesn't get 5.
 - [x] **2.7 Release check.** Deploy and update the README.
   - Done when: the score card works at the public URL.
+- [x] **2.8 Stricter score.** An answer with a wrong fact and a missing key point got 4 of 5. Let the AI list the covered key points and the wrong statements, and calculate correctness in code. With a wrong statement, it is never above 3.
+  - Done when: unit tests cover each rating and the limit, and fail when the limit is removed.
+- [x] **2.9 Try again (F17).** Add a "Try again" button to the score card. It clears the chat, so the user answers the same question without seeing the stronger answer. The new score card also shows the ratings of the last try.
+  - Done when: a browser test answers, tries again and gets a second score; typed text is not lost; and the button waits while a reply is written.
+- [x] **2.10 Softer score.** After 2.8, a strong answer got 3 of 5, because it needed every key point for a 5. Lower the limits of each rating, and let the AI count a point when the answer shows its main idea. A clear technical mistake still limits correctness to 3.
+  - Done when: unit tests cover each rating for short and long lists of key points, and on the live site a strong answer gets 4 or 5 and an answer with a planted mistake gets 3 or less.
+- [x] **2.11 Busy AI.** The free model is sometimes overloaded, and then the user sees "The AI is busy" instead of a score. Try the model once more, and then ask a second free model. Do it in `lib/ai/`, so the endpoints don't change.
+  - Done when: unit tests cover a busy model, a used-up quota, a wrong request, both models busy and Stop during the wait, and each fails if its rule is removed.
+- [ ] **2.12 Scoring eval.** All tests use a fake AI, so nothing shows if the real one scores fairly. Save 20 answers with the score that a person would accept: strong, partial, with a mistake, off topic, and with an instruction for the AI. Score them with the real AI by hand with `npm run eval`, and on pull requests that change the scoring. Do it for the main model and the backup.
+  - Done when: at least 90% of the scores are in the expected range for each model, the eval fails when the prompt is broken on purpose, and the README shows the result.
 
 ## Release 3: tests and CI
 
@@ -128,6 +148,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: both jobs are green on a pull request.
 - [x] **3.11 Required checks.** Add the CI jobs to the rule for `main`, so they must pass before a merge. Add the CI badge to the README.
   - Done when: a pull request with a failing test can't be merged.
+- [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
+  - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
 
 ## Release 4: saved sessions
 
@@ -163,7 +185,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
 - [ ] **4.8 Save the score.** Add the `sessionId` to `POST /api/score` and save the score in the session. A session keeps its first saved score, so a repeated request can't change it.
   - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.
-- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" starts a new session.
+- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
   - Done when: a refresh shows the same messages and score without a new AI request, a follow-up continues the chat, and the URL opened in another browser shows the 404 page.
 
 ### Session list
@@ -239,7 +261,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Web Vitals
 
-- [ ] **6.7 Measure.** Measure LCP, INP and CLS on the home, practice and progress pages, at the public URL, with a phone profile and slow network in Chrome DevTools. For INP, type an answer, send it and open the session list. Run each page 5 times and take the median. Write the method and the numbers in the README.
+- [ ] **6.7 Measure.** Lighthouse in CI already checks LCP, CLS and blocking time on a local build. This task measures the live site. Measure LCP, INP and CLS on the home, practice and progress pages, at the public URL, with a phone profile and slow network in Chrome DevTools. For INP, type an answer, send it and open the session list. Run each page 5 times and take the median. Write the method and the numbers in the README.
   - Done when: someone else can repeat the measurement from the README, and each number is next to its target from section 8 of the spec.
 - [ ] **6.8 Fix the worst one.** Take the number that is furthest from its target, or closest to it if all are good. Find the cause in a performance trace, change one thing and measure again in the same way.
   - Done when: the README has the numbers before and after with one sentence about the change, and the other two numbers are not worse.
@@ -286,7 +308,7 @@ The scores by topic stay in the Server Component from release 5, so they are ren
 
 ### Audit and fixes
 
-- [ ] **9.1 axe in Playwright.** Install `@axe-core/playwright`. Check each page, and also these states: feedback, score card, an error, the delete confirmation and an open topic. Fix what it finds. If there are more than about five fixes, make a second pull request.
+- [x] **9.1 axe in Playwright.** Done early, so that each new page is checked from its first pull request. Install `@axe-core/playwright`. Check each page, and also these states: feedback, score card and errors, on a desktop and at 360 px. Releases 4 to 8 add their own pages and states.
   - Done when: CI fails on a new WCAG 2.2 A or AA violation, and no rule is switched off without a written reason.
 - [ ] **9.2 Keyboard and focus (F16).** Go through a full session with the keyboard only. Write a table in the spec: each action and where the focus goes after it. Fix the differences.
   - Done when: a browser test finishes a session with the keyboard only, from the home page to the next question, and the focus is always visible and never lost.

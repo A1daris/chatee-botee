@@ -1,23 +1,13 @@
-import {
-  generateText,
-  NoObjectGeneratedError,
-  NoOutputGeneratedError,
-  Output,
-} from "ai";
+import { NoObjectGeneratedError, NoOutputGeneratedError } from "ai";
 import { AI_TIMEOUT_MS, logProviderError } from "@/lib/ai/errors";
+import { judgeAnswer } from "@/lib/ai/judge";
 import { getModel, ModelConfigError } from "@/lib/ai/model";
-import { scoreInstructions } from "@/lib/ai/prompts";
 import { errorResponse } from "@/lib/api-error";
 import { countRequest } from "@/lib/daily-limit";
 import { questions } from "@/lib/questions";
 import type { ErrorCode } from "@/lib/schemas/error";
-import {
-  scoreRequestSchema,
-  scoreSchema,
-  type ScoreResponse,
-} from "@/lib/schemas/score";
-
-const MAX_OUTPUT_TOKENS = 300;
+import { scoreRequestSchema, type ScoreResponse } from "@/lib/schemas/score";
+import { toScore } from "@/lib/score";
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
@@ -31,15 +21,8 @@ export async function POST(request: Request) {
   if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
 
   try {
-    const { output: score } = await generateText({
-      model: getModel(),
-      instructions: scoreInstructions(question),
-      prompt: answer,
-      output: Output.object({ schema: scoreSchema }),
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      maxRetries: 0,
-      timeout: AI_TIMEOUT_MS,
-    });
+    const judgment = await judgeAnswer(getModel(), question, answer);
+    const score = toScore(judgment, question.keyPoints.length);
     return Response.json({ score } satisfies ScoreResponse);
   } catch (error) {
     return errorResponse(toErrorCode(error));

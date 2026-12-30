@@ -26,7 +26,14 @@ const usage = {
   outputTokens: { total: 1, text: 1, reasoning: undefined },
 };
 const finishReason = { unified: "stop", raw: undefined } as const;
-const score = { correctness: 4, clarity: 3, fix: "Name the microtask queue." };
+const fix = "Name the microtask queue.";
+// The question in these tests has 6 key points.
+const judgment = {
+  coveredPoints: [1, 2, 3, 4],
+  wrongStatements: [],
+  clarity: 3,
+  fix,
+};
 const providerError = new APICallError({
   message: "quota",
   url: "https://example.com",
@@ -106,9 +113,9 @@ const message = {
   role: "user",
   parts: [{ type: "text", text: "My secret answer" }],
 };
-const sendChat = (questionId = "js-this-1") =>
+const sendChat = (questionId = "js-request-race-1") =>
   postChat(request({ questionId, messages: [message] }));
-const sendScore = (questionId = "js-this-1") =>
+const sendScore = (questionId = "js-request-race-1") =>
   postScore(request({ questionId, answer: "My secret answer" }));
 
 const routes = [
@@ -146,16 +153,18 @@ test("chat streams the feedback as server-sent events", async () => {
   expect(model.doStreamCalls[0]?.maxOutputTokens).toBe(800);
 });
 
-test("score returns the score", async () => {
-  const model = useReply(JSON.stringify(score));
+test("score calculates correctness from the AI's judgment", async () => {
+  const model = useReply(JSON.stringify(judgment));
   const response = await sendScore();
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ score });
-  expect(model.doGenerateCalls[0]?.maxOutputTokens).toBe(300);
+  expect(await response.json()).toEqual({
+    score: { correctness: 4, clarity: 3, fix },
+  });
+  expect(model.doGenerateCalls[0]?.maxOutputTokens).toBe(500);
 });
 
-test("a score that doesn't match the schema is AI_BAD_FORMAT", async () => {
-  useReply(JSON.stringify({ ...score, clarity: 6 }));
+test("a judgment that doesn't match the schema is AI_BAD_FORMAT", async () => {
+  useReply(JSON.stringify({ ...judgment, clarity: 6 }));
   await expectError(await sendScore(), 502, "AI_BAD_FORMAT");
 });
 
