@@ -23,6 +23,7 @@ function getQueryClient() {
         // By default, a request waits without an error while offline.
         networkMode: "always",
       },
+      mutations: { networkMode: "always" },
     },
   });
   return browserClient;

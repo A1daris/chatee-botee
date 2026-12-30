@@ -63,6 +63,16 @@ for (const [name, viewport] of [
       await page.goto("/sessions");
       await expect(page.getByText(session.question)).toBeVisible();
       await expectNoViolations(page);
+
+      // The dialog, and then the error after a failed delete.
+      await failRequests(page, "/api/sessions/*");
+      await page.getByRole("button", { name: "Delete the React" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expectNoViolations(page);
+      await dialog.getByRole("button", { name: "Delete" }).click();
+      await expect(page.getByText("This chat wasn't deleted.")).toBeVisible();
+      await expectNoViolations(page);
     });
 
     test("empty session list", async ({ page }) => {
@@ -85,6 +95,20 @@ for (const [name, viewport] of [
       await expect(
         page.getByRole("region", { name: "Code for the question" }),
       ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("privacy notice", async ({ page }) => {
+      await page.goto("/practice/javascript");
+      const line = page.getByText("Answers are saved and sent to Google.");
+      const details = page.getByText("Don't enter personal data.");
+      await expect(line).toBeVisible();
+      await expect(details).toBeHidden();
+      // One line of small text has a height of 16 px, plus 8 px of padding.
+      expect((await line.boundingBox())?.height).toBeLessThanOrEqual(24);
+
+      await line.click();
+      await expect(details).toBeVisible();
       await expectNoViolations(page);
     });
 

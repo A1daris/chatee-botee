@@ -368,6 +368,32 @@ export async function saveScore(
 }
 
 /**
+ * Deletes this visitor's session. The database deletes its messages too.
+ * "missing" doesn't say if the session belongs to another visitor.
+ */
+export async function deleteSession(
+  visitorId: string,
+  sessionId: string,
+): Promise<"deleted" | "missing" | "unavailable"> {
+  try {
+    const deleted = await getDb()
+      .delete(sessions)
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.visitorId, visitorId),
+          gt(sessions.updatedAt, expiryTime),
+        ),
+      )
+      .returning({ id: sessions.id });
+    return deleted.length > 0 ? "deleted" : "missing";
+  } catch (error) {
+    logDatabaseError("deleteSession", error);
+    return "unavailable";
+  }
+}
+
+/**
  * Deletes the expired sessions of all visitors and the request counts of
  * earlier days. If it fails, the next new session tries again.
  */

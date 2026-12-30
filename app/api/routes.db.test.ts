@@ -5,6 +5,7 @@ import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST as postChat } from "@/app/api/chat/route";
 import { POST as postScore } from "@/app/api/score/route";
+import { DELETE as deleteSession } from "@/app/api/sessions/[id]/route";
 import { GET as getSessions } from "@/app/api/sessions/route";
 import { FAKE_FEEDBACK, FAKE_JUDGMENT } from "@/lib/ai/fake-model";
 import * as aiModel from "@/lib/ai/model";
@@ -401,4 +402,41 @@ test("without a database, the session list is an error and not empty", async () 
   expect(await response.json()).toMatchObject({
     error: { code: "INTERNAL_ERROR" },
   });
+});
+
+test("a delete needs the right visitor and a working database", async () => {
+  const visitorId = createTestVisitor();
+  const id = randomUUID();
+  await getDb()
+    .insert(sessions)
+    .values({ id, visitorId, questionId, topic: "javascript" });
+  const sendDelete = (id: string) =>
+    deleteSession(new Request("http://localhost/api", { method: "DELETE" }), {
+      params: Promise.resolve({ id }),
+    });
+  const expectError = async (id: string, status: number, code: string) => {
+    const response = await sendDelete(id);
+    expect(response.status).toBe(status);
+    expect(await response.json()).toMatchObject({ error: { code } });
+  };
+
+  await expectError(id, 404, "SESSION_NOT_FOUND"); // no cookie
+  cookieJar.set("visitor-id", randomUUID());
+  await expectError(id, 404, "SESSION_NOT_FOUND"); // another visitor
+  cookieJar.set("visitor-id", visitorId);
+  await expectError("not-a-uuid", 404, "SESSION_NOT_FOUND");
+  await expectError(randomUUID(), 404, "SESSION_NOT_FOUND");
+
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(getDb().$client, "query").mockImplementation(() =>
+    Promise.reject(new Error("The connection is lost")),
+  );
+  await expectError(id, 500, "INTERNAL_ERROR");
+  expect(JSON.stringify(log.mock.calls)).not.toContain(id);
+  vi.restoreAllMocks();
+
+  const response = await sendDelete(id);
+  expect(response.status).toBe(204);
+  expect(await response.text()).toBe("");
+  expect(await (await getSessions()).json()).toEqual({ sessions: [] });
 });
