@@ -24,7 +24,7 @@
       "The try/catch doesn't catch errors from the async callbacks, so they become unhandled promise rejections",
       "Use for...of with await to save one by one, or await Promise.all() with map to save together",
       "Use Promise.allSettled() when some items may fail, and tell the user which ones",
-      "A lint rule for unhandled promises, such as no-floating-promises or no-misused-promises, finds this mistake",
+      "The lint rule no-misused-promises finds an async callback in a place that ignores its promise",
       "Send unhandledrejection events to the monitoring, so errors like this don't stay hidden"
     ]
   },
@@ -34,7 +34,7 @@
     "level": "senior",
     "text": "An access token expires while a page sends ten requests. All ten get a 401, each one refreshes the token, and the user is logged out. Why does this happen, and how would you fix it?",
     "keyPoints": [
-      "Often a refresh token works only once, so the first refresh makes it invalid and the other nine fail",
+      "Often a refresh token works only once: the first refresh makes it invalid, and the server can treat its next use as theft and cancel the new token too",
       "Share one refresh: the first request starts it and keeps the promise, and the others wait for the same promise",
       "Clear the shared promise when it ends, also after a failure, so a later refresh can start",
       "Repeat each failed request only once with the new token, to avoid an endless loop",
@@ -48,7 +48,7 @@
     "level": "senior",
     "text": "The user selects 200 files. Upload at most 5 at the same time, and one failed file must not stop the others. How would you design this?",
     "keyPoints": [
-      "Promise.all() over all files starts 200 uploads at once, so it doesn't limit anything",
+      "Starting an upload for each file and waiting with Promise.all() runs all 200 at once, because Promise.all() has no limit",
       "Start 5 workers that each take the next file from a shared queue until it is empty",
       "Groups of 5 are simpler but slower, because each group waits for its slowest file",
       "Catch the error of each file and keep a result for each one, so the user can retry only the failed files",
@@ -184,7 +184,7 @@
     "text": "You join a project with 300,000 lines of TypeScript and no strict mode. How would you turn it on while the team keeps releasing features?",
     "keyPoints": [
       "Turning everything on at once gives thousands of errors, so do it in steps",
-      "Turn on one option at a time; strictNullChecks finds the most real bugs but also needs the most work",
+      "Turn on one option at a time; strictNullChecks usually needs the most work, but it finds real runtime errors",
       "Make sure that new code is strict from the first day, and let CI stop new errors, for example with a list of the known ones",
       "Start with shared code and the modules that change often, not with old code that nobody touches",
       "any and ! only hide the errors; @ts-expect-error is better, because it reports when it is no longer needed",
@@ -201,7 +201,7 @@
       "Typical causes are very large unions, deep conditional types and big inferred types",
       "Explicit return types and interfaces with extends are often cheaper than inferred types and large intersections",
       "Use incremental builds and project references, so only the changed packages and the ones that depend on them are checked",
-      "skipLibCheck saves the time for checking declaration files",
+      "skipLibCheck saves the time for checking declaration files, but it can hide conflicts between libraries",
       "Let a fast tool build the code, and run the type check as a separate job in CI"
     ]
   },
@@ -546,7 +546,7 @@
       "A script on the page can read everything on it, including the payment form, so keep scripts off that step if possible",
       "Third-party scripts use the main thread and the network, so measure the page with and without them",
       "Load them after the important content, and only after consent where the law needs it",
-      "A Content Security Policy limits where scripts come from and where they can send data",
+      "A Content Security Policy limits which scripts load and which addresses they can connect to, but an allowed script still has full access to the page",
       "A sandboxed iframe or sending the data from the server gives a script less access",
       "Subresource Integrity helps only for files that don't change"
     ]
@@ -668,7 +668,7 @@
     "level": "senior",
     "text": "25 developers work on one large React app, and releases are slow. Someone suggests micro-frontends. When would you agree, and what would you try first?",
     "keyPoints": [
-      "Micro-frontends solve a team problem, independent releases, and they don't make the pages faster",
+      "Micro-frontends solve a team problem, independent releases; they don't make the pages faster by themselves, and users can even load the same library twice",
       "First find out why releases are slow: a slow CI, long reviews, one shared release or unclear ownership",
       "Clear module borders, code owners and feature flags in one app are cheaper, and often enough",
       "They make sense when several teams own separate parts of the business and need their own release",
@@ -685,7 +685,7 @@
       "As a singleton, only one version runs on the page, and it is the highest one that any part provides",
       "So the upgrade of one team can change the version for all the others; by default they get only a warning in the console",
       "strictVersion turns a wrong version into an error, which is easier to notice in a test",
-      "Two copies of React on one page are a risk too: hooks and context don't work between them",
+      "Two versions can run on one page only if each part has its own root with its own react and react-dom; mixed in one tree, hooks and context break",
       "First make every part work with both versions, then switch all of them together",
       "Test the combined page with the real versions, not only each part alone",
       "Share as few dependencies as possible"
