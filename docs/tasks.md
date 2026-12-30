@@ -192,7 +192,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [x] **4.5 Visitor id.** Give each visitor a random id in an `httpOnly` cookie, set by the server on the first chat request. Keep it as long as the spec keeps sessions.
   - Done when: two browsers get different ids, a second request keeps the id, and `document.cookie` doesn't show it.
-- [ ] **4.6 Daily limit in the database (F8).** Count requests by visitor id and UTC day, in one SQL statement that adds 1 and returns the new count. Remove the old cookie. Clearing cookies still gives a new visitor id, so correct the last paragraph of section 6 in the spec: the hard limit stays the provider's free quota.
+- [x] **4.6 Daily limit in the database (F8).** Count requests by visitor id and UTC day, in one SQL statement that adds 1 and returns the new count. Remove the old cookie. Clearing cookies still gives a new visitor id, so correct the last paragraph of section 6 in the spec: the hard limit stays the provider's free quota.
   - Done when: with the limit set to 2, three requests sent at the same time give exactly one 429 `DAILY_LIMIT`, and the limit tests are updated and pass.
 
 ### Save and restore

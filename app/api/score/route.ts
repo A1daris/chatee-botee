@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
 
-  await ensureVisitorId();
-  if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
+  const visitorId = await ensureVisitorId();
+  if (!(await countRequest(visitorId))) return errorResponse("DAILY_LIMIT");
 
   try {
     const judgment = await judgeAnswer(getModel(), question, answer);

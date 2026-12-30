@@ -140,8 +140,8 @@ async function expectError(response: Response, status: number, code: string) {
 beforeEach(() => {
   vi.mocked(countRequest).mockReset().mockResolvedValue(true);
   vi.mocked(getModel).mockReset();
-  vi.mocked(ensureVisitorId).mockReset();
-  vi.mocked(renewVisitorId).mockReset();
+  vi.mocked(ensureVisitorId).mockReset().mockResolvedValue("score-visitor");
+  vi.mocked(renewVisitorId).mockReset().mockResolvedValue("chat-visitor");
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
@@ -262,10 +262,12 @@ test("chat renews the visitor id, and score only makes sure there is one", async
   await sendChat();
   expect(renewVisitorId).toHaveBeenCalledOnce();
   expect(ensureVisitorId).not.toHaveBeenCalled();
+  expect(countRequest).toHaveBeenLastCalledWith("chat-visitor");
 
   await sendScore();
   expect(renewVisitorId).toHaveBeenCalledOnce();
   expect(ensureVisitorId).toHaveBeenCalledOnce();
+  expect(countRequest).toHaveBeenLastCalledWith("score-visitor");
 });
 
 test.each(routes)(

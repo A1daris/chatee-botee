@@ -10,6 +10,8 @@ export default defineConfig({
     command: "npm run dev",
     url: baseURL,
     // Fixed replies, so tests are free and need no API key.
-    env: { FAKE_AI: "1" },
+    // An empty DATABASE_URL wins over .env.local, so tests never write to the
+    // development database. The app works without one.
+    env: { FAKE_AI: "1", DATABASE_URL: "" },
   },
 });

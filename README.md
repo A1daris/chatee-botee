@@ -27,7 +27,7 @@ An interview practice chat for frontend developers who prepare for senior roles.
 - **Key points stay on the server.** The browser gets the question, but not the list of points that a good answer needs.
 - **Tests don't call a real AI.** A [fake model](lib/ai/fake-model.ts) gives the same reply every time. It can't be switched on in a production build.
 - **A separate check scores the real AI.** `npm run eval` sends [20 saved answers](evals/cases.ts) to the model and compares each score with the range that a person would accept. Claude wrote the answers and proposed the ranges, and Boris Sizov checked them. It runs when a pull request changes the scoring, and fails if fewer than 18 are in range or if an answer talks the AI into a good score. On Dec 30, 2026, both models had all 20 in range.
-- **The daily limit is a cookie, for now.** A visitor can clear it, so it only stops accidental overuse. The hard limit is the free AI quota with billing off. Release 4 moves the count to the database.
+- **The daily limit only stops accidental overuse.** The database counts requests by a random visitor id in a cookie, [in one SQL statement](lib/daily-limit.ts), so requests at the same time can't pass the limit. A visitor who clears cookies starts again. The hard limit is the free AI quota with billing off.
 
 Each task is one pull request, with checks in CI and a person who reviews and merges it. [AGENTS.md](AGENTS.md) has the rules for AI coding tools.
 

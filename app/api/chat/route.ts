@@ -36,8 +36,8 @@ export async function POST(request: Request) {
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
 
-  await renewVisitorId();
-  if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
+  const visitorId = await renewVisitorId();
+  if (!(await countRequest(visitorId))) return errorResponse("DAILY_LIMIT");
 
   // Without a reply before it, the message is an answer to judge. A user who
   // pressed Stop before the first text can have sent more than one.
