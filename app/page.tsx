@@ -9,7 +9,7 @@ export default function HomePage() {
       <h1 className="text-4xl font-semibold sm:text-5xl tracking-tight text-balance">
         Practice for your frontend interview
       </h1>
-      <p className="mt-4 text-lg text-slate-300">
+      <p className="mt-4 text-lg text-slate-600">
         Pick a topic to get an interview question.
       </p>
       <ul className="mt-10 grid gap-3 sm:grid-cols-2">
