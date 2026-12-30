@@ -5,10 +5,11 @@ import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST as postChat } from "@/app/api/chat/route";
 import { POST as postScore } from "@/app/api/score/route";
-import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { FAKE_FEEDBACK, FAKE_JUDGMENT } from "@/lib/ai/fake-model";
 import * as aiModel from "@/lib/ai/model";
 import { getDb } from "@/lib/db/client";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
+import { toScore } from "@/lib/score";
 import { createTestVisitor } from "@/lib/db/testing/visitors";
 
 const { cookieJar, afterTasks } = vi.hoisted(() => ({
@@ -230,4 +231,102 @@ test("if saving the reply fails, the browser gets saved: false at the end", asyn
   expect(body.indexOf('"saved":false')).toBeGreaterThan(
     body.lastIndexOf("text-delta"),
   );
+});
+
+const readScore = async (sessionId: string) => {
+  const [score] = await getDb()
+    .select({
+      correctness: sessions.correctness,
+      clarity: sessions.clarity,
+      fix: sessions.fix,
+    })
+    .from(sessions)
+    .where(eq(sessions.id, sessionId));
+  return score;
+};
+
+const countRequests = async (visitorId: string) => {
+  const [day] = await getDb()
+    .select({ count: dailyRequests.count })
+    .from(dailyRequests)
+    .where(eq(dailyRequests.visitorId, visitorId));
+  return day?.count ?? 0;
+};
+
+const noScore = { correctness: null, clarity: null, fix: null };
+
+async function createSession(visitorId: string) {
+  const id = randomUUID();
+  await getDb()
+    .insert(sessions)
+    .values({ id, visitorId, questionId, topic: "javascript" });
+  return id;
+}
+
+test("the saved score is the one that the browser gets with the feedback", async () => {
+  const visitorId = createTestVisitor();
+  cookieJar.set("visitor-id", visitorId);
+  const sessionId = randomUUID();
+  const response = await postChat(
+    request({
+      questionId,
+      sessionId,
+      messages: [chatMessage("u1", "user", "My answer")],
+    }),
+  );
+  const body = await response.text();
+  await finishAfterTasks();
+  const sent = /"type":"data-score","data":(\{[^}]*\})/.exec(body)?.[1] ?? "";
+  const saved = await readScore(sessionId);
+  expect(saved).toEqual(JSON.parse(sent));
+
+  // The same score again, without an AI call and without counting.
+  const getModel = vi.spyOn(aiModel, "getModel");
+  const again = await postScore(
+    request({ questionId, sessionId, answer: "My answer" }),
+  );
+  expect(await again.json()).toEqual({ score: saved, saved: true });
+  expect(getModel).not.toHaveBeenCalled();
+  expect(await countRequests(visitorId)).toBe(1);
+});
+
+test("a requested score is saved in the session", async () => {
+  const visitorId = createTestVisitor();
+  cookieJar.set("visitor-id", visitorId);
+  const sessionId = await createSession(visitorId);
+  const response = await postScore(
+    request({ questionId, sessionId, answer: "My answer" }),
+  );
+  // This question has 6 key points.
+  const score = toScore(FAKE_JUDGMENT, 6);
+  expect(await response.json()).toEqual({ score, saved: true });
+  expect(await readScore(sessionId)).toEqual(score);
+});
+
+test("a score for a wrong session is refused, isn't counted and changes nothing", async () => {
+  const visitorId = createTestVisitor();
+  const otherVisitorId = createTestVisitor();
+  const sessionId = await createSession(visitorId);
+  const send = async (body: object) => {
+    const response = await postScore(
+      request({ questionId, sessionId, answer: "My answer", ...body }),
+    );
+    return [response.status, (await response.json()).error?.code];
+  };
+
+  cookieJar.set("visitor-id", otherVisitorId);
+  expect(await send({})).toEqual([404, "SESSION_NOT_FOUND"]);
+  cookieJar.set("visitor-id", visitorId);
+  expect(await send({ sessionId: randomUUID() })).toEqual([
+    404,
+    "SESSION_NOT_FOUND",
+  ]);
+  expect(await send({ questionId: "js-long-task-1" })).toEqual([
+    400,
+    "INVALID_REQUEST",
+  ]);
+
+  expect(await readScore(sessionId)).toEqual(noScore);
+  expect(await countRequests(visitorId)).toBe(0);
+  expect(await countRequests(otherVisitorId)).toBe(0);
 });

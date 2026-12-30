@@ -41,7 +41,11 @@ export function PracticeChat({
     scoreFirstAnswer,
     retryScore,
     startNewAttempt,
-  } = useAnswerScore(questionId);
+  } = useAnswerScore({
+    questionId,
+    sessionId,
+    onNotSaved: () => setSessionId(undefined),
+  });
   const {
     messages,
     setMessages,

@@ -4,6 +4,7 @@ import { getDb, runTransaction } from "@/lib/db/client";
 import { logDatabaseError } from "@/lib/db/errors";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
 import type { Question } from "@/lib/schemas/question";
+import type { Score } from "@/lib/schemas/score";
 
 // "Retention" in section 6 of docs/spec.md: 90 days after the last message.
 const expiryTime = sql`now() - interval '90 days'`;
@@ -20,6 +21,30 @@ export interface SavedMessage {
   replyPosition: number;
 }
 
+const scoreColumns = {
+  correctness: sessions.correctness,
+  clarity: sessions.clarity,
+  fix: sessions.fix,
+};
+
+// Changes only a session without a score, so the first saved score stays, also
+// if two requests run at the same time.
+const firstScore = ({ correctness, clarity, fix }: Score) => ({
+  correctness: sql`coalesce(${sessions.correctness}, ${correctness})`,
+  clarity: sql`coalesce(${sessions.clarity}, ${clarity})`,
+  fix: sql`coalesce(${sessions.fix}, ${fix})`,
+});
+
+/** The database makes sure that the columns are all set or all null. */
+function toSavedScore({
+  correctness,
+  clarity,
+  fix,
+}: Pick<typeof sessions.$inferSelect, keyof Score>): Score | null {
+  if (correctness === null || clarity === null || fix === null) return null;
+  return { correctness, clarity, fix };
+}
+
 /**
  * Finds this visitor's session. One of another visitor is also "missing", but
  * with `isTaken`, because its id can't be used for a new session.
@@ -28,7 +53,7 @@ export async function findSession(
   visitorId: string,
   sessionId: string,
 ): Promise<
-  | { status: "found"; questionId: string }
+  | { status: "found"; questionId: string; score: Score | null }
   | { status: "missing"; isTaken: boolean }
   | { status: "unavailable" }
 > {
@@ -37,6 +62,7 @@ export async function findSession(
       .select({
         visitorId: sessions.visitorId,
         questionId: sessions.questionId,
+        ...scoreColumns,
       })
       .from(sessions)
       .where(
@@ -45,7 +71,11 @@ export async function findSession(
     if (session?.visitorId !== visitorId) {
       return { status: "missing", isTaken: session !== undefined };
     }
-    return { status: "found", questionId: session.questionId };
+    return {
+      status: "found",
+      questionId: session.questionId,
+      score: toSavedScore(session),
+    };
   } catch (error) {
     logDatabaseError("findSession", error);
     return { status: "unavailable" };
@@ -54,7 +84,8 @@ export async function findSession(
 
 /**
  * Saves a user message. If its id is already saved in the session, the new text
- * replaces the old one and the later messages are deleted.
+ * replaces the old one and the later messages are deleted. For a first answer,
+ * the score is deleted too, because it belongs to the old text.
  */
 export async function saveUserMessage(
   visitorId: string,
@@ -63,12 +94,15 @@ export async function saveUserMessage(
     question,
     message,
     isNewSession,
+    isFirstAnswer,
   }: {
     sessionId: string;
     question: Pick<Question, "id" | "topic">;
     message: NewMessage;
     /** Without it, a session that was deleted meanwhile doesn't come back. */
     isNewSession: boolean;
+    /** True if the message gets a score. */
+    isFirstAnswer: boolean;
   },
 ): Promise<SavedMessage | "missing" | "unavailable"> {
   // First, because the id can be that of an expired session.
@@ -115,6 +149,17 @@ export async function saveUserMessage(
               gte(messages.position, resent.position),
             ),
           );
+        if (isFirstAnswer) {
+          await tx
+            .update(sessions)
+            .set({ correctness: null, clarity: null, fix: null })
+            .where(
+              and(
+                eq(sessions.id, sessionId),
+                eq(sessions.visitorId, visitorId),
+              ),
+            );
+        }
       }
 
       const [saved] = await tx
@@ -140,13 +185,14 @@ export async function saveUserMessage(
 }
 
 /**
- * Saves the reply to a user message. Returns false if it isn't saved: the
+ * Saves the reply to a user message, and the score that came with it. Returns false if it isn't saved: the
  * database failed, or the session was deleted or the message sent again.
  */
 export async function saveReply(
   visitorId: string,
   { sessionId, position, replyPosition }: SavedMessage,
   reply: NewMessage,
+  score?: Score,
 ): Promise<boolean> {
   try {
     return await runTransaction(async (tx) => {
@@ -179,11 +225,48 @@ export async function saveReply(
         role: "assistant",
         text: reply.text,
       });
+      if (score) {
+        await tx
+          .update(sessions)
+          .set(firstScore(score))
+          .where(
+            and(eq(sessions.id, sessionId), eq(sessions.visitorId, visitorId)),
+          );
+      }
       return true;
     });
   } catch (error) {
     logDatabaseError("saveReply", error);
     return false;
+  }
+}
+
+/**
+ * Saves a score that didn't come with the reply. Returns the score that is in
+ * the session now, which can be an earlier one. `updatedAt` doesn't change,
+ * because it is the time of the last message.
+ */
+export async function saveScore(
+  visitorId: string,
+  sessionId: string,
+  score: Score,
+): Promise<Score | "missing" | "unavailable"> {
+  try {
+    const [session] = await getDb()
+      .update(sessions)
+      .set(firstScore(score))
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.visitorId, visitorId),
+          gt(sessions.updatedAt, expiryTime),
+        ),
+      )
+      .returning(scoreColumns);
+    return (session && toSavedScore(session)) ?? "missing";
+  } catch (error) {
+    logDatabaseError("saveScore", error);
+    return "unavailable";
   }
 }
 

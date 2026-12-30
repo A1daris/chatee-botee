@@ -23,6 +23,8 @@ import { countRequest } from "@/lib/daily-limit";
 import { questions } from "@/lib/questions";
 import { chatRequestSchema, type SessionStatus } from "@/lib/schemas/chat";
 import type { ErrorCode } from "@/lib/schemas/error";
+import type { Score } from "@/lib/schemas/score";
+import { toScore } from "@/lib/score";
 import {
   findSession,
   saveReply,
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
       question,
       message: { id: lastMessage.id, text: getMessageText(lastMessage) },
       isNewSession: session.status === "missing",
+      isFirstAnswer,
     });
     if (result === "missing") return errorResponse("SESSION_NOT_FOUND");
     if (result !== "unavailable") savedMessage = result;
@@ -131,10 +134,13 @@ export async function POST(request: Request) {
     // reading.
     const replySaved =
       savedMessage &&
-      readReply(result.stream, isFirstAnswer).then(
-        (text) =>
+      readReply(
+        result.stream,
+        isFirstAnswer ? question.keyPoints.length : undefined,
+      ).then(
+        ({ text, score }) =>
           text.trim() === "" ||
-          saveReply(visitorId, savedMessage, { id: replyId, text }),
+          saveReply(visitorId, savedMessage, { id: replyId, text }, score),
       );
     // Vercel can stop the function when the browser disconnects. This keeps it
     // running until the reply is saved.
@@ -170,11 +176,14 @@ export async function POST(request: Request) {
   }
 }
 
-/** The text that the user can read, complete or up to where it broke off. */
+/**
+ * The text that the user can read, complete or up to where it broke off, and
+ * the score of a first answer. A reply without a `keyPointCount` has no score.
+ */
 async function readReply(
   stream: AsyncIterable<TextStreamPart<ToolSet>>,
-  isFirstAnswer: boolean,
-): Promise<string> {
+  keyPointCount: number | undefined,
+): Promise<{ text: string; score?: Score }> {
   let text = "";
   try {
     for await (const part of stream) {
@@ -183,7 +192,12 @@ async function readReply(
   } catch {
     // The stream for the browser logs the same error.
   }
-  return isFirstAnswer ? (await readVerdict(text)).feedback : text;
+  if (keyPointCount === undefined) return { text };
+  const { judgment, feedback } = await readVerdict(text);
+  return {
+    text: feedback,
+    score: judgment && toScore(judgment, keyPointCount),
+  };
 }
 
 async function findErrorBeforeText(

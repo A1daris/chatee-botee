@@ -8,7 +8,11 @@ export const scoreRequestSchema = z.object({
   questionId: z.string().min(1),
   // The answer is a chat message, so it has the same limit.
   answer: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+  // The session that the score is saved in. Without it, nothing is saved.
+  sessionId: z.uuid().optional(),
 });
+
+export type ScoreRequest = z.infer<typeof scoreRequestSchema>;
 
 const ratingSchema = z.int().min(1).max(MAX_RATING);
 
@@ -41,6 +45,10 @@ export const verdictSchema = judgmentSchema.extend({
   feedback: z.string().trim().min(1),
 });
 
-export const scoreResponseSchema = z.object({ score: scoreSchema });
+export const scoreResponseSchema = z.object({
+  score: scoreSchema,
+  /** Tells the browser if the score is in the database. */
+  saved: z.boolean(),
+});
 
 export type ScoreResponse = z.infer<typeof scoreResponseSchema>;

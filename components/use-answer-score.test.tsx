@@ -5,6 +5,7 @@ import { apiErrors } from "@/lib/api-error";
 import type { ChatMessage } from "@/lib/ui-message";
 
 const score = { correctness: 4, clarity: 3, fix: "Add an example." };
+const sessionId = "0f6d3a52-6a0e-4f0b-9d57-0d5a4c1f7e21";
 const fetchMock = vi.fn<typeof fetch>();
 
 function message(id: string, role: "user" | "assistant", text: string) {
@@ -15,12 +16,15 @@ const answer = message("1", "user", "My answer");
 const feedback = message("2", "assistant", "Good answer");
 
 function renderScore() {
-  const { result } = renderHook(() => useAnswerScore("js-1"));
+  const onNotSaved = vi.fn();
+  const { result } = renderHook(() =>
+    useAnswerScore({ questionId: "js-1", sessionId, onNotSaved }),
+  );
   const finishReply = (reply: ChatMessage, messages: ChatMessage[]) =>
     act(async () => result.current.scoreFirstAnswer(reply, messages));
   // The score that was requested, because these messages have none.
   const getScoring = () => result.current.getScoring([answer, feedback]);
-  return { result, finishReply, getScoring };
+  return { result, finishReply, getScoring, onNotSaved };
 }
 
 function sentAnswers() {
@@ -32,7 +36,7 @@ function sentAnswers() {
 beforeEach(() => {
   fetchMock
     .mockReset()
-    .mockImplementation(async () => Response.json({ score }));
+    .mockImplementation(async () => Response.json({ score, saved: true }));
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -72,7 +76,9 @@ test("without a score in the reply, only the first answer gets a request", async
   const followUp = message("3", "user", "Explain the second point");
   const reply = message("4", "assistant", "Sure");
   await finishReply(reply, [answer, feedback, followUp, reply]);
-  expect(sentAnswers()).toEqual([{ questionId: "js-1", answer: "My answer" }]);
+  expect(sentAnswers()).toEqual([
+    { questionId: "js-1", answer: "My answer", sessionId },
+  ]);
 });
 
 test("a reply that was stopped before any text gets no score", async () => {
@@ -133,3 +139,36 @@ test("a new attempt keeps the last score and scores the next answer", async () =
   await finishReply(secondFeedback, [secondAnswer, secondFeedback]);
   expect(sentAnswers()).toHaveLength(2);
 });
+
+test("the chat learns that a requested score isn't saved", async () => {
+  const { finishReply, getScoring, onNotSaved } = renderScore();
+  await finishReply(feedback, [answer, feedback]);
+  await waitFor(() => expect(getScoring()?.state.status).toBe("done"));
+  expect(onNotSaved).not.toHaveBeenCalled();
+
+  fetchMock.mockResolvedValueOnce(Response.json({ score, saved: false }));
+  const unsaved = renderScore();
+  await unsaved.finishReply(feedback, [answer, feedback]);
+  await waitFor(() => expect(unsaved.onNotSaved).toHaveBeenCalledOnce());
+  // The user still sees the score.
+  expect(unsaved.getScoring()?.state).toEqual({ status: "done", score });
+});
+
+test.each(["DAILY_LIMIT", "SESSION_NOT_FOUND"] as const)(
+  "%s has no Retry, because it can't work",
+  async (code) => {
+    const { status, message } = apiErrors[code];
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ error: { code, message } }, { status }),
+    );
+    const { finishReply, getScoring } = renderScore();
+    await finishReply(feedback, [answer, feedback]);
+    await waitFor(() =>
+      expect(getScoring()?.state).toEqual({
+        status: "error",
+        message,
+        canRetry: false,
+      }),
+    );
+  },
+);

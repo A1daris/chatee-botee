@@ -239,6 +239,7 @@ test("score calculates correctness from the AI's judgment", async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     score: { correctness: 4, clarity: 3, fix },
+    saved: false,
   });
   expect(model.doGenerateCalls[0]?.maxOutputTokens).toBe(500);
 });

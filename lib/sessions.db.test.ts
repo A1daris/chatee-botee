@@ -8,6 +8,7 @@ import {
   deleteExpiredRows,
   findSession,
   saveReply,
+  saveScore,
   saveUserMessage,
   type SavedMessage,
 } from "@/lib/sessions";
@@ -24,6 +25,7 @@ function save(
   id: string,
   text: string,
   isNewSession = false,
+  isFirstAnswer = isNewSession,
 ) {
   const message = { id, text };
   return saveUserMessage(visitorId, {
@@ -31,6 +33,7 @@ function save(
     question,
     message,
     isNewSession,
+    isFirstAnswer,
   });
 }
 
@@ -57,6 +60,15 @@ async function readTexts(sessionId: string) {
   return rows.map(({ text }) => text);
 }
 
+const score = { correctness: 4, clarity: 3, fix: "Add an example." };
+const otherScore = { correctness: 1, clarity: 1, fix: "Start again." };
+
+async function readScore(visitorId: string, sessionId: string) {
+  const session = await findSession(visitorId, sessionId);
+  if (session.status !== "found") throw new Error("No session");
+  return session.score;
+}
+
 async function readOwner(sessionId: string) {
   const [session] = await getDb()
     .select({ visitorId: sessions.visitorId })
@@ -80,6 +92,7 @@ test("another visitor can't find a session or write to it", async () => {
   expect(await findSession(visitorId, sessionId)).toEqual({
     status: "found",
     questionId: question.id,
+    score: null,
   });
   expect(await findSession(otherVisitorId, sessionId)).toEqual({
     status: "missing",
@@ -90,7 +103,9 @@ test("another visitor can't find a session or write to it", async () => {
     "missing",
   );
   const reply = { id: "a1", text: "Stolen" };
-  expect(await saveReply(otherVisitorId, first, reply)).toBe(false);
+  expect(await saveReply(otherVisitorId, first, reply, score)).toBe(false);
+  expect(await saveScore(otherVisitorId, sessionId, score)).toBe("missing");
+  expect(await readScore(visitorId, sessionId)).toBeNull();
 
   expect(await readTexts(sessionId)).toEqual(["Answer"]);
   expect(await readOwner(sessionId)).toBe(visitorId);
@@ -139,6 +154,65 @@ test("a resent message replaces its text and the later messages", async () => {
 
   expectSaved(await save(visitorId, sessionId, "u1", "Again"));
   expect(await readTexts(sessionId)).toEqual(["Again"]);
+});
+
+test("a session keeps its first saved score", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId, first } = await createSession(visitorId);
+  const reply = { id: "a1", text: "Reply" };
+  expect(await saveReply(visitorId, first, reply, score)).toBe(true);
+  expect(await readScore(visitorId, sessionId)).toEqual(score);
+
+  expect(await saveScore(visitorId, sessionId, otherScore)).toEqual(score);
+  const second = expectSaved(await save(visitorId, sessionId, "u2", "More"));
+  await saveReply(visitorId, second, { id: "a2", text: "Sure" }, otherScore);
+  expect(await readScore(visitorId, sessionId)).toEqual(score);
+});
+
+test("two scores at the same time give the same result", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId } = await createSession(visitorId);
+  const [a, b] = await Promise.all(
+    [score, otherScore].map((s) => saveScore(visitorId, sessionId, s)),
+  );
+  expect(a).toEqual(b);
+  expect(await readScore(visitorId, sessionId)).toEqual(a);
+});
+
+test("a score doesn't change the time of the last message", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId } = await createSession(visitorId);
+  await setAge(sessionId, "10 days");
+  expect(await saveScore(visitorId, sessionId, score)).toEqual(score);
+  const [session] = await getDb()
+    .select({ isOld: sql<boolean>`updated_at < now() - interval '9 days'` })
+    .from(sessions)
+    .where(eq(sessions.id, sessionId));
+  expect(session?.isOld).toBe(true);
+
+  await setAge(sessionId, "90 days 1 hour");
+  expect(await saveScore(visitorId, sessionId, score)).toBe("missing");
+});
+
+test("a resent first answer gets a new score, a resent follow-up keeps it", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId, first } = await createSession(visitorId);
+  await saveReply(visitorId, first, { id: "a1", text: "Reply" }, score);
+  await save(visitorId, sessionId, "u2", "More");
+  await save(visitorId, sessionId, "u2", "More again");
+  expect(await readScore(visitorId, sessionId)).toEqual(score);
+
+  const resent = expectSaved(
+    await save(visitorId, sessionId, "u1", "Better", false, true),
+  );
+  expect(await readScore(visitorId, sessionId)).toBeNull();
+  // The reply to the old answer ends only now, with its score.
+  const late = { id: "a1", text: "Late" };
+  expect(await saveReply(visitorId, first, late, score)).toBe(false);
+  expect(await readScore(visitorId, sessionId)).toBeNull();
+
+  await saveReply(visitorId, resent, { id: "a3", text: "Good" }, otherScore);
+  expect(await readScore(visitorId, sessionId)).toEqual(otherScore);
 });
 
 test("a resent message that can't be saved changes nothing, and logs no text", async () => {
