@@ -183,8 +183,8 @@ In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can cle
 
 - **Security:** the API key is only on the server. It is never in Git, in the browser code or in a variable that starts with `NEXT_PUBLIC_`.
 - **Privacy:** logs hold the time, status, error code and duration. They never hold answer text.
-- **Performance:** Largest Contentful Paint under 2.5 s, Interaction to Next Paint under 200 ms, Cumulative Layout Shift under 0.1. Measured in release 6.
-- **Accessibility:** WCAG 2.2 AA. Labels and keyboard use from release 1, full audit in release 9.
+- **Performance:** Largest Contentful Paint under 2.5 s, Interaction to Next Paint under 200 ms, Cumulative Layout Shift under 0.1. Lighthouse checks LCP and CLS on each pull request, with a phone profile and the limits in `lighthouserc.json`. INP needs real use, so release 6 measures it.
+- **Accessibility:** WCAG 2.2 AA. Labels and keyboard use from release 1. axe checks each page and state on each pull request. It finds only a part of the problems, so release 9 adds a full audit with a screen reader.
 - **Devices:** works from 360 px wide.
 - **Cost:** $0.
 
