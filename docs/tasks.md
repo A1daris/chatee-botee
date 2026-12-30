@@ -150,6 +150,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a pull request with a failing test can't be merged.
 - [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
+- [x] **3.14 Test Stop on the server.** The README says that Stop also cancels the AI request, but no test checks it. Add one for the chat endpoint.
+  - Done when: the test fails without `abortSignal: request.signal` in `app/api/chat/route.ts`.
 
 ## Release 4: saved sessions
 
