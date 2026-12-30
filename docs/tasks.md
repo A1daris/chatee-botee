@@ -122,7 +122,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the test passes three times in a row.
 - [x] **3.8 Stop and error tests.** Test Stop, a provider error and the daily limit.
   - Done when: each test fails if its feature is removed.
-- [ ] **3.9 CI: checks and unit tests.** Add a GitHub Actions workflow for pull requests.
+- [x] **3.9 CI: checks and unit tests.** Add a GitHub Actions workflow for pull requests.
   - Done when: a type error makes the workflow fail.
 - [ ] **3.10 CI: browser tests.** Add Playwright to the workflow and save the report when a test fails.
   - Done when: both jobs are green on a pull request.
