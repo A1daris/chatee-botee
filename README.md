@@ -1,10 +1,12 @@
 # ChateeBotee
 
+[![CI](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml?query=branch%3Amain)
+
 An interview practice chat for frontend developers. Pick a topic, answer a question, get feedback as it is written, and see a score with one thing to fix.
 
 **Try it:** https://chatee-botee.vercel.app
 
-**Status:** releases 1 and 2 of 9 are live. Release 3, tests and CI, is next. See [docs/tasks.md](docs/tasks.md).
+**Status:** releases 1 to 3 of 9 are done. Release 4, saved sessions, is next. See [docs/tasks.md](docs/tasks.md).
 
 ![The practice page: a React question, an answer about list keys, the interviewer's feedback, and the score card](docs/screenshot.png)
 
@@ -18,13 +20,13 @@ An interview practice chat for frontend developers. Pick a topic, answer a quest
 
 ## Stack
 
-| Part         | Now                                      | Planned                                                   |
-| ------------ | ---------------------------------------- | --------------------------------------------------------- |
-| App          | Next.js, React, TypeScript, Tailwind CSS |                                                           |
-| AI           | Gemini through the AI SDK, Zod           |                                                           |
-| Tests and CI |                                          | Vitest, React Testing Library, Playwright, GitHub Actions |
-| Data         | JSON question bank                       | Postgres, TanStack Query, Zustand, GraphQL                |
-| Hosting      | Vercel                                   | AWS S3 and CloudFront for the question bank               |
+| Part         | Now                                                       | Planned                                     |
+| ------------ | --------------------------------------------------------- | ------------------------------------------- |
+| App          | Next.js, React, TypeScript, Tailwind CSS                  |                                             |
+| AI           | Gemini through the AI SDK, Zod                            |                                             |
+| Tests and CI | Vitest, React Testing Library, Playwright, GitHub Actions |                                             |
+| Data         | JSON question bank                                        | Postgres, TanStack Query, Zustand, GraphQL  |
+| Hosting      | Vercel                                                    | AWS S3 and CloudFront for the question bank |
 
 ## Run it locally
 
