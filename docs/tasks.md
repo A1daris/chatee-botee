@@ -96,6 +96,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a browser test opens the example's question from the home page, nothing scrolls sideways at 360 px, and the home page adds no client component.
 - [x] **1.27 Feedback without labels.** The feedback sometimes repeats the prompt as headings, such as "A stronger answer in 2 or 3 sentences:". Describe the parts in the prompt as paragraphs, not as a numbered list of titles.
   - Done when: with the real AI, the feedback for a strong, a partial, a wrong and an off-topic answer has no headings from the prompt, and still says what is correct, what is missing and a stronger answer.
+- [x] **1.28 New screenshot.** The screenshot in the README shows feedback with the old headings, which task 1.27 removed. Take a new one from the live site.
+  - Done when: the screenshot shows the live site after task 2.15, and its alt text still fits.
 
 ## Release 2: score card
 
