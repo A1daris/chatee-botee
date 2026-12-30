@@ -150,6 +150,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a pull request with a failing test can't be merged.
 - [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
+- [x] **3.15 Security headers.** The app sends no security headers of its own. Add a Content-Security-Policy and the usual basic headers in `next.config.ts`. The home page stays static, so the policy has no nonce.
+  - Done when: a browser test finds the headers on pages and API responses, and no blocked request in a full session; and the chat, the styles and the Vercel toolbar work on a preview.
 
 ## Release 4: saved sessions
 
