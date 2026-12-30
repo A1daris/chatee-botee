@@ -109,6 +109,13 @@ for (const [name, viewport] of [
       await expectNoViolations(page);
     });
 
+    test("running timer", async ({ page }) => {
+      await page.goto("/practice/architecture");
+      await page.getByRole("textbox").fill("My draft");
+      await expect(page.getByRole("timer")).toHaveText("0:01");
+      await expectNoViolations(page);
+    });
+
     test("privacy notice", async ({ page }) => {
       await page.goto("/practice/javascript");
       const line = page.getByText("Answers are saved and sent to Google.");

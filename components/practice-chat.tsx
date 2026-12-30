@@ -6,8 +6,10 @@ import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { AnswerForm } from "@/components/answer-form";
+import { AnswerTimer } from "@/components/answer-timer";
 import { ScoreCard } from "@/components/score-card";
 import { useAnswerScore } from "@/components/use-answer-score";
+import { useAnswerTimer } from "@/components/use-answer-timer";
 import { useChatScroll } from "@/components/use-chat-scroll";
 import { getChatErrorText } from "@/lib/chat-error";
 import type { RestoredChat } from "@/lib/restore-chat";
@@ -21,6 +23,7 @@ export function PracticeChat({
   savedChat,
   isReadOnly = false,
   heading,
+  questionInfo,
   nextLink,
   children,
 }: {
@@ -30,6 +33,8 @@ export function PracticeChat({
   /** True if the question is no longer in the bank. */
   isReadOnly?: boolean;
   heading: ReactNode;
+  /** The line under the heading. */
+  questionInfo: ReactNode;
   nextLink: ReactNode;
   /** The question. It scrolls with the messages. */
   children: ReactNode;
@@ -45,6 +50,7 @@ export function PracticeChat({
   );
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isLeavingRef = useIsLeaving();
+  const { time, startTimer, stopTimer, resetTimer } = useAnswerTimer();
   useReloadForOtherSession(savedChat?.sessionId);
   const cardRef = useRef<HTMLElement>(null);
   const {
@@ -97,6 +103,12 @@ export function PracticeChat({
   const scoring = getScoring(messages);
   const isBusy = status === "submitted" || status === "streaming";
   const canSend = !isBusy && input.trim() !== "";
+  // The timer is only for the first answer, also if it has to be sent again.
+  // Text for a follow-up can already be typed while the reply is written.
+  const isFirstAnswer =
+    !isBusy &&
+    (messages.every((m) => m.role === "user" || !getMessageText(m)) ||
+      messages[0]?.id === failedId);
   const {
     barRef,
     questionRef,
@@ -105,6 +117,11 @@ export function PracticeChat({
     showElement,
     showQuestion,
   } = useChatScroll({ hasMessages: messages.length > 0, inputRef });
+
+  function changeInput(text: string) {
+    setInput(text);
+    if (isFirstAnswer) startTimer();
+  }
 
   function retry() {
     // The button disappears, so move the focus to the card.
@@ -117,6 +134,7 @@ export function PracticeChat({
   function tryAgain() {
     if (isBusy || scoring?.state.status !== "done") return;
     startNewAttempt(scoring.state.score);
+    resetTimer();
     setSessionId(crypto.randomUUID());
     replaceQuery({ question: questionId });
     setMessages([]);
@@ -132,6 +150,7 @@ export function PracticeChat({
 
   function send() {
     if (!canSend) return;
+    stopTimer();
     followEnd();
     // useChat keeps the transport of the first render, so the id goes with each
     // message.
@@ -161,10 +180,16 @@ export function PracticeChat({
     <>
       <div
         ref={barRef}
-        className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 py-2"
+        className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 py-2"
       >
-        {heading}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            {heading}
+            {time && <AnswerTimer time={time} />}
+          </div>
+          {questionInfo}
+        </div>
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {isQuestionHidden && (
             <BarButton label="Show the question" onClick={showQuestion}>
               Question
@@ -264,7 +289,7 @@ export function PracticeChat({
             value={input}
             isBusy={isBusy}
             canSend={canSend}
-            onChange={setInput}
+            onChange={changeInput}
             onSend={send}
             onStop={() => {
               void stop();
@@ -349,7 +374,7 @@ function BarButton({
     <button
       type="button"
       aria-label={label}
-      className="rounded-full px-2 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-50 sm:px-3"
+      className="rounded-full px-1 py-2 text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-50 sm:px-3"
       onClick={onClick}
     >
       {children}

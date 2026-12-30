@@ -60,18 +60,18 @@ export default async function PracticePage({
         }
         isReadOnly={!question}
         heading={
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold sm:text-base">
-              {topicNames[topic.data]}
-            </h1>
-            {question && (
-              <p className="text-xs text-slate-600 sm:text-sm">
-                <span className="sr-only">Question </span>
-                {index + 1} of {topicQuestions.length} ·{" "}
-                <span className="capitalize">{question.level}</span>
-              </p>
-            )}
-          </div>
+          <h1 className="text-sm font-semibold sm:text-base">
+            {topicNames[topic.data]}
+          </h1>
+        }
+        questionInfo={
+          question && (
+            <p className="text-xs text-slate-600 sm:text-sm">
+              <span className="sr-only">Question </span>
+              {index + 1} of {topicQuestions.length} ·{" "}
+              <span className="capitalize">{question.level}</span>
+            </p>
+          )
         }
         nextLink={
           <NextQuestionLink
