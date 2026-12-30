@@ -21,9 +21,9 @@ test("the home page shows the topics", async ({ page }) => {
 test("the example shows a score and opens its question", async ({ page }) => {
   await page.goto("/");
 
-  const example = page.getByRole("region", { name: "Example" });
+  const example = page.getByRole("region", { name: "How feedback looks" });
   await expect(example).toContainText("2 out of 5");
-  await example.getByRole("link", { name: "Answer it better" }).click();
+  await example.getByRole("link", { name: "Try this question" }).click();
 
   await expect(
     page.getByRole("heading", { name: "A search field sends a request" }),
@@ -37,7 +37,9 @@ test("the home page fits a phone 360 px wide", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
 
-  await expect(page.getByRole("region", { name: "Example" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "How feedback looks" }),
+  ).toBeVisible();
   const width = await page.evaluate(() => document.body.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
 });
