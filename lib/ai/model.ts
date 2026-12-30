@@ -1,4 +1,6 @@
 import { createGoogle } from "@ai-sdk/google";
+import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
+import { withBackup } from "@/lib/ai/backup";
 import { createFakeModel } from "@/lib/ai/fake-model";
 
 export class ModelConfigError extends Error {}
@@ -20,5 +22,18 @@ export function getModel() {
       "GEMINI_API_KEY is missing. Copy .env.example to .env.local and add your key.",
     );
   }
-  return createGoogle({ apiKey })("gemini-3.5-flash-lite");
+  const google = createGoogle({ apiKey });
+  const backup = wrapLanguageModel({
+    model: google("gemini-3.6-flash"),
+    middleware: defaultSettingsMiddleware({
+      settings: {
+        providerOptions: {
+          // This model thinks more by default, and that would use up the output
+          // tokens of the short replies. The main model is already on "minimal".
+          google: { thinkingConfig: { thinkingLevel: "minimal" } },
+        },
+      },
+    }),
+  });
+  return withBackup(google("gemini-3.5-flash-lite"), backup);
 }

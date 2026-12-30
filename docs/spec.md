@@ -58,7 +58,7 @@ e2e/                         Playwright tests
 
 ### Main flow
 
-Topic list → question → answer → streamed feedback and score → follow-up, another try or next question.
+Topic list and an example → question → answer → streamed feedback and score → follow-up, another try or next question.
 
 ### Requirements
 
@@ -76,6 +76,7 @@ Topic list → question → answer → streamed feedback and score → follow-up
 | F10 | 2       | Score card                                                       | Correctness, clarity and one thing to fix                                     |
 | F11 | 2       | Retry                                                            | A failed or badly formatted score can be requested again                      |
 | F17 | 2       | Try again                                                        | After a score, the user can answer the question again and see the last score  |
+| F18 | 1       | Example on the home page                                         | A visitor sees a real answer with its score and can open its question         |
 | F12 | 4       | Saved sessions                                                   | A refresh keeps the history; a session can be deleted                         |
 | F13 | 4       | Level and timer                                                  | The user sets a level and sees the time for the current answer                |
 | F14 | 5       | Progress page                                                    | Scores by topic and weak topics, rendered on the server                       |
@@ -147,7 +148,7 @@ Before a stream starts, every error has the body `{ "error": { "code": string, "
 | ------ | ----------------- | --------------------------------------- | -------------------------------------------------------------- |
 | 400    | `INVALID_REQUEST` | Validation failed                       | Something is wrong with this message. Check it and send again. |
 | 429    | `DAILY_LIMIT`     | The visitor used all requests for today | You reached today's limit. Come back tomorrow.                 |
-| 502    | `AI_UNAVAILABLE`  | Provider error or its quota is used up  | The AI is busy. Try again in a minute.                         |
+| 502    | `AI_UNAVAILABLE`  | Both models fail (section 7)            | The AI is busy. Try again in a minute.                         |
 | 502    | `AI_BAD_FORMAT`   | The score doesn't match the schema      | The score didn't come through. Try again.                      |
 | 504    | `AI_TIMEOUT`      | No complete answer in 25 seconds        | This takes too long. Try again.                                |
 | 500    | `INTERNAL_ERROR`  | Anything else                           | Something went wrong. Try again.                               |
@@ -164,13 +165,14 @@ A failed score shows its message in the score card, with a Retry button. After `
 | Output tokens                | 800 for feedback, 500 for a score |
 | AI timeout                   | 25 seconds                        |
 
-Every valid request counts, even if the AI call then fails. A request that gets `INVALID_REQUEST` doesn't count. The day changes at midnight UTC.
+Every valid request counts once, even if the AI call then fails or needs the second model. A request that gets `INVALID_REQUEST` doesn't count. The day changes at midnight UTC.
 
 In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can clear it, so it only stops accidental overuse. The hard limit is the provider's free quota with billing off. Release 4 moves the count to the database.
 
 ## 7. AI behaviour
 
 - **Model:** `gemini-3.5-flash-lite`, set in `lib/ai/model.ts`. It is on the Gemini free tier and was the fastest of the free models tried in task 1.10. The name is a fixed version, not a `-latest` alias, so the model doesn't change without a pull request.
+- **Busy provider:** if the model is busy (status 5xx) or the connection fails, the server waits half a second and tries once more. If that fails too, it asks a second free model, `gemini-3.6-flash`. If the quota is used up (429), it asks the second model at once, because each model has its own quota. A wrong request or key is not repeated. The 25-second timeout covers all the calls together. After the feedback has started, the server doesn't switch models, because the user would read the same text twice.
 - **Fake model:** `FAKE_AI=1` gives fixed feedback and a fixed score without an API key. It is for tests and works only with `npm run dev`. In a production build, it makes every AI request fail with `INTERNAL_ERROR`.
 - **Role:** a friendly senior interviewer. Direct, specific, no empty praise.
 - **Feedback format:** short plain text. First what is correct, then what is missing, then a stronger answer in 2 or 3 sentences.
