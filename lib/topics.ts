@@ -3,6 +3,6 @@ import type { Topic } from "@/lib/schemas/question";
 export const topicNames: Record<Topic, string> = {
   javascript: "JavaScript",
   typescript: "TypeScript",
-  react: 5,
+  react: "React",
   browser: "Browser",
 };
