@@ -90,6 +90,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
 - [x] **1.24 Senior questions.** Replace the 17 most basic questions with problems from real work, where the user has to find a cause or weigh options. Add the topic Architecture with 8 questions for senior and lead roles. In each topic, senior questions come first.
   - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
+- [x] **1.26 First screen (F18).** The home page shows only topic cards, so a visitor can't see what the app does with an answer. Say it in one sentence, and show a real answer with its score and the thing to fix. Make the topic cards smaller, so the example is visible without much scrolling.
+  - Done when: a browser test opens the example's question from the home page, nothing scrolls sideways at 360 px, and the home page adds no client component.
 
 ## Release 2: score card
 

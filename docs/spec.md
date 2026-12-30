@@ -58,7 +58,7 @@ e2e/                         Playwright tests
 
 ### Main flow
 
-Topic list → question → answer → streamed feedback and score → follow-up, another try or next question.
+Topic list and an example → question → answer → streamed feedback and score → follow-up, another try or next question.
 
 ### Requirements
 
@@ -76,6 +76,7 @@ Topic list → question → answer → streamed feedback and score → follow-up
 | F10 | 2       | Score card                                                       | Correctness, clarity and one thing to fix                                     |
 | F11 | 2       | Retry                                                            | A failed or badly formatted score can be requested again                      |
 | F17 | 2       | Try again                                                        | After a score, the user can answer the question again and see the last score  |
+| F18 | 1       | Example on the home page                                         | A visitor sees a real answer with its score and can open its question         |
 | F12 | 4       | Saved sessions                                                   | A refresh keeps the history; a session can be deleted                         |
 | F13 | 4       | Level and timer                                                  | The user sets a level and sees the time for the current answer                |
 | F14 | 5       | Progress page                                                    | Scores by topic and weak topics, rendered on the server                       |
