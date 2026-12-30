@@ -310,6 +310,7 @@ The database is down if a query fails or has no answer in 3 seconds. The log has
 ## 8. Quality
 
 - **Security:** the API key is only on the server. It is never in Git, in the browser code or in a variable that starts with `NEXT_PUBLIC_`.
+- **Headers:** every response has a Content-Security-Policy that allows only the app's own files and requests, and no other site can show the app in a frame. Inline scripts are allowed, because Next.js needs them on static pages. Previews also allow the Vercel toolbar.
 - **Privacy:** logs hold the time, status, error code and duration. They never hold answer text. From release 4, the database holds the messages and scores with a random visitor id. A session expires 90 days after its last message, and the visitor can delete it earlier. The privacy notice says this. It also says that expired sessions can't be opened and are deleted at the next cleanup, and that clearing cookies removes access to the sessions, so they should be deleted first.
 - **Performance:** Largest Contentful Paint under 2.5 s, Interaction to Next Paint under 200 ms, Cumulative Layout Shift under 0.1. Lighthouse checks LCP and CLS on each pull request, with a phone profile and the limits in `lighthouserc.json`. INP needs real use, so release 6 measures it.
 - **Accessibility:** WCAG 2.2 AA. Labels and keyboard use from release 1. axe checks each page and state on each pull request. It finds only a part of the problems, so release 9 adds a full audit with a screen reader.

@@ -154,6 +154,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
 - [x] **3.14 Test Stop on the server.** The README says that Stop also cancels the AI request, but no test checks it. Add one for the chat endpoint.
   - Done when: the test fails without `abortSignal: request.signal` in `app/api/chat/route.ts`.
+- [x] **3.15 Security headers.** The app sends no security headers of its own. Add a Content-Security-Policy and the usual basic headers in `next.config.ts`. The home page stays static, so the policy has no nonce.
+  - Done when: a browser test finds the headers on pages and API responses, and no blocked request in a full session; and the chat, the styles and the Vercel toolbar work on a preview.
 
 ## Release 4: saved sessions
 
