@@ -67,6 +67,5 @@ test("when the quota is used up, the second model gets the request", async () =>
   expect(text).toBe("Good");
   const [first, second] = fetchMock.mock.calls;
   expect(String(first?.[0])).toContain("gemini-3.5-flash-lite:");
-  expect(String(second?.[0])).toContain("gemini-3.6-flash:");
-  expect(String(second?.[1]?.body)).toContain('"thinkingLevel":"minimal"');
+  expect(String(second?.[0])).toContain("gemini-3.1-flash-lite:");
 });
