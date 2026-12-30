@@ -92,6 +92,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
 - [x] **1.25 README update.** Many visitors read only the README. Replace the screenshot with a senior question, and add a short section on the main technical decisions.
   - Done when: the screenshot shows the live site with the current questions, and each decision matches the code.
+- [x] **1.26 First screen (F18).** The home page shows only topic cards, so a visitor can't see what the app does with an answer. Say it in one sentence, and show a real answer with its score and the thing to fix. Make the topic cards smaller, so the example is visible without much scrolling.
+  - Done when: a browser test opens the example's question from the home page, nothing scrolls sideways at 360 px, and the home page adds no client component.
 
 ## Release 2: score card
 

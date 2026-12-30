@@ -9,6 +9,8 @@ export const metadata: Metadata = {
     default: "ChateeBotee: frontend interview practice",
     template: "%s | ChateeBotee",
   },
+  description:
+    "Answer senior frontend interview questions. An AI interviewer tells you what is missing and scores your answer.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

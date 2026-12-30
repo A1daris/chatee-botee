@@ -17,3 +17,27 @@ test("the home page shows the topics", async ({ page }) => {
     await expect(page.getByRole("link", { name })).toBeVisible();
   }
 });
+
+test("the example shows a score and opens its question", async ({ page }) => {
+  await page.goto("/");
+
+  const example = page.getByRole("region", { name: "Example" });
+  await expect(example).toContainText("2 out of 5");
+  await example.getByRole("link", { name: "Answer it better" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "A search field sends a request" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Your answer" }),
+  ).toBeVisible();
+});
+
+test("the home page fits a phone 360 px wide", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+
+  await expect(page.getByRole("region", { name: "Example" })).toBeVisible();
+  const width = await page.evaluate(() => document.body.scrollWidth);
+  expect(width).toBeLessThanOrEqual(360);
+});
