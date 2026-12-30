@@ -62,25 +62,25 @@ Topic list → question → answer → streamed feedback and score → follow-up
 
 ### Requirements
 
-| #   | Release | Requirement                                        | Done when                                                                     |
-| --- | ------- | -------------------------------------------------- | ----------------------------------------------------------------------------- |
-| F1  | 1       | Topic list: JavaScript, TypeScript, React, Browser | Each topic opens its practice page                                            |
-| F2  | 1       | Show a question for the topic                      | "Next question" shows another question from the same topic                    |
-| F3  | 1       | Send an answer                                     | Enter sends, Shift+Enter adds a line, blank text can't be sent                |
-| F4  | 1       | Stream feedback                                    | Text appears while it is written                                              |
-| F5  | 1       | Stop                                               | Stop ends the stream in the browser and on the server; the partial text stays |
-| F6  | 1       | Follow-up questions                                | "Explain the second point" uses the earlier messages                          |
-| F7  | 1       | Clear errors                                       | Each code in section 6 shows its own message, and the answer is not lost      |
-| F8  | 1       | Daily limit                                        | Request 31 on the same day gets 429 `DAILY_LIMIT`                             |
-| F9  | 1       | Privacy notice                                     | It is visible on every practice page                                          |
-| F10 | 2       | Score card                                         | Correctness, clarity and one thing to fix                                     |
-| F11 | 2       | Retry                                              | A failed or badly formatted score can be requested again                      |
-| F17 | 2       | Try again                                          | After a score, the user can answer the question again and see the last score  |
-| F12 | 4       | Saved sessions                                     | A refresh keeps the history; a session can be deleted                         |
-| F13 | 4       | Level and timer                                    | The user sets a level and sees the time for the current answer                |
-| F14 | 5       | Progress page                                      | Scores by topic and weak topics, rendered on the server                       |
-| F15 | 6       | Smart next question                                | The bot uses tools to read weak topics and pick a question                    |
-| F16 | 9       | Full keyboard and screen reader use                | A session can be finished without a mouse                                     |
+| #   | Release | Requirement                                                      | Done when                                                                     |
+| --- | ------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| F1  | 1       | Topic list: JavaScript, TypeScript, React, Browser, Architecture | Each topic opens its practice page                                            |
+| F2  | 1       | Show a question for the topic                                    | "Next question" shows another question from the same topic                    |
+| F3  | 1       | Send an answer                                                   | Enter sends, Shift+Enter adds a line, blank text can't be sent                |
+| F4  | 1       | Stream feedback                                                  | Text appears while it is written                                              |
+| F5  | 1       | Stop                                                             | Stop ends the stream in the browser and on the server; the partial text stays |
+| F6  | 1       | Follow-up questions                                              | "Explain the second point" uses the earlier messages                          |
+| F7  | 1       | Clear errors                                                     | Each code in section 6 shows its own message, and the answer is not lost      |
+| F8  | 1       | Daily limit                                                      | Request 31 on the same day gets 429 `DAILY_LIMIT`                             |
+| F9  | 1       | Privacy notice                                                   | It is visible on every practice page                                          |
+| F10 | 2       | Score card                                                       | Correctness, clarity and one thing to fix                                     |
+| F11 | 2       | Retry                                                            | A failed or badly formatted score can be requested again                      |
+| F17 | 2       | Try again                                                        | After a score, the user can answer the question again and see the last score  |
+| F12 | 4       | Saved sessions                                                   | A refresh keeps the history; a session can be deleted                         |
+| F13 | 4       | Level and timer                                                  | The user sets a level and sees the time for the current answer                |
+| F14 | 5       | Progress page                                                    | Scores by topic and weak topics, rendered on the server                       |
+| F15 | 6       | Smart next question                                              | The bot uses tools to read weak topics and pick a question                    |
+| F16 | 9       | Full keyboard and screen reader use                              | A session can be finished without a mouse                                     |
 
 ## 6. Data and API
 
@@ -89,11 +89,11 @@ The Zod schemas in `lib/schemas/` are the source for these types. The code below
 ### Question
 
 ```ts
-type Topic = "javascript" | "typescript" | "react" | "browser";
+type Topic = "javascript" | "typescript" | "react" | "browser" | "architecture";
 type Level = "middle" | "senior";
 
 interface Question {
-  id: string; // "js-event-loop-1"
+  id: string; // "js-long-task-1"
   topic: Topic;
   level: Level;
   text: string;
@@ -131,13 +131,13 @@ The AI doesn't choose `correctness` itself, because models tend to be too kind. 
 
 | Covered key points | Correctness |
 | ------------------ | ----------- |
-| All                | 5           |
-| 70% or more        | 4           |
-| 50% or more        | 3           |
+| 80% or more        | 5           |
+| 60% or more        | 4           |
+| 40% or more        | 3           |
 | At least one       | 2           |
 | None               | 1           |
 
-With a wrong statement, `correctness` is never above 3.
+A good answer doesn't need every point, because many questions have six or seven. With a clear technical mistake, `correctness` is never above 3.
 
 ### Errors
 

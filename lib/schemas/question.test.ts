@@ -19,6 +19,13 @@ test("the question bank has questions for every topic", () => {
   expect([...topics].sort()).toEqual([...topicSchema.options].sort());
 });
 
+test("every topic opens with a senior question", () => {
+  for (const topic of topicSchema.options) {
+    const first = questions.find((q) => q.topic === topic);
+    expect(first?.level, topic).toBe("senior");
+  }
+});
+
 test("a question can have code", () => {
   expect(isValid(question)).toBe(true);
   expect(isValid({ ...question, code: "  let a;" })).toBe(true);

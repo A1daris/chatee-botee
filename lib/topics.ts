@@ -5,4 +5,5 @@ export const topicNames: Record<Topic, string> = {
   typescript: "TypeScript",
   react: "React",
   browser: "Browser",
+  architecture: "Architecture",
 };

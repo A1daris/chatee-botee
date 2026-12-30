@@ -5,7 +5,7 @@ function message(role: string, text: string) {
   return { id: "m", role, parts: [{ type: "text", text }] };
 }
 
-function isValid(messages: unknown[], questionId = "js-this-1") {
+function isValid(messages: unknown[], questionId = "js-request-race-1") {
   return chatRequestSchema.safeParse({ questionId, messages }).success;
 }
 
@@ -48,7 +48,7 @@ test("empty replies and parts without text are removed", () => {
   const user = message("user", "Hi");
   const withStep = { ...user, parts: [{ type: "step-start" }, ...user.parts] };
   const { messages } = chatRequestSchema.parse({
-    questionId: "js-this-1",
+    questionId: "js-request-race-1",
     messages: [user, message("assistant", ""), withStep],
   });
   expect(messages).toEqual([user, user]);

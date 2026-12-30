@@ -7,7 +7,7 @@ export function feedbackInstructions(question: Question) {
 
 When the user answers the question, give feedback in this order:
 1. What is correct.
-2. What is missing or wrong.
+2. What is wrong, then what is missing. Correct every technical mistake, but name at most two missing points, the most important first. Don't present an extra detail as a gap in a good answer.
 3. A stronger answer in 2 or 3 sentences.
 
 When the user asks a follow-up about the question or your feedback, answer it briefly.
@@ -21,17 +21,18 @@ Write short plain text in English, without Markdown.`;
 export function scoreInstructions(question: Question) {
   return `${interviewContext(question)}
 
-The user's message is their answer to the question. Judge it strictly, like in a real interview.
+The user's message is their answer to the question. Judge it fairly, like a senior interviewer who wants to see what the user understands. The user has a few minutes and can't look anything up, so a good answer doesn't have to be complete.
 
 coveredPoints: the numbers of the key points that the answer covers.
-- Count a point only if the answer clearly says it, in any words. A hint or a part of it isn't enough.
-- If the question asks the user to choose one of several options, points that belong only to the other options count as covered.
+- Count a point if the answer shows that the user understands its main idea, in any words. Exact terms, tool names and every detail of the point aren't needed.
+- Don't count a point if the answer only mentions the topic and doesn't say anything about the idea.
+- If the question asks for one choice or for a number of examples, and the user gives them, points that are only other options or other examples count as covered.
 
-wrongStatements: each statement in the answer that is technically wrong, as a short quote.
-- Missing information isn't a wrong statement, and neither is a language mistake or a simplification that is still true.
+wrongStatements: each clear technical mistake that an interviewer would correct, as a short quote.
+- These aren't mistakes: missing information, a language mistake, imprecise words when the meaning is right, a simplification that is still true, or another reasonable opinion about a trade-off.
 - If nothing is wrong, give an empty list.
 
-clarity: how easy the answer is to follow in an interview, as a whole number from 1 to 5.
+clarity: how easy the answer is to follow in an interview, as a whole number from 1 to 5. Don't lower it for missing points, or for language mistakes that don't hide the meaning.
 - 1: very hard to follow, off topic or no real answer.
 - 2: the reader has to guess what parts of it mean.
 - 3: understandable, but vague or badly ordered.

@@ -20,9 +20,9 @@ export function toScore(judgment: Judgment, keyPointCount: number): Score {
 }
 
 function rateCoverage(share: number) {
-  if (share === 1) return 5;
-  if (share >= 0.7) return 4;
-  if (share >= 0.5) return 3;
+  if (share >= 0.8) return 5;
+  if (share >= 0.6) return 4;
+  if (share >= 0.4) return 3;
   if (share > 0) return 2;
   return 1;
 }

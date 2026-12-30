@@ -88,6 +88,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: on an iPhone in Safari, after three messages and with the keyboard open, the page scrolls up to the question and back down to the form; closing the keyboard leaves no empty space; new text scrolls into view, unless the user has scrolled up; and nothing but code scrolls sideways at 360 px.
 - [x] **1.23 Twelve questions per topic.** Add 5 questions to each topic, so each has 12. Write them in our own words, and check the key points against the MDN, React and TypeScript docs. Don't copy questions from other interview sites.
   - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
+- [x] **1.24 Senior questions.** Replace the 17 most basic questions with problems from real work, where the user has to find a cause or weigh options. Add the topic Architecture with 8 questions for senior and lead roles. In each topic, senior questions come first.
+  - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
 
 ## Release 2: score card
 
@@ -109,6 +111,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: unit tests cover each rating and the limit, and fail when the limit is removed.
 - [x] **2.9 Try again (F17).** Add a "Try again" button to the score card. It clears the chat, so the user answers the same question without seeing the stronger answer. The new score card also shows the ratings of the last try.
   - Done when: a browser test answers, tries again and gets a second score; typed text is not lost; and the button waits while a reply is written.
+- [ ] **2.10 Softer score.** After 2.8, a strong answer got 3 of 5, because it needed every key point for a 5. Lower the limits of each rating, and let the AI count a point when the answer shows its main idea. A clear technical mistake still limits correctness to 3.
+  - Done when: unit tests cover each rating for short and long lists of key points, and on the live site a strong answer gets 4 or 5 and an answer with a planted mistake gets 3 or less.
 
 ## Release 3: tests and CI
 
