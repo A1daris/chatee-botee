@@ -6,15 +6,16 @@ import {
 
 type Model = ReturnType<typeof wrapLanguageModel>;
 type StreamResult = Awaited<ReturnType<Model["doStream"]>>;
-type StreamPart =
-  StreamResult["stream"] extends ReadableStream<infer Part> ? Part : never;
+
+/** Tells if the user can read something in the text of a stream so far. */
+export type IsReadable = (text: string) => boolean | Promise<boolean>;
 
 export const RETRY_DELAY_MS = 500;
 
 /**
- * How long `main` can take, both tries together: to its first text in a stream,
- * or to its whole reply without one. It usually needs 3 to 7 seconds, and the
- * backup about 2, so this leaves enough of the 25 seconds in `AI_TIMEOUT_MS`.
+ * How long `main` can take, both tries together: to the first readable text in a
+ * stream, or to its whole reply without one. It usually needs 3 to 7 seconds, and
+ * the backup about 2, so this leaves enough of the 25 seconds in `AI_TIMEOUT_MS`.
  */
 export const MAIN_TIMEOUT_MS = 12_000;
 
@@ -23,7 +24,11 @@ export const MAIN_TIMEOUT_MS = 12_000;
  * `backup`. A `main` that doesn't answer in time goes to `backup` at once. The
  * callers' timeout and Stop cover all the calls together.
  */
-export function withBackup(main: Model, backup: Model): Model {
+export function withBackup(
+  main: Model,
+  backup: Model,
+  isReadable: IsReadable = (text) => text !== "",
+): Model {
   const middleware: LanguageModelMiddleware = {
     wrapGenerate: ({ params }) =>
       callWithBackup(
@@ -31,12 +36,15 @@ export function withBackup(main: Model, backup: Model): Model {
         () => backup.doGenerate(params),
         params.abortSignal,
       ),
-    // Covers only failures before the first text. After that, a second model
-    // would repeat text that the user has already read.
+    // Covers only failures before the first readable text. After that, a second
+    // model would repeat text that the user has already read.
     wrapStream: ({ params }) =>
       callWithBackup(
         async (abortSignal) =>
-          waitForReply(await main.doStream({ ...params, abortSignal })),
+          waitForReply(
+            await main.doStream({ ...params, abortSignal }),
+            isReadable,
+          ),
         () => backup.doStream(params),
         params.abortSignal,
       ),
@@ -92,23 +100,28 @@ async function callTwice<T>(
   return call();
 }
 
-/** Waits for the first text, because a model can open a stream and then hang. */
-async function waitForReply(result: StreamResult): Promise<StreamResult> {
+/**
+ * Waits for the first readable text, because a model can open a stream, or start
+ * a judgment that the user doesn't see, and then hang.
+ */
+async function waitForReply(
+  result: StreamResult,
+  isReadable: IsReadable,
+): Promise<StreamResult> {
   const [preview, stream] = result.stream.tee();
   const reader = preview.getReader();
+  let text = "";
   while (true) {
     const { done, value } = await reader.read();
-    if (done || isReply(value)) break;
+    // Nothing more to wait for. The caller handles an error or an empty reply.
+    if (done || value.type === "error" || value.type === "finish") break;
+    if (value.type !== "text-delta") continue;
+    text += value.delta;
+    if (await isReadable(text)) break;
   }
   // Not awaited: it ends only when the other half of the stream ends too.
   void reader.cancel();
   return { ...result, stream };
-}
-
-function isReply(part: StreamPart) {
-  if (part.type === "text-delta") return part.delta !== "";
-  // Nothing more to wait for. The caller handles an error or an empty reply.
-  return part.type === "error" || part.type === "finish";
 }
 
 // True for 408, 409, 429, 5xx and a failed connection. A wrong key or a wrong

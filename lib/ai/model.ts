@@ -1,10 +1,11 @@
 import { createGoogle } from "@ai-sdk/google";
-import { withBackup } from "@/lib/ai/backup";
+import { withBackup, type IsReadable } from "@/lib/ai/backup";
 import { createFakeModel } from "@/lib/ai/fake-model";
 
 export class ModelConfigError extends Error {}
 
-export function getModel() {
+/** `isReadable` is for a stream whose first text isn't for the user. */
+export function getModel(isReadable?: IsReadable) {
   if (process.env.FAKE_AI === "1") {
     // Next.js sets NODE_ENV to "production" in every build, also on Vercel.
     if (process.env.NODE_ENV === "production") {
@@ -16,7 +17,7 @@ export function getModel() {
   }
 
   const { main, backup } = createGeminiModels();
-  return withBackup(main, backup);
+  return withBackup(main, backup, isReadable);
 }
 
 /** Each model alone, so the scoring test can check them one by one. */

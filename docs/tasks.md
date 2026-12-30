@@ -131,6 +131,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: no range is wider than two scores, and both models still have at least 90% in range.
 - [x] **2.15 One verdict.** The score and the feedback come from two AI calls, so they can disagree. Get both for a first answer from one call: first the judgment, then the feedback that follows from it. Send the score with the feedback, and keep `POST /api/score` for a reply without a valid score.
   - Done when: the browser gets the score and the feedback from one request, no JSON reaches the user, and the eval passes for both models.
+- [ ] **2.17 A hang in the judgment.** Since task 2.15, the first text of a first answer is JSON that the user doesn't see. If the first model hangs inside it, the 12-second limit is already off, so the user waits 25 seconds and gets an error. Keep the limit until the first text that the user can read.
+  - Done when: a model that hangs in the judgment goes to the second model after 12 seconds, and the user gets only that reply; a unit test fails without the fix; and a measurement with the real AI shows that the judgment fits in the 12 seconds.
 
 ## Release 3: tests and CI
 

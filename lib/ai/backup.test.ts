@@ -3,6 +3,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MAIN_TIMEOUT_MS, RETRY_DELAY_MS, withBackup } from "@/lib/ai/backup";
 import { createFakeModel, FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { hasFeedback } from "@/lib/ai/verdict";
 
 function providerError(statusCode: number) {
   return new APICallError({
@@ -199,6 +200,34 @@ test("a reply that has started can take longer than the limit", async () => {
   expect(await first).toMatchObject({ value: "Good " });
   expect(main.doStreamCalls[0]?.abortSignal?.aborted).toBe(false);
   expect(backup.doStreamCalls).toHaveLength(0);
+});
+
+// A first answer starts with the judgment, which the user doesn't see.
+const judgmentStart = '{"coveredPoints":[1,2],"wrongStatements":[],"clar';
+const feedbackStart =
+  '{"coveredPoints":[1],"clarity":3,"fix":"A","feedback":"Good ';
+
+test.each([
+  ["in the judgment goes to the backup", judgmentStart, 1],
+  ["after the first feedback stays", feedbackStart, 0],
+])("a first answer that hangs %s", async (_name, text, backupCalls) => {
+  const [main, backup] = [createStuckModel(text), createModel()];
+  const { textStream } = streamText({
+    model: withBackup(main, backup, hasFeedback),
+    prompt: "My answer",
+    maxRetries: 0,
+  });
+  const first = textStream.getReader().read();
+  await vi.advanceTimersByTimeAsync(MAIN_TIMEOUT_MS - 1);
+  expect(backup.doStreamCalls).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(MAIN_TIMEOUT_MS);
+  expect(backup.doStreamCalls).toHaveLength(backupCalls);
+  expect(main.doStreamCalls[0]?.abortSignal?.aborted).toBe(backupCalls === 1);
+  // Nothing from the first model comes before the reply of the backup.
+  const { value } = await first;
+  expect(value).toBe(
+    backupCalls === 1 ? FAKE_FEEDBACK.split(/(?<= )/)[0] : text,
+  );
 });
 
 test("Stop while the first model is silent doesn't call the backup", async () => {
