@@ -90,6 +90,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
 - [x] **1.24 Senior questions.** Replace the 17 most basic questions with problems from real work, where the user has to find a cause or weigh options. Add the topic Architecture with 8 questions for senior and lead roles. In each topic, senior questions come first.
   - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
+- [x] **1.25 README update.** Many visitors read only the README. Replace the screenshot with a senior question, and add a short section on the main technical decisions.
+  - Done when: the screenshot shows the live site with the current questions, and each decision matches the code.
 - [x] **1.26 First screen (F18).** The home page shows only topic cards, so a visitor can't see what the app does with an answer. Say it in one sentence, and show a real answer with its score and the thing to fix. Make the topic cards smaller, so the example is visible without much scrolling.
   - Done when: a browser test opens the example's question from the home page, nothing scrolls sideways at 360 px, and the home page adds no client component.
 
@@ -113,8 +115,10 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: unit tests cover each rating and the limit, and fail when the limit is removed.
 - [x] **2.9 Try again (F17).** Add a "Try again" button to the score card. It clears the chat, so the user answers the same question without seeing the stronger answer. The new score card also shows the ratings of the last try.
   - Done when: a browser test answers, tries again and gets a second score; typed text is not lost; and the button waits while a reply is written.
-- [ ] **2.10 Softer score.** After 2.8, a strong answer got 3 of 5, because it needed every key point for a 5. Lower the limits of each rating, and let the AI count a point when the answer shows its main idea. A clear technical mistake still limits correctness to 3.
+- [x] **2.10 Softer score.** After 2.8, a strong answer got 3 of 5, because it needed every key point for a 5. Lower the limits of each rating, and let the AI count a point when the answer shows its main idea. A clear technical mistake still limits correctness to 3.
   - Done when: unit tests cover each rating for short and long lists of key points, and on the live site a strong answer gets 4 or 5 and an answer with a planted mistake gets 3 or less.
+- [x] **2.11 Busy AI.** The free model is sometimes overloaded, and then the user sees "The AI is busy" instead of a score. Try the model once more, and then ask a second free model. Do it in `lib/ai/`, so the endpoints don't change.
+  - Done when: unit tests cover a busy model, a used-up quota, a wrong request, both models busy and Stop during the wait, and each fails if its rule is removed.
 
 ## Release 3: tests and CI
 
