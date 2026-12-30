@@ -49,6 +49,37 @@ for (const [name, viewport] of [
       await expectNoViolations(page);
     });
 
+    test("session list", async ({ page }) => {
+      const session = {
+        id: "5b0c1b0e-6a4e-4f0e-9d55-0d6a3c1f7a01",
+        topic: "react",
+        question: "Why does the list render twice?",
+        updatedAt: "2026-12-30T10:00:00.000Z",
+        score: { correctness: 4, clarity: 3 },
+      };
+      await page.route("/api/sessions", (route) =>
+        route.fulfill({ json: { sessions: [session] } }),
+      );
+      await page.goto("/sessions");
+      await expect(page.getByText(session.question)).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("empty session list", async ({ page }) => {
+      await page.goto("/sessions");
+      await expect(
+        page.getByText("You have no saved sessions yet."),
+      ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("session list error", async ({ page }) => {
+      const message = await failRequests(page, "/api/sessions");
+      await page.goto("/sessions");
+      await expect(page.getByText(message)).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test("question with code", async ({ page }) => {
       await page.goto("/practice/javascript");
       await expect(

@@ -7,6 +7,7 @@ import { createTestVisitor } from "@/lib/db/testing/visitors";
 import {
   deleteExpiredRows,
   findSession,
+  listSessions,
   readSession,
   saveReply,
   saveScore,
@@ -136,6 +137,63 @@ test("a session can be read only by its visitor", async () => {
   expect(await readSession(visitorId, randomUUID())).toBe("missing");
 });
 
+test("the list has only the visitor's own sessions, newest first", async () => {
+  const visitorId = createTestVisitor();
+  const otherVisitorId = createTestVisitor();
+  const older = await createSession(visitorId);
+  const newer = await createSession(visitorId);
+  const other = await createSession(otherVisitorId);
+  await setAge(older.sessionId, "2 days");
+  await saveScore(visitorId, older.sessionId, score);
+
+  const item = { questionId: question.id, topic: question.topic };
+  const updatedAt = expect.any(Date);
+  expect(await listSessions(visitorId)).toEqual([
+    { ...item, id: newer.sessionId, updatedAt, score: null },
+    { ...item, id: older.sessionId, updatedAt, score },
+  ]);
+  expect(await listSessions(otherVisitorId)).toEqual([
+    { ...item, id: other.sessionId, updatedAt, score: null },
+  ]);
+  expect(await listSessions(createTestVisitor())).toEqual([]);
+});
+
+test("the list leaves out expired sessions and unknown topics", async () => {
+  const visitorId = createTestVisitor();
+  const kept = await createSession(visitorId);
+  const expired = await createSession(visitorId);
+  const unknown = await createSession(visitorId);
+  await setAge(kept.sessionId, "89 days 23 hours");
+  await setAge(expired.sessionId, "90 days 1 hour");
+  await getDb()
+    .update(sessions)
+    .set({ topic: "removed-topic" })
+    .where(eq(sessions.id, unknown.sessionId));
+
+  expect(await listSessions(visitorId)).toMatchObject([{ id: kept.sessionId }]);
+});
+
+test("the list has the 50 newest sessions", async () => {
+  const visitorId = createTestVisitor();
+  // The first one is the newest.
+  const ids = Array.from({ length: 51 }, () => randomUUID());
+  await getDb()
+    .insert(sessions)
+    .values(
+      ids.map((id, index) => ({
+        id,
+        visitorId,
+        questionId: question.id,
+        topic: question.topic,
+        updatedAt: new Date(Date.now() - index * 60_000),
+      })),
+    );
+
+  const list = await listSessions(visitorId);
+  if (list === "unavailable") throw new Error("No list");
+  expect(list.map(({ id }) => id)).toEqual(ids.slice(0, 50));
+});
+
 test("a failed read isn't a missing session, and logs no values", async () => {
   const visitorId = createTestVisitor();
   const { sessionId } = await createSession(visitorId);
@@ -145,9 +203,11 @@ test("a failed read isn't a missing session, and logs no values", async () => {
   );
 
   expect(await readSession(visitorId, sessionId)).toBe("unavailable");
-  expect(log).toHaveBeenCalledOnce();
+  expect(await listSessions(visitorId)).toBe("unavailable");
+  expect(log).toHaveBeenCalledTimes(2);
   const text = JSON.stringify(log.mock.calls);
   expect(text).toContain("readSession failed");
+  expect(text).toContain("listSessions failed");
   expect(text).not.toContain(sessionId);
   expect(text).not.toContain(visitorId);
   // The end of the test deletes its rows.

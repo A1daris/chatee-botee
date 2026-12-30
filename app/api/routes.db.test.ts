@@ -5,10 +5,12 @@ import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST as postChat } from "@/app/api/chat/route";
 import { POST as postScore } from "@/app/api/score/route";
+import { GET as getSessions } from "@/app/api/sessions/route";
 import { FAKE_FEEDBACK, FAKE_JUDGMENT } from "@/lib/ai/fake-model";
 import * as aiModel from "@/lib/ai/model";
 import { getDb } from "@/lib/db/client";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
+import { questions } from "@/lib/questions";
 import { toScore } from "@/lib/score";
 import { createTestVisitor } from "@/lib/db/testing/visitors";
 
@@ -329,4 +331,74 @@ test("a score for a wrong session is refused, isn't counted and changes nothing"
   expect(await readScore(sessionId)).toEqual(noScore);
   expect(await countRequests(visitorId)).toBe(0);
   expect(await countRequests(otherVisitorId)).toBe(0);
+});
+
+test("the session list has only the fields for the browser", async () => {
+  const visitorId = createTestVisitor();
+  const [scoredId, removedId] = [randomUUID(), randomUUID()];
+  const updatedAt = new Date();
+  const earlier = new Date(updatedAt.getTime() - 60_000);
+  await getDb()
+    .insert(sessions)
+    .values([
+      {
+        id: scoredId,
+        visitorId,
+        questionId,
+        topic: "javascript",
+        correctness: 4,
+        clarity: 3,
+        fix: "Add an example.",
+        updatedAt,
+      },
+      {
+        id: removedId,
+        visitorId,
+        questionId: "removed-question",
+        topic: "react",
+        updatedAt: earlier,
+      },
+    ]);
+
+  cookieJar.set("visitor-id", visitorId);
+  const response = await getSessions();
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  // toEqual also fails for an extra field, such as `keyPoints`.
+  expect(await response.json()).toEqual({
+    sessions: [
+      {
+        id: scoredId,
+        topic: "javascript",
+        question: questions.find(({ id }) => id === questionId)?.text,
+        updatedAt: updatedAt.toISOString(),
+        score: { correctness: 4, clarity: 3 },
+      },
+      {
+        id: removedId,
+        topic: "react",
+        question: null,
+        updatedAt: earlier.toISOString(),
+        score: null,
+      },
+    ],
+  });
+
+  // Without a cookie the list is empty, and reading it doesn't create one.
+  cookieJar.clear();
+  expect(await (await getSessions()).json()).toEqual({ sessions: [] });
+  expect(cookieJar.size).toBe(0);
+});
+
+test("without a database, the session list is an error and not empty", async () => {
+  cookieJar.set("visitor-id", randomUUID());
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(getDb().$client, "query").mockImplementation(() =>
+    Promise.reject(new Error("The connection is lost")),
+  );
+
+  const response = await getSessions();
+  expect(response.status).toBe(500);
+  expect(await response.json()).toMatchObject({
+    error: { code: "INTERNAL_ERROR" },
+  });
 });
