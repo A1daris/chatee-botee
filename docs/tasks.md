@@ -103,6 +103,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the strong answer scores higher than the weak one, and the last answer doesn't get 5.
 - [x] **2.7 Release check.** Deploy and update the README.
   - Done when: the score card works at the public URL.
+- [x] **2.9 Try again (F17).** Add a "Try again" button to the score card. It clears the chat, so the user answers the same question without seeing the stronger answer. The new score card also shows the ratings of the last try.
+  - Done when: a browser test answers, tries again and gets a second score; typed text is not lost; and the button waits while a reply is written.
 
 ## Release 3: tests and CI
 
@@ -163,7 +165,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
 - [ ] **4.8 Save the score.** Add the `sessionId` to `POST /api/score` and save the score in the session. A session keeps its first saved score, so a repeated request can't change it.
   - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.
-- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" starts a new session.
+- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
   - Done when: a refresh shows the same messages and score without a new AI request, a follow-up continues the chat, and the URL opened in another browser shows the 404 page.
 
 ### Session list

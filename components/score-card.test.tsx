@@ -2,12 +2,26 @@ import { createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { ScoreCard, type ScoreState } from "@/components/score-card";
+import type { Score } from "@/lib/schemas/score";
 
-function renderCard(state: ScoreState) {
+function renderCard(
+  state: ScoreState,
+  options: { previousScore?: Score; isBusy?: boolean } = {},
+) {
   const onRetry = vi.fn();
-  render(<ScoreCard ref={createRef()} state={state} onRetry={onRetry} />);
+  const onTryAgain = vi.fn();
+  render(
+    <ScoreCard
+      ref={createRef()}
+      state={state}
+      previousScore={options.previousScore}
+      isBusy={options.isBusy ?? false}
+      onRetry={onRetry}
+      onTryAgain={onTryAgain}
+    />,
+  );
   const card = screen.getByRole("region", { name: "Score" });
-  return { card, onRetry };
+  return { card, onRetry, onTryAgain };
 }
 
 function queryRetry() {
@@ -55,4 +69,33 @@ test("shows the error without Retry when a retry can't work", () => {
 
   expect(card.textContent).toContain(message);
   expect(queryRetry()).toBeNull();
+});
+
+const done: ScoreState = {
+  status: "done",
+  score: { correctness: 4, clarity: 3, fix: "Name the microtask queue." },
+};
+
+test("Try again starts a new attempt", () => {
+  const { card, onTryAgain } = renderCard(done);
+
+  expect(card.textContent).not.toContain("Your last try");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(onTryAgain).toHaveBeenCalledOnce();
+});
+
+test("Try again waits while a reply is written", () => {
+  const { onTryAgain } = renderCard(done, { isBusy: true });
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(onTryAgain).not.toHaveBeenCalled();
+});
+
+test("shows the ratings of the previous attempt", () => {
+  const previousScore = { correctness: 2, clarity: 1, fix: "Start again." };
+  const { card } = renderCard(done, { previousScore });
+
+  expect(card.textContent).toContain(
+    "Your last try: correctness 2, clarity 1.",
+  );
 });

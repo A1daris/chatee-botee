@@ -9,11 +9,21 @@ export type ScoreState =
 export function ScoreCard({
   ref,
   state,
+  previousScore,
+  isBusy,
   onRetry,
+  onTryAgain,
 }: {
   ref: Ref<HTMLElement>;
   state: ScoreState;
+  /** The score of the previous attempt at the same question. */
+  previousScore?: Score;
+  /** True while a reply is written, so a new attempt has to wait. */
+  isBusy: boolean;
+  /** Asks for the same score again after an error. */
   onRetry: () => void;
+  /** Starts a new attempt at the question. */
+  onTryAgain: () => void;
 }) {
   const headingId = useId();
   return (
@@ -43,7 +53,25 @@ export function ScoreCard({
           )}
         </>
       )}
-      {state.status === "done" && <Result score={state.score} />}
+      {state.status === "done" && (
+        <>
+          <Result score={state.score} />
+          {previousScore && (
+            <p className="mt-4 text-sm text-slate-600">
+              Your last try: correctness {previousScore.correctness}, clarity{" "}
+              {previousScore.clarity}.
+            </p>
+          )}
+          <button
+            type="button"
+            className="mt-4 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 disabled:bg-slate-200 disabled:text-slate-600"
+            disabled={isBusy}
+            onClick={onTryAgain}
+          >
+            Try again
+          </button>
+        </>
+      )}
     </section>
   );
 }
