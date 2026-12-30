@@ -224,7 +224,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [x] **4.12 Level (F13).** Install `zustand`. Add a store with the chosen level: all, middle or senior. Keep it in `localStorage`. Add the choice to the practice page; "Next question" then goes only through questions of that level. The browser can get question ids and levels, but not `keyPoints`.
   - Done when: with "Senior", "Next question" shows only senior questions; a refresh keeps the level without a hydration warning; and `keyPoints` are not in the page source.
-- [ ] **4.13 Timer (F13).** Show the time for the current answer. It starts when the user starts typing, stops at Send and resets with the next question. Only the timer component renders each second.
+- [x] **4.13 Timer (F13).** Show the time for the current answer. It starts when the user starts typing, stops at Send and resets with the next question. Only the timer component renders each second.
   - Done when: a test with fake timers covers start, stop and reset; the React profiler shows that the message list doesn't render each second; and a screen reader doesn't read every second.
 
 ### Finish
