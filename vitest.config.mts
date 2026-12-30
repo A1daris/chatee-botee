@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
@@ -23,6 +23,18 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           include: ["{app,components,evals,lib}/**/*.test.ts"],
+          exclude: [...configDefaults.exclude, "**/*.db.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Needs TEST_DATABASE_URL, see .env.example.
+          name: "db",
+          environment: "node",
+          include: ["{app,lib}/**/*.db.test.ts"],
+          globalSetup: ["./lib/db/testing/global-setup.ts"],
+          setupFiles: ["./lib/db/testing/setup.ts"],
         },
       },
       {

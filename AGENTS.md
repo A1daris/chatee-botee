@@ -12,6 +12,8 @@ Each script exists only after the task that adds it.
 - Dev server: `npm run dev`
 - Types, lint and formatting together: `npm run check`
 - Unit tests, one file: `npx vitest run path/to/file.test.ts`
+- All unit tests, without a database: `npx vitest run --project unit --project components`
+- Tests that need a database are named `*.db.test.ts` and use `TEST_DATABASE_URL`. `npm test` runs them too. Get each visitor id from `createTestVisitor()`, which deletes only that visitor's rows after the test.
 - Browser tests, one file: `npx playwright test e2e/file.spec.ts`
 - Scoring with the real AI: `npm run eval`. Run it after a change to the prompts, the model or the scoring rules. It takes a few minutes and uses the free quota.
 
