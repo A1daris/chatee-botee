@@ -123,6 +123,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: unit tests cover a busy model, a used-up quota, a wrong request, both models busy and Stop during the wait, and each fails if its rule is removed.
 - [x] **2.12 Scoring eval.** All tests use a fake AI, so nothing shows if the real one scores fairly. Save 20 answers with the score that a person would accept: strong, partial, with a mistake, off topic, and with an instruction for the AI. Score them with the real AI by hand with `npm run eval`, and on pull requests that change the scoring. Do it for the main model and the backup.
   - Done when: at least 90% of the scores are in the expected range for each model, the eval fails when the prompt is broken on purpose, and the README shows the result.
+- [x] **2.13 Slow AI.** The second model is asked only after an error. If the first model hangs, the 25-second timeout ends the request and the second model never gets a chance. Give the first model a shorter limit.
+  - Done when: unit tests cover a model that never answers, a stream that opens without text, a slow reply that has started and Stop during the wait, and the first two fail without the limit.
 
 ## Release 3: tests and CI
 
@@ -150,6 +152,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a pull request with a failing test can't be merged.
 - [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
+- [x] **3.14 Test Stop on the server.** The README says that Stop also cancels the AI request, but no test checks it. Add one for the chat endpoint.
+  - Done when: the test fails without `abortSignal: request.signal` in `app/api/chat/route.ts`.
 - [x] **3.15 Security headers.** The app sends no security headers of its own. Add a Content-Security-Policy and the usual basic headers in `next.config.ts`. The home page stays static, so the policy has no nonce.
   - Done when: a browser test finds the headers on pages and API responses, and no blocked request in a full session; and the chat, the styles and the Vercel toolbar work on a preview.
 
