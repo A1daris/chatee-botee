@@ -53,6 +53,8 @@ npm run dev
 
 Open http://localhost:3000.
 
+`npm test` also needs `TEST_DATABASE_URL`, a Postgres database only for tests. [.env.example](.env.example) explains it. Without a database, run `npx vitest run --project unit --project components`.
+
 ## Docs
 
 - [Specification](docs/spec.md): what the app does, API contracts, limits

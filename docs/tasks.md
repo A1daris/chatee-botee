@@ -185,7 +185,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: a temporary script reads `select 1` from the development branch, a missing `DATABASE_URL` gives a clear error, and the URL is not in Git or in the browser code.
 - [x] **4.3 Tables and migrations.** Install `drizzle-kit`. Write the tables from the spec in `lib/db/schema.ts`, with foreign keys, and an index for listing one visitor's sessions. Add the scripts `db:generate` and `db:migrate`, and commit the SQL files. Production migrations run before the production build. Add a unit test that reads the SQL files and fails if one removes, renames or changes something that already exists.
   - Done when: `npm run db:migrate` creates the tables in an empty database, a second run changes nothing, a `DROP COLUMN` in a migration fails the test, and deleting a session row also deletes its messages.
-- [ ] **4.4 Test database.** Tests that need a database use `TEST_DATABASE_URL` and never `DATABASE_URL`. In CI, start a Postgres service in the workflow and run the migrations before the tests. Locally, use a third Neon branch.
+- [x] **4.4 Test database.** Tests that need a database use `TEST_DATABASE_URL` and never `DATABASE_URL`. In CI, start a Postgres service in the workflow and run the migrations before the tests. Locally, use a third Neon branch.
   - Done when: a test that writes and reads a row passes locally and in CI, and the tests stop with a clear message if `TEST_DATABASE_URL` is missing.
 
 ### Visitor and limit
