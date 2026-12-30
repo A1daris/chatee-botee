@@ -43,11 +43,15 @@ Target folders:
 app/
   page.tsx                   topic list
   practice/[topic]/page.tsx  question and chat
+  sessions/page.tsx          saved sessions (release 4)
   api/chat/route.ts          streamed feedback
   api/score/route.ts         score (release 2)
+  api/sessions/route.ts      session list (release 4)
+  api/sessions/[id]/route.ts delete a session (release 4)
 components/                  UI components
 lib/
   ai/                        model, prompts, fake model for tests
+  db/                        database client, tables, queries (release 4)
   schemas/                   Zod schemas
   questions.ts               reads the question bank
 data/questions.json          question bank
@@ -60,6 +64,28 @@ evals/                       answers for checking the scores of the real AI
 ### Main flow
 
 Topic list and an example → question → answer → streamed feedback and score → follow-up, another try or next question.
+
+### Saved sessions (release 4)
+
+A session is one visitor's chat about one question: the messages and the score.
+
+1. The first message of a chat creates a session. "Next question" and "Try again" start a new chat, so the next message creates a new session. The old one stays in the list.
+2. When the server confirms the save, the URL becomes `/practice/[topic]?session=<id>`, without a page load. "Try again" changes it back to `?question=<id>`.
+3. A refresh or a link from `/sessions` restores the question, the messages and the score, without an AI request. The session decides the question, so `question` in the URL is ignored.
+4. A session that doesn't exist, belongs to another visitor or has a different topic than the URL shows the 404 page.
+5. `/sessions` lists the sessions. Each one can be opened or deleted.
+
+A restored chat follows these rules:
+
+- **Score card:** it is under the first saved reply. If there is no saved score, the card shows the `AI_BAD_FORMAT` message and Retry, which sends the last user message before that reply. If the first reply broke off with an error and the user then sent a new message, the card can move to the earlier reply after a refresh.
+- **Message without a reply:** if the last saved message is from the user, its text goes back into the form and the message isn't shown in the chat. Sending it again keeps its message id. If the question is no longer in the bank, there is no form, so the message stays in the chat.
+- **Last attempt:** the ratings from before "Try again" are only in the browser, so a refresh removes them from the new score card. The old session still has them.
+
+### Level and timer (release 4)
+
+- The level is `all`, `middle` or `senior`, and `all` is the default. It is only in `localStorage`. The practice page gives the browser `{ id, level }` for each question of the topic, and nothing else about the other questions.
+- "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question".
+- The timer is only in the browser. The time isn't saved.
 
 ### Requirements
 
@@ -104,6 +130,50 @@ interface Question {
 }
 ```
 
+### Database (release 4)
+
+**`sessions`**
+
+| Column                   | Type                    | Notes                                                               |
+| ------------------------ | ----------------------- | ------------------------------------------------------------------- |
+| `id`                     | `uuid`, primary key     | Created by the browser                                              |
+| `visitor_id`             | `uuid`, not null        | From the cookie                                                     |
+| `question_id`            | `text`, not null        | No foreign key, because the question bank is a file                 |
+| `topic`                  | `text`, not null        | Stays known if the question leaves the bank                         |
+| `correctness`, `clarity` | `smallint`, null        | 1 to 5                                                              |
+| `fix`                    | `text`, null            | A check constraint: the three score columns are all set or all null |
+| `created_at`             | `timestamptz`, not null |                                                                     |
+| `updated_at`             | `timestamptz`, not null | The time of the last message                                        |
+
+Index: `(visitor_id, updated_at desc)`.
+
+**`messages`**
+
+| Column       | Type                         | Notes                                                  |
+| ------------ | ---------------------------- | ------------------------------------------------------ |
+| `session_id` | `uuid`, not null             | Foreign key to `sessions`, `on delete cascade`         |
+| `id`         | `text`, not null             | The AI SDK message id. Primary key: `(session_id, id)` |
+| `position`   | `bigint`, generated identity | Gives the order                                        |
+| `role`       | `text`, not null             | `user` or `assistant`                                  |
+| `text`       | `text`, not null             | Only the text, no other message parts                  |
+| `created_at` | `timestamptz`, not null      |                                                        |
+
+**`daily_requests`**
+
+| Column       | Type                | Notes                            |
+| ------------ | ------------------- | -------------------------------- |
+| `visitor_id` | `uuid`, not null    | Primary key: `(visitor_id, day)` |
+| `day`        | `date`, not null    | UTC                              |
+| `count`      | `integer`, not null | Chat and score requests together |
+
+Rules:
+
+- **Visitor:** a random UUID in the cookie `visitor-id`: `httpOnly`, `SameSite=Lax`, and `Secure` in production. A chat or score request creates it if it is missing or invalid. Each chat request renews it for 90 days. The other endpoints and the pages only read it. If the browser blocks cookies, each request is a new visitor, so a follow-up gets `SESSION_NOT_FOUND`.
+- **Retention:** a session is kept for 90 days after its last message. Creating a session deletes the expired sessions of all visitors and the `daily_requests` rows of earlier days. If this cleanup fails, the request continues. Until the cleanup, every query ignores an expired session, as if it didn't exist.
+- **Resent message:** a user message with an id that is already saved in the session replaces the saved text and deletes the later messages.
+- **Reply:** the server creates the message id and sends it in the stream. It saves the text when the stream ends, also after Stop, a timeout or an error. It doesn't save a reply without text, or a reply to a session that was deleted meanwhile.
+- **Save after Stop:** the save starts as soon as the text ends, so the stream can still report a failure. A callback in `after()` from `next/server` waits for the same save, because Vercel can stop the function when the browser disconnects. `after()` is best-effort: if the server stops first, the partial reply is lost, but the user's message is already saved. A local server keeps running, so check this on a Vercel preview.
+
 ### `POST /api/chat`
 
 Request: `{ questionId, messages }`, where `messages` are AI SDK UI messages.
@@ -114,6 +184,15 @@ Request: `{ questionId, messages }`, where `messages` are AI SDK UI messages.
 - The server finds the question by `questionId`. An unknown id is `INVALID_REQUEST`.
 
 Response: an AI SDK UI message stream, sent as server-sent events.
+
+From release 4, the request also has an optional `sessionId`, a UUID that the browser creates for each new chat. A message id has 1 to 64 characters.
+
+- The order is: validate the request, check the session, count the request, save the user's message, call the AI.
+- An unknown `sessionId` creates a session if the request has no assistant message. Otherwise it is `SESSION_NOT_FOUND`, so a deleted session doesn't come back.
+- Another visitor's `sessionId` is `SESSION_NOT_FOUND`. A `questionId` that differs from the one in the session is `INVALID_REQUEST`.
+- The AI gets the messages from the request, not from the database.
+- The stream has a transient data part `data-session` with `{ saved: boolean }` before the first text. If saving the reply fails, a second one with `false` follows.
+- Without a `sessionId` the chat works, but nothing is saved.
 
 ### `POST /api/score` (release 2)
 
@@ -141,22 +220,53 @@ The AI doesn't choose `correctness` itself, because models tend to be too kind. 
 
 A good answer doesn't need every point, because many questions have six or seven. With a clear technical mistake, `correctness` is never above 3.
 
+From release 4, the request also has an optional `sessionId`, and the response is `{ score, saved }`, where `saved` is a boolean.
+
+- If the session already has a score, the response is that score, without an AI call. If two requests run at the same time, the first saved score wins and both return it.
+- An unknown `sessionId` or one of another visitor is `SESSION_NOT_FOUND`. A `questionId` that differs from the one in the session is `INVALID_REQUEST`.
+- Without a `sessionId`, `saved` is `false`.
+
+### `GET /api/sessions` (release 4)
+
+Response: `{ sessions: SessionListItem[] }`, with the visitor's last 50 sessions, newest `updatedAt` first. Without a visitor cookie, the list is empty.
+
+```ts
+interface SessionListItem {
+  id: string;
+  topic: Topic;
+  question: string | null; // null: no longer in the question bank
+  updatedAt: string; // ISO 8601, UTC
+  score: { correctness: number; clarity: number } | null;
+}
+```
+
+If a question is no longer in the bank, the list shows the topic and "This question is no longer available." The session opens with that text, its messages and its score, but without the form, Retry and "Try again". It can be deleted.
+
+There is no endpoint for one session, because the practice page reads it on the server.
+
+### `DELETE /api/sessions/[id]` (release 4)
+
+Response: 204 without a body. The messages and the score are deleted too. An unknown id, one of another visitor or one that isn't a UUID is `SESSION_NOT_FOUND`. The UI treats this code as already deleted, so the session doesn't come back to the list.
+
 ### Errors
 
 Before a stream starts, every error has the body `{ "error": { "code": string, "message": string } }`.
 
-| Status | Code              | When                                    | Message in the UI                                              |
-| ------ | ----------------- | --------------------------------------- | -------------------------------------------------------------- |
-| 400    | `INVALID_REQUEST` | Validation failed                       | Something is wrong with this message. Check it and send again. |
-| 429    | `DAILY_LIMIT`     | The visitor used all requests for today | You reached today's limit. Come back tomorrow.                 |
-| 502    | `AI_UNAVAILABLE`  | Both models fail (section 7)            | The AI is busy. Try again in a minute.                         |
-| 502    | `AI_BAD_FORMAT`   | The score doesn't match the schema      | The score didn't come through. Try again.                      |
-| 504    | `AI_TIMEOUT`      | No complete answer in 25 seconds        | This takes too long. Try again.                                |
-| 500    | `INTERNAL_ERROR`  | Anything else                           | Something went wrong. Try again.                               |
+| Status | Code                | When                                                                | Message in the UI                                              |
+| ------ | ------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 400    | `INVALID_REQUEST`   | Validation failed                                                   | Something is wrong with this message. Check it and send again. |
+| 404    | `SESSION_NOT_FOUND` | The session doesn't exist or belongs to another visitor (release 4) | This session no longer exists. Start a new one.                |
+| 429    | `DAILY_LIMIT`       | The visitor used all requests for today                             | You reached today's limit. Come back tomorrow.                 |
+| 502    | `AI_UNAVAILABLE`    | Both models fail (section 7)                                        | The AI is busy. Try again in a minute.                         |
+| 502    | `AI_BAD_FORMAT`     | The score doesn't match the schema                                  | The score didn't come through. Try again.                      |
+| 504    | `AI_TIMEOUT`        | No complete answer in 25 seconds                                    | This takes too long. Try again.                                |
+| 500    | `INTERNAL_ERROR`    | Anything else                                                       | Something went wrong. Try again.                               |
+
+`SESSION_NOT_FOUND` is the same in both cases, so the API doesn't show which sessions other visitors have.
 
 If the stream fails after it starts, the status is already 200. The partial text stays, and the UI shows the `AI_TIMEOUT` message under it after a timeout, or the `AI_UNAVAILABLE` message after any other failure. If the browser is offline, the UI shows "No connection. Check your internet and send again."
 
-A failed score shows its message in the score card, with a Retry button. After `DAILY_LIMIT` there is no Retry. If the browser is offline, the card shows "No connection. Check your internet and try again."
+A failed score shows its message in the score card, with a Retry button. After `DAILY_LIMIT` or `SESSION_NOT_FOUND` there is no Retry. If the browser is offline, the card shows "No connection. Check your internet and try again."
 
 ### Limits
 
@@ -166,9 +276,23 @@ A failed score shows its message in the score card, with a Retry button. After `
 | Output tokens                | 800 for feedback, 500 for a score |
 | AI timeout                   | 25 seconds                        |
 
-Every valid request counts once, even if the AI call then fails or needs the second model. A request that gets `INVALID_REQUEST` doesn't count. The day changes at midnight UTC.
+Every valid request counts once, even if the AI call then fails or needs the second model. A request that gets `INVALID_REQUEST` or `SESSION_NOT_FOUND` doesn't count, and neither does a request for a score that is already saved. The day changes at midnight UTC.
 
 In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can clear it, so it only stops accidental overuse. The hard limit is the provider's free quota with billing off. Release 4 moves the count to the database.
+
+### When the database is down (release 4)
+
+The database is down if a query fails or has no answer in 3 seconds. The log has the operation and the error code, never the values in the query.
+
+- Feedback and scores still work. The daily limit is skipped, and `saved` is `false`.
+- After `saved: false`, the UI shows "This session isn't being saved. A refresh will lose new messages." It sends no `sessionId` for the rest of this chat, so the user doesn't get a wrong 404 when the database is back. The next new chat tries to save again.
+- The list, deleting and restoring need the database. They show the `INTERNAL_ERROR` message. The list and the practice page have a Retry button. A failed restore never shows the 404 page.
+
+### Builds and migrations (release 4)
+
+- `npm run build` never uses the database, so it works in CI and without `DATABASE_URL`. The URL is checked when a request first needs the database, not when a file loads, because Next.js loads the route files during a build.
+- Vercel runs the script `vercel-build`, set as `buildCommand` in `vercel.json`: first `npm run db:migrate`, then `npm run build`. Production changes the production database, and Preview changes the development one.
+- A migration only adds tables, columns or indexes. If the build fails after it, the old version of the app keeps running on the changed tables. Remove or rename a column only in a later release, when no running code uses it.
 
 ## 7. AI behaviour
 
@@ -186,7 +310,7 @@ In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can cle
 ## 8. Quality
 
 - **Security:** the API key is only on the server. It is never in Git, in the browser code or in a variable that starts with `NEXT_PUBLIC_`.
-- **Privacy:** logs hold the time, status, error code and duration. They never hold answer text.
+- **Privacy:** logs hold the time, status, error code and duration. They never hold answer text. From release 4, the database holds the messages and scores with a random visitor id. A session expires 90 days after its last message, and the visitor can delete it earlier. The privacy notice says this. It also says that expired sessions can't be opened and are deleted at the next cleanup, and that clearing cookies removes access to the sessions, so they should be deleted first.
 - **Performance:** Largest Contentful Paint under 2.5 s, Interaction to Next Paint under 200 ms, Cumulative Layout Shift under 0.1. Lighthouse checks LCP and CLS on each pull request, with a phone profile and the limits in `lighthouserc.json`. INP needs real use, so release 6 measures it.
 - **Accessibility:** WCAG 2.2 AA. Labels and keyboard use from release 1. axe checks each page and state on each pull request. It finds only a part of the problems, so release 9 adds a full audit with a screen reader.
 - **Devices:** works from 360 px wide.
@@ -209,4 +333,3 @@ In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can cle
 ## 10. Open questions
 
 - The free quota of `gemini-3.5-flash-lite`. Google shows it only in [AI Studio](https://aistudio.google.com/rate-limit), for each project.
-- How long to keep saved sessions. Decide before release 4.
