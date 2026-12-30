@@ -123,6 +123,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: unit tests cover a busy model, a used-up quota, a wrong request, both models busy and Stop during the wait, and each fails if its rule is removed.
 - [x] **2.12 Scoring eval.** All tests use a fake AI, so nothing shows if the real one scores fairly. Save 20 answers with the score that a person would accept: strong, partial, with a mistake, off topic, and with an instruction for the AI. Score them with the real AI by hand with `npm run eval`, and on pull requests that change the scoring. Do it for the main model and the backup.
   - Done when: at least 90% of the scores are in the expected range for each model, the eval fails when the prompt is broken on purpose, and the README shows the result.
+- [x] **2.14 Checked eval ranges.** `evals/cases.ts` says that the answers are written by hand, but Claude wrote them and their score ranges. Correct the comment. Let a person check all 20, narrow the wide ranges, and say in the README who checked them.
+  - Done when: no range is wider than two scores, and both models still have at least 90% in range.
 
 ## Release 3: tests and CI
 
