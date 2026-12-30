@@ -287,7 +287,6 @@ export function PracticeChat({
                 type="button"
                 className="rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
                 onClick={() => {
-                  void stop();
                   resetFocus();
                 }}
               >
