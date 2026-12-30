@@ -2,3 +2,6 @@
 out/
 build/
 next-env.d.ts
+
+# Written by drizzle-kit
+lib/db/migrations/meta/
