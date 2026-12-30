@@ -1,7 +1,7 @@
 import { APICallError, generateText, streamText } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { RETRY_DELAY_MS, withBackup } from "@/lib/ai/backup";
+import { MAIN_TIMEOUT_MS, RETRY_DELAY_MS, withBackup } from "@/lib/ai/backup";
 import { createFakeModel, FAKE_FEEDBACK } from "@/lib/ai/fake-model";
 
 function providerError(statusCode: number) {
@@ -25,6 +25,35 @@ function createModel(...statusCodes: number[]) {
   return new MockLanguageModelV4({
     doGenerate: async (options) => failOr(() => answer.doGenerate(options)),
     doStream: async (options) => failOr(() => answer.doStream(options)),
+  });
+}
+
+/** Never answers, but stops when the app cancels the call. */
+function createSilentModel() {
+  const wait = ({ abortSignal }: { abortSignal?: AbortSignal }) =>
+    new Promise<never>((_resolve, reject) => {
+      abortSignal?.addEventListener("abort", () => reject(abortSignal.reason));
+    });
+  return new MockLanguageModelV4({ doGenerate: wait, doStream: wait });
+}
+
+/** Sends `text` and then nothing more, until the app cancels the call. */
+function createStuckModel(text?: string) {
+  return new MockLanguageModelV4({
+    doStream: async ({ abortSignal }) => ({
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "1" });
+          if (text) {
+            controller.enqueue({ type: "text-delta", id: "1", delta: text });
+          }
+          abortSignal?.addEventListener("abort", () =>
+            controller.error(abortSignal.reason),
+          );
+        },
+      }),
+    }),
   });
 }
 
@@ -108,6 +137,84 @@ test("a streamed reply can come from the backup too", async () => {
   await vi.runAllTimersAsync();
   await check;
   expect(backup.doStreamCalls).toHaveLength(1);
+});
+
+test("a model that never answers is stopped, and the backup answers", async () => {
+  const [main, backup] = [createSilentModel(), createModel()];
+  const onDone = vi.fn();
+  const reply = ask(main, backup).finally(onDone);
+  await vi.advanceTimersByTimeAsync(MAIN_TIMEOUT_MS - 1);
+  expect(onDone).not.toHaveBeenCalled();
+  expect(backup.doGenerateCalls).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(1);
+  await reply;
+  expect(main.doGenerateCalls).toHaveLength(1);
+  expect(main.doGenerateCalls[0]?.abortSignal?.aborted).toBe(true);
+  expect(backup.doGenerateCalls).toHaveLength(1);
+  expect(backup.doGenerateCalls[0]?.abortSignal?.aborted).not.toBe(true);
+});
+
+test("both tries of the first model share one limit", async () => {
+  const main = createSilentModel();
+  const answer = main.doGenerate;
+  let isFirst = true;
+  main.doGenerate = async (options) => {
+    if (!isFirst) return answer(options);
+    isFirst = false;
+    throw providerError(503);
+  };
+  const backup = createModel();
+  const reply = ask(main, backup);
+  await vi.advanceTimersByTimeAsync(MAIN_TIMEOUT_MS);
+  await reply;
+  expect(backup.doGenerateCalls).toHaveLength(1);
+});
+
+test.each([
+  ["never opens", createSilentModel],
+  ["opens and sends no text", createStuckModel],
+])("a stream that %s goes to the backup", async (_name, create) => {
+  const backup = createModel();
+  const { text } = streamText({
+    model: withBackup(create(), backup),
+    prompt: "My answer",
+    maxRetries: 0,
+  });
+  const check = expect(text).resolves.toBe(FAKE_FEEDBACK);
+  await vi.runAllTimersAsync();
+  await check;
+  expect(backup.doStreamCalls).toHaveLength(1);
+});
+
+test("a reply that has started can take longer than the limit", async () => {
+  const [main, backup] = [createStuckModel("Good "), createModel()];
+  const { textStream } = streamText({
+    model: withBackup(main, backup),
+    prompt: "My answer",
+    maxRetries: 0,
+  });
+  const reader = textStream.getReader();
+  const first = reader.read();
+  await vi.advanceTimersByTimeAsync(MAIN_TIMEOUT_MS * 2);
+  expect(await first).toMatchObject({ value: "Good " });
+  expect(main.doStreamCalls[0]?.abortSignal?.aborted).toBe(false);
+  expect(backup.doStreamCalls).toHaveLength(0);
+});
+
+test("Stop while the first model is silent doesn't call the backup", async () => {
+  const [main, backup] = [createSilentModel(), createModel()];
+  const controller = new AbortController();
+  const reply = generateText({
+    model: withBackup(main, backup),
+    prompt: "My answer",
+    maxRetries: 0,
+    abortSignal: controller.signal,
+  });
+  const check = expect(reply).rejects.toMatchObject({ name: "AbortError" });
+  await vi.advanceTimersByTimeAsync(1_000);
+  controller.abort();
+  await check;
+  expect(backup.doGenerateCalls).toHaveLength(0);
 });
 
 test("Stop during the wait ends the request", async () => {
