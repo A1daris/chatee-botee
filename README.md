@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml?query=branch%3Amain)
 
-An interview practice chat for frontend developers. Pick a topic, answer a question, get feedback as it is written, and see a score with one thing to fix.
+An interview practice chat for frontend developers who prepare for senior roles. Pick a topic, answer a question about a problem from real work, get feedback as it is written, and see a score with one thing to fix.
 
 **Try it:** https://chatee-botee.vercel.app
 
 **Status:** releases 1 to 3 of 9 are done. Release 4, saved sessions, is next. See [docs/tasks.md](docs/tasks.md).
 
-![The practice page: a React question, an answer about list keys, the interviewer's feedback, and the score card](docs/screenshot.png)
+<img src="docs/screenshot.png" width="560" alt="The practice page: an architecture question about micro-frontends, an answer, the interviewer's feedback, and the score card">
 
 ## Project goals
 
@@ -17,6 +17,17 @@ An interview practice chat for frontend developers. Pick a topic, answer a quest
 - **Typed contracts:** one Zod schema for each request, response and AI output, shared by server and client.
 - **Tested and shipped in small releases:** unit and browser tests on every pull request. Tests use a fake AI model, so they are fast and free.
 - **Accessible:** a full practice session works with a keyboard and a screen reader.
+
+## Technical decisions
+
+- **The AI judges, and the code scores.** Models are often too kind when they choose a score themselves. So the model only lists the key points that the answer covers and the mistakes in it. [A small function](lib/score.ts) turns that into the score, and unit tests check its rules.
+- **Errors keep their HTTP status, also with streaming.** The [chat endpoint](app/api/chat/route.ts) waits for the first text before it sends a response. If the AI fails earlier, the browser gets a real error status and a clear message, not a broken stream.
+- **Stop also stops the server.** The Stop button also cancels the request to the AI, so it doesn't keep writing text that nobody reads.
+- **Key points stay on the server.** The browser gets the question, but not the list of points that a good answer needs.
+- **Tests don't call a real AI.** A [fake model](lib/ai/fake-model.ts) gives the same reply every time. It can't be switched on in a production build.
+- **The daily limit is a cookie, for now.** A visitor can clear it, so it only stops accidental overuse. The hard limit is the free AI quota with billing off. Release 4 moves the count to the database.
+
+Each task is one pull request, with checks in CI and a person who reviews and merges it. [AGENTS.md](AGENTS.md) has the rules for AI coding tools.
 
 ## Stack
 
