@@ -6,7 +6,7 @@ export const FAKE_FEEDBACK =
   "The main idea is correct. An example is missing. A stronger answer explains the rule first and then shows it in a short piece of code.";
 
 export const FAKE_JUDGMENT: Judgment = {
-  coveredPoints: [1, 2, 3, 4],
+  coveredPoints: [1, 2, 3],
   wrongStatements: [],
   clarity: 3,
   fix: "Add a short example.",

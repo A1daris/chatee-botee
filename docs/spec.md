@@ -131,13 +131,13 @@ The AI doesn't choose `correctness` itself, because models tend to be too kind. 
 
 | Covered key points | Correctness |
 | ------------------ | ----------- |
-| All                | 5           |
-| 70% or more        | 4           |
-| 50% or more        | 3           |
+| 80% or more        | 5           |
+| 60% or more        | 4           |
+| 40% or more        | 3           |
 | At least one       | 2           |
 | None               | 1           |
 
-With a wrong statement, `correctness` is never above 3.
+A good answer doesn't need every point, because many questions have six or seven. With a clear technical mistake, `correctness` is never above 3.
 
 ### Errors
 

@@ -14,10 +14,17 @@ function rate(
 
 test("correctness follows the share of covered key points", () => {
   expect(rate([1, 2, 3, 4, 5], 5)).toBe(5);
-  expect(rate([1, 2, 3, 4], 5)).toBe(4);
-  expect(rate([1, 2, 3], 5)).toBe(3);
-  expect(rate([1, 2], 5)).toBe(2);
+  expect(rate([1, 2, 3, 4], 5)).toBe(5);
+  expect(rate([1, 2, 3], 5)).toBe(4);
+  expect(rate([1, 2], 5)).toBe(3);
+  expect(rate([1], 5)).toBe(2);
   expect(rate([], 5)).toBe(1);
+});
+
+test("a long list of key points doesn't need every point for a high score", () => {
+  expect(rate([1, 2, 3, 4, 5, 6], 7)).toBe(5);
+  expect(rate([1, 2, 3, 4], 6)).toBe(4);
+  expect(rate([1, 2, 3], 7)).toBe(3);
 });
 
 test("a wrong statement limits correctness to 3", () => {

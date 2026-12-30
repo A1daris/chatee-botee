@@ -29,7 +29,7 @@ const finishReason = { unified: "stop", raw: undefined } as const;
 const fix = "Name the microtask queue.";
 // The question in these tests has 6 key points.
 const judgment = {
-  coveredPoints: [1, 2, 3, 4, 5],
+  coveredPoints: [1, 2, 3, 4],
   wrongStatements: [],
   clarity: 3,
   fix,
