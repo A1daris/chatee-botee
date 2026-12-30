@@ -215,7 +215,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Session list
 
-- [ ] **4.10 Session list (F12).** Install `@tanstack/react-query`. Add `GET /api/sessions` with the visitor's last 50 sessions, newest first, checked with a Zod schema. Add the page `/sessions` with the topic, question, date and score of each session, and a link to it from the home page. Load it with TanStack Query, with loading, empty and error states.
+- [x] **4.10 Session list (F12).** Install `@tanstack/react-query`. Add `GET /api/sessions` with the visitor's last 50 sessions, newest first, checked with a Zod schema. Add the page `/sessions` with the topic, question, date and score of each session, and a link to it from the home page. Load it with TanStack Query, with loading, empty and error states.
   - Done when: each session opens its chat, the error state has a Retry button, going back to the list shows the cached list at once, and it works at 360 px wide.
 - [ ] **4.11 Delete a session (F12).** Add `DELETE /api/sessions/[id]` and a Delete button with a confirmation. Use an optimistic update: the session disappears at once and comes back with a message if the request fails. Add to the privacy notice and the README that chats can be deleted, and that this must happen before clearing cookies.
   - Done when: a deleted session and its messages are gone from the database, a failed request puts the session back in its place, the focus moves to a sensible element after a delete, and another visitor's session can't be deleted.

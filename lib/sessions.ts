@@ -1,13 +1,16 @@
 import "server-only";
-import { and, asc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import { getDb, runTransaction } from "@/lib/db/client";
 import { logDatabaseError } from "@/lib/db/errors";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
-import type { Question } from "@/lib/schemas/question";
+import { topicSchema, type Question, type Topic } from "@/lib/schemas/question";
 import type { Score } from "@/lib/schemas/score";
 
 // "Retention" in section 6 of docs/spec.md: 90 days after the last message.
 const expiryTime = sql`now() - interval '90 days'`;
+
+// From `GET /api/sessions` in section 6 of docs/spec.md.
+const MAX_LISTED_SESSIONS = 50;
 
 interface NewMessage {
   id: string;
@@ -129,6 +132,49 @@ export async function readSession(
     };
   } catch (error) {
     logDatabaseError("readSession", error);
+    return "unavailable";
+  }
+}
+
+export interface ListedSession {
+  id: string;
+  questionId: string;
+  topic: Topic;
+  score: Score | null;
+  updatedAt: Date;
+}
+
+/** This visitor's last sessions, newest first. */
+export async function listSessions(
+  visitorId: string,
+): Promise<ListedSession[] | "unavailable"> {
+  try {
+    const rows = await getDb()
+      .select({
+        id: sessions.id,
+        questionId: sessions.questionId,
+        topic: sessions.topic,
+        updatedAt: sessions.updatedAt,
+        ...scoreColumns,
+      })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.visitorId, visitorId),
+          gt(sessions.updatedAt, expiryTime),
+        ),
+      )
+      .orderBy(desc(sessions.updatedAt))
+      .limit(MAX_LISTED_SESSIONS);
+    return rows.flatMap(({ id, questionId, updatedAt, ...row }) => {
+      // A topic that the app no longer has can't be opened, and it must not
+      // break the rest of the list.
+      const topic = topicSchema.safeParse(row.topic).data;
+      if (!topic) return [];
+      return { id, questionId, topic, updatedAt, score: toSavedScore(row) };
+    });
+  } catch (error) {
+    logDatabaseError("listSessions", error);
     return "unavailable";
   }
 }

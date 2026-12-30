@@ -21,9 +21,17 @@ export default function HomePage() {
         tells you what is missing and scores your answer. Free, without an
         account.
       </p>
-      <h2 className="mt-8 text-2xl font-semibold tracking-tight">
-        Pick a topic to start
-      </h2>
+      <div className="mt-8 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h2 className="text-2xl font-semibold tracking-tight">
+          Pick a topic to start
+        </h2>
+        <Link
+          href="/sessions"
+          className="py-1 font-medium text-indigo-700 underline-offset-4 hover:underline"
+        >
+          Your sessions
+        </Link>
+      </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
         {topicSchema.options.map((topic) => {
           const count = questions.filter((q) => q.topic === topic).length;
