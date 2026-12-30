@@ -281,7 +281,7 @@ A failed score shows its message in the score card, with a Retry button. After `
 
 Every valid request counts once, even if the AI call then fails or needs the second model. A request that gets `INVALID_REQUEST` or `SESSION_NOT_FOUND` doesn't count, and neither does a request for a score that is already saved. The day changes at midnight UTC.
 
-In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can clear it, so it only stops accidental overuse. The hard limit is the provider's free quota with billing off. Release 4 moves the count to the database.
+The daily count is in the database, by visitor id. A visitor who clears or blocks cookies gets a new id and a new count, so the limit only stops accidental overuse. The hard limit is the provider's free quota with billing off.
 
 ### When the database is down (release 4)
 
