@@ -22,7 +22,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["{app,components,lib}/**/*.test.ts"],
+          include: ["{app,components,evals,lib}/**/*.test.ts"],
         },
       },
       {

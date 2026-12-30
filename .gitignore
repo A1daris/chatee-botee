@@ -14,3 +14,6 @@ next-env.d.ts
 # Test output
 test-results/
 playwright-report/
+
+# Reports of `npm run eval`
+evals/results/

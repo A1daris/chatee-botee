@@ -115,6 +115,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: unit tests cover each rating for short and long lists of key points, and on the live site a strong answer gets 4 or 5 and an answer with a planted mistake gets 3 or less.
 - [x] **2.11 Busy AI.** The free model is sometimes overloaded, and then the user sees "The AI is busy" instead of a score. Try the model once more, and then ask a second free model. Do it in `lib/ai/`, so the endpoints don't change.
   - Done when: unit tests cover a busy model, a used-up quota, a wrong request, both models busy and Stop during the wait, and each fails if its rule is removed.
+- [ ] **2.12 Scoring eval.** All tests use a fake AI, so nothing shows if the real one scores fairly. Save 20 answers with the score that a person would accept: strong, partial, with a mistake, off topic, and with an instruction for the AI. Score them with the real AI by hand with `npm run eval`, and on pull requests that change the scoring. Do it for the main model and the backup.
+  - Done when: at least 90% of the scores are in the expected range for each model, the eval fails when the prompt is broken on purpose, and the README shows the result.
 
 ## Release 3: tests and CI
 
