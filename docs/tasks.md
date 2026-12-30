@@ -156,7 +156,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: both jobs are green on a pull request.
 - [x] **3.11 Required checks.** Add the CI jobs to the rule for `main`, so they must pass before a merge. Add the CI badge to the README.
   - Done when: a pull request with a failing test can't be merged.
-- [ ] **3.12 AI review.** Add a workflow in which Claude reviews each pull request and leaves one comment. It checks database changes with a list of common risks. It can't push or merge, and it isn't a required check.
+- [x] **3.12 AI review.** Add a workflow in which Claude reviews each pull request and leaves one comment. It checks database changes with a list of common risks. It can't push or merge, and it isn't a required check.
   - Done when: a test pull request with a migration that drops a column gets a comment about the lost data, and without the secret the job is green and only says how to turn it on.
 - [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
