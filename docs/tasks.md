@@ -113,6 +113,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: a browser test answers, tries again and gets a second score; typed text is not lost; and the button waits while a reply is written.
 - [ ] **2.10 Softer score.** After 2.8, a strong answer got 3 of 5, because it needed every key point for a 5. Lower the limits of each rating, and let the AI count a point when the answer shows its main idea. A clear technical mistake still limits correctness to 3.
   - Done when: unit tests cover each rating for short and long lists of key points, and on the live site a strong answer gets 4 or 5 and an answer with a planted mistake gets 3 or less.
+- [x] **2.11 Busy AI.** The free model is sometimes overloaded, and then the user sees "The AI is busy" instead of a score. Try the model once more, and then ask a second free model. Do it in `lib/ai/`, so the endpoints don't change.
+  - Done when: unit tests cover a busy model, a used-up quota, a wrong request, both models busy and Stop during the wait, and each fails if its rule is removed.
 
 ## Release 3: tests and CI
 
