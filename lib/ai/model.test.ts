@@ -1,8 +1,8 @@
 import { generateText, Output, streamText } from "ai";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
+import { FAKE_FEEDBACK, FAKE_JUDGMENT } from "@/lib/ai/fake-model";
 import { getModel, ModelConfigError } from "@/lib/ai/model";
-import { scoreSchema } from "@/lib/schemas/score";
+import { judgmentSchema } from "@/lib/schemas/score";
 
 beforeEach(() => {
   vi.stubEnv("GEMINI_API_KEY", "");
@@ -13,7 +13,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-test("the fake model gives fixed feedback and a valid score without a key", async () => {
+test("the fake model gives fixed feedback and a valid judgment without a key", async () => {
   const model = getModel();
   const { text } = streamText({ model, prompt: "My answer" });
   expect(await text).toBe(FAKE_FEEDBACK);
@@ -21,9 +21,9 @@ test("the fake model gives fixed feedback and a valid score without a key", asyn
   const { output } = await generateText({
     model,
     prompt: "My answer",
-    output: Output.object({ schema: scoreSchema }),
+    output: Output.object({ schema: judgmentSchema }),
   });
-  expect(output).toEqual(FAKE_SCORE);
+  expect(output).toEqual(FAKE_JUDGMENT);
 });
 
 test("the fake model can't be switched on in production", () => {
