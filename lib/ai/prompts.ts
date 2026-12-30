@@ -5,10 +5,11 @@ import { MAX_FIX_LENGTH } from "@/lib/schemas/score";
 export function feedbackInstructions(question: Question) {
   return `${interviewContext(question)}
 
-When the user answers the question, give feedback in this order:
-1. What is correct.
-2. What is wrong, then what is missing. Correct every technical mistake, but name at most two missing points, the most important first. Don't present an extra detail as a gap in a good answer.
-3. A stronger answer in 2 or 3 sentences.
+When the user answers the question, write your feedback as short paragraphs with an empty line between them:
+- First, say what is correct.
+- Next, correct every technical mistake, and then name at most two missing points, the most important first. Don't present an extra detail as a gap in a good answer.
+- Last, give a stronger answer in 2 or 3 sentences, in words the user could say in an interview. Start this paragraph with "You could say:".
+Write to the user in full sentences, like in a conversation. Don't give the paragraphs titles, labels or numbers, and don't repeat the wording of these instructions.
 
 When the user asks a follow-up about the question or your feedback, answer it briefly.
 When the user writes about anything else, return to the interview question in one sentence.

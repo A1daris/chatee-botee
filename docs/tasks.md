@@ -94,6 +94,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the screenshot shows the live site with the current questions, and each decision matches the code.
 - [x] **1.26 First screen (F18).** The home page shows only topic cards, so a visitor can't see what the app does with an answer. Say it in one sentence, and show a real answer with its score and the thing to fix. Make the topic cards smaller, so the example is visible without much scrolling.
   - Done when: a browser test opens the example's question from the home page, nothing scrolls sideways at 360 px, and the home page adds no client component.
+- [ ] **1.27 Feedback without labels.** The feedback sometimes repeats the prompt as headings, such as "A stronger answer in 2 or 3 sentences:". Describe the parts in the prompt as paragraphs, not as a numbered list of titles.
+  - Done when: with the real AI, the feedback for a strong, a partial, a wrong and an off-topic answer has no headings from the prompt, and still says what is correct, what is missing and a stronger answer.
 
 ## Release 2: score card
 
