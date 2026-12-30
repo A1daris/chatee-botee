@@ -31,6 +31,8 @@ export default defineConfig({
         test: {
           // Needs TEST_DATABASE_URL, see .env.example.
           name: "db",
+          // Locally, each query goes to a remote database.
+          testTimeout: 20_000,
           environment: "node",
           include: ["{app,lib}/**/*.db.test.ts"],
           globalSetup: ["./lib/db/testing/global-setup.ts"],

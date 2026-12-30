@@ -11,6 +11,8 @@ vi.mock("@/lib/ai/model", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/model")>()),
   getModel: vi.fn(),
 }));
+// It works only inside a real request.
+vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/daily-limit", () => ({ countRequest: vi.fn() }));
 vi.mock("@/lib/visitor", () => ({
   ensureVisitorId: vi.fn(),

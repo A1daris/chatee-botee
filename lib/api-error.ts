@@ -7,6 +7,10 @@ export const apiErrors: Record<ErrorCode, { status: number; message: string }> =
       status: 400,
       message: "Something is wrong with this message. Check it and send again.",
     },
+    SESSION_NOT_FOUND: {
+      status: 404,
+      message: "This session no longer exists. Start a new one.",
+    },
     DAILY_LIMIT: {
       status: 429,
       message: "You reached today's limit. Come back tomorrow.",

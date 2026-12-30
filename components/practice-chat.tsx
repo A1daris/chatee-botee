@@ -8,7 +8,7 @@ import { ScoreCard } from "@/components/score-card";
 import { useAnswerScore } from "@/components/use-answer-score";
 import { useChatScroll } from "@/components/use-chat-scroll";
 import { getChatErrorText } from "@/lib/chat-error";
-import { MAX_MESSAGES } from "@/lib/schemas/chat";
+import { MAX_MESSAGES, sessionStatusSchema } from "@/lib/schemas/chat";
 import { scoreSchema } from "@/lib/schemas/score";
 import { isTouchScreen } from "@/lib/touch-screen";
 import { getMessageText, type ChatMessage } from "@/lib/ui-message";
@@ -28,6 +28,11 @@ export function PracticeChat({
   const [input, setInput] = useState("");
   // A failed message whose text is back in the form. The next one replaces it.
   const [failedId, setFailedId] = useState<string>();
+  // The chat is saved under this id. Undefined after a failed save, so the rest
+  // of this chat doesn't get a wrong 404 when the database is back.
+  const [sessionId, setSessionId] = useState<string | undefined>(() =>
+    crypto.randomUUID(),
+  );
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const {
@@ -46,13 +51,18 @@ export function PracticeChat({
     error,
     clearError,
   } = useChat<ChatMessage>({
-    dataPartSchemas: { score: scoreSchema },
+    dataPartSchemas: { score: scoreSchema, session: sessionStatusSchema },
     transport: new DefaultChatTransport({
       api: "/api/chat",
-      prepareSendMessagesRequest: ({ messages }) => ({
-        body: { questionId, messages: messages.slice(-MAX_MESSAGES) },
+      prepareSendMessagesRequest: ({ messages, body }) => ({
+        body: { ...body, questionId, messages: messages.slice(-MAX_MESSAGES) },
       }),
     }),
+    onData: (part) => {
+      if (part.type === "data-session" && !part.data.saved) {
+        setSessionId(undefined);
+      }
+    },
     onFinish: ({ isError, message, messages }) => {
       if (!isError) scoreFirstAnswer(message, messages);
       // Don't overwrite text that was typed while waiting for the reply.
@@ -87,6 +97,7 @@ export function PracticeChat({
   function tryAgain() {
     if (isBusy || scoring?.state.status !== "done") return;
     startNewAttempt(scoring.state.score);
+    setSessionId(crypto.randomUUID());
     setMessages([]);
     clearError();
     setFailedId(undefined);
@@ -101,7 +112,12 @@ export function PracticeChat({
   function send() {
     if (!canSend) return;
     followEnd();
-    void sendMessage({ text: input.trim(), messageId: failedId });
+    // useChat keeps the transport of the first render, so the id goes with each
+    // message.
+    void sendMessage(
+      { text: input.trim(), messageId: failedId },
+      { body: { sessionId } },
+    );
     setInput("");
     setFailedId(undefined);
     resetFocus();
@@ -197,6 +213,14 @@ export function PracticeChat({
         </div>
       </div>
       <div className="sticky bottom-0 z-10 bg-slate-50 pb-3">
+        <div role="status">
+          {sessionId === undefined && (
+            <p className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              This session isn&apos;t being saved. A refresh will lose new
+              messages.
+            </p>
+          )}
+        </div>
         {/* Outside the messages, so it is visible at any scroll position. */}
         {error && (
           <p
@@ -221,7 +245,10 @@ export function PracticeChat({
         />
         <p className="mt-2 text-center text-xs text-slate-600">
           Your answers are sent to Google&apos;s Gemini API. Google can use them
-          to improve its products. Don&apos;t enter personal data.
+          to improve its products. Your chats are also saved for 90 days after
+          the last message. After that they can&apos;t be opened, and the next
+          cleanup deletes them. Clearing cookies removes your access to them.
+          Don&apos;t enter personal data.
         </p>
       </div>
     </>

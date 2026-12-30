@@ -14,6 +14,25 @@ test("a request needs a question id", () => {
   expect(isValid([message("user", "Hi")], "")).toBe(false);
 });
 
+test("the session id is optional, but it must be a UUID", () => {
+  const parse = (sessionId?: string) =>
+    chatRequestSchema.safeParse({
+      questionId: "js-request-race-1",
+      sessionId,
+      messages: [message("user", "Hi")],
+    }).success;
+  expect(parse()).toBe(true);
+  expect(parse("0f6d3a52-6a0e-4f0b-9d57-0d5a4c1f7e21")).toBe(true);
+  expect(parse("1")).toBe(false);
+});
+
+test("a message id has 1 to 64 characters", () => {
+  const withId = (id: string) => ({ ...message("user", "Hi"), id });
+  expect(isValid([withId("")])).toBe(false);
+  expect(isValid([withId("a".repeat(64))])).toBe(true);
+  expect(isValid([withId("a".repeat(65))])).toBe(false);
+});
+
 test("a request has 1 to 10 messages", () => {
   const messages = Array.from({ length: 11 }, () => message("user", "Hi"));
   expect(isValid([])).toBe(false);
