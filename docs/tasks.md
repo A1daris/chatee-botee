@@ -105,6 +105,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the strong answer scores higher than the weak one, and the last answer doesn't get 5.
 - [x] **2.7 Release check.** Deploy and update the README.
   - Done when: the score card works at the public URL.
+- [x] **2.8 Stricter score.** An answer with a wrong fact and a missing key point got 4 of 5. Let the AI list the covered key points and the wrong statements, and calculate correctness in code. With a wrong statement, it is never above 3.
+  - Done when: unit tests cover each rating and the limit, and fail when the limit is removed.
 
 ## Release 3: tests and CI
 
