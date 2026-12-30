@@ -157,7 +157,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Design
 
-- [ ] **4.1 Design in the spec.** Before any code, add to `docs/spec.md`: the tables and their columns, the session endpoints with requests and responses, a 404 error code for a session that doesn't exist or belongs to another visitor, and the new steps of the main flow. Also decide these:
+- [x] **4.1 Design in the spec.** Before any code, add to `docs/spec.md`: the tables and their columns, the session endpoints with requests and responses, a 404 error code for a session that doesn't exist or belongs to another visitor, and the new steps of the main flow. Also decide these:
   - How long to keep a session. Suggestion: 90 days after its last message, with old sessions deleted when a new one is created, so no scheduled job is needed.
   - What happens when the database is down. Suggestion: feedback and scores still work, the daily limit is skipped, and the UI says that the session isn't saved.
   - What the list shows for a session whose question is no longer in the bank.
