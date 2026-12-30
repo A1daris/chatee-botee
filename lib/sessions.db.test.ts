@@ -7,6 +7,7 @@ import { createTestVisitor } from "@/lib/db/testing/visitors";
 import {
   deleteExpiredRows,
   findSession,
+  readSession,
   saveReply,
   saveScore,
   saveUserMessage,
@@ -109,6 +110,48 @@ test("another visitor can't find a session or write to it", async () => {
 
   expect(await readTexts(sessionId)).toEqual(["Answer"]);
   expect(await readOwner(sessionId)).toBe(visitorId);
+});
+
+test("a session can be read only by its visitor", async () => {
+  const visitorId = createTestVisitor();
+  const otherVisitorId = createTestVisitor();
+  const { sessionId, first } = await createSession(visitorId);
+  const second = expectSaved(await save(visitorId, sessionId, "u2", "More"));
+  // The first reply is saved last, as after Stop.
+  await saveReply(visitorId, second, { id: "a2", text: "Second reply" });
+  await saveReply(visitorId, first, { id: "a1", text: "Partial" }, score);
+
+  expect(await readSession(visitorId, sessionId)).toEqual({
+    questionId: question.id,
+    topic: question.topic,
+    score,
+    messages: [
+      { id: "u1", role: "user", text: "Answer" },
+      { id: "a1", role: "assistant", text: "Partial" },
+      { id: "u2", role: "user", text: "More" },
+      { id: "a2", role: "assistant", text: "Second reply" },
+    ],
+  });
+  expect(await readSession(otherVisitorId, sessionId)).toBe("missing");
+  expect(await readSession(visitorId, randomUUID())).toBe("missing");
+});
+
+test("a failed read isn't a missing session, and logs no values", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId } = await createSession(visitorId);
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(getDb().$client, "query").mockImplementation(() =>
+    Promise.reject(new Error("The connection is lost")),
+  );
+
+  expect(await readSession(visitorId, sessionId)).toBe("unavailable");
+  expect(log).toHaveBeenCalledOnce();
+  const text = JSON.stringify(log.mock.calls);
+  expect(text).toContain("readSession failed");
+  expect(text).not.toContain(sessionId);
+  expect(text).not.toContain(visitorId);
+  // The end of the test deletes its rows.
+  vi.restoreAllMocks();
 });
 
 test("two visitors can't create the same session at the same time", async () => {
@@ -265,6 +308,7 @@ test("a session expires 90 days after its last message", async () => {
     status: "missing",
     isTaken: false,
   });
+  expect(await readSession(visitorId, sessionId)).toBe("missing");
   expect(await save(visitorId, sessionId, "u3", "Late")).toBe("missing");
   // A new session can have its id, without the old messages.
   expectSaved(await save(visitorId, sessionId, "u1", "New", true));

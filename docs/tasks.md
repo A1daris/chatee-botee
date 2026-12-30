@@ -210,7 +210,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
 - [x] **4.8 Save the score.** Save the score that comes with the first reply in the session. Add the `sessionId` to `POST /api/score` too, for a reply without a score. A session keeps its first saved score, so a repeated request can't change it.
   - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.
-- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
+- [x] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
   - Done when: a refresh shows the same messages and score without a new AI request, a follow-up continues the chat, and the URL opened in another browser shows the 404 page.
 
 ### Session list

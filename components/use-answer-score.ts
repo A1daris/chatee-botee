@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { ScoreState } from "@/components/score-card";
 import { apiErrors } from "@/lib/api-error";
+import type { UnscoredReply } from "@/lib/restore-chat";
 import { errorResponseSchema } from "@/lib/schemas/error";
 import {
   scoreResponseSchema,
@@ -26,17 +27,32 @@ interface Scoring {
 export function useAnswerScore({
   questionId,
   sessionId,
+  unscored,
   onNotSaved,
 }: {
   questionId: string;
   /** Undefined if the chat isn't being saved. */
   sessionId: string | undefined;
+  /** A restored first reply without a saved score. The card offers Retry. */
+  unscored?: UnscoredReply;
   /** Called when a requested score isn't in the database. */
   onNotSaved: () => void;
 }) {
   // Only the first answer gets a score. Later messages are follow-ups.
-  const isRequestedRef = useRef(false);
-  const [requested, setRequested] = useState<Scoring & { answer: string }>();
+  const isRequestedRef = useRef(unscored !== undefined);
+  const [requested, setRequested] = useState<
+    (Scoring & { answer: string }) | undefined
+  >(
+    unscored && {
+      messageId: unscored.messageId,
+      answer: unscored.answer,
+      state: {
+        status: "error",
+        message: apiErrors.AI_BAD_FORMAT.message,
+        canRetry: unscored.canRetry,
+      },
+    },
+  );
   // The score before the last "Try again".
   const [previousScore, setPreviousScore] = useState<Score>();
 

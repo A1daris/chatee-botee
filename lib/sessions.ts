@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
 import { getDb, runTransaction } from "@/lib/db/client";
 import { logDatabaseError } from "@/lib/db/errors";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
@@ -79,6 +79,57 @@ export async function findSession(
   } catch (error) {
     logDatabaseError("findSession", error);
     return { status: "unavailable" };
+  }
+}
+
+export interface SavedSession {
+  questionId: string;
+  topic: string;
+  score: Score | null;
+  /** In the order of the chat. */
+  messages: Pick<typeof messages.$inferSelect, "id" | "role" | "text">[];
+}
+
+/**
+ * Reads this visitor's whole session. "missing" doesn't say if the session
+ * belongs to another visitor.
+ */
+export async function readSession(
+  visitorId: string,
+  sessionId: string,
+): Promise<SavedSession | "missing" | "unavailable"> {
+  try {
+    // One query, so the score and the messages are from the same moment.
+    const rows = await getDb()
+      .select({
+        session: {
+          questionId: sessions.questionId,
+          topic: sessions.topic,
+          ...scoreColumns,
+        },
+        message: { id: messages.id, role: messages.role, text: messages.text },
+      })
+      .from(sessions)
+      .leftJoin(messages, eq(messages.sessionId, sessions.id))
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.visitorId, visitorId),
+          gt(sessions.updatedAt, expiryTime),
+        ),
+      )
+      .orderBy(asc(messages.position));
+    const session = rows[0]?.session;
+    if (!session) return "missing";
+    return {
+      questionId: session.questionId,
+      topic: session.topic,
+      score: toSavedScore(session),
+      messages: rows.flatMap(({ message }) => message ?? []),
+    };
+  } catch (error) {
+    logDatabaseError("readSession", error);
+    return "unavailable";
   }
 }
 

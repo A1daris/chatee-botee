@@ -23,8 +23,8 @@ export function ScoreCard({
   isBusy: boolean;
   /** Asks for the same score again after an error. */
   onRetry: () => void;
-  /** Starts a new attempt at the question. */
-  onTryAgain: () => void;
+  /** Starts a new attempt. Undefined if the question can't be answered again. */
+  onTryAgain?: () => void;
 }) {
   const headingId = useId();
   return (
@@ -63,14 +63,16 @@ export function ScoreCard({
               {previousScore.clarity}.
             </p>
           )}
-          <button
-            type="button"
-            className="mt-4 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 disabled:bg-slate-200 disabled:text-slate-600"
-            disabled={isBusy}
-            onClick={onTryAgain}
-          >
-            Try again
-          </button>
+          {onTryAgain && (
+            <button
+              type="button"
+              className="mt-4 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 disabled:bg-slate-200 disabled:text-slate-600"
+              disabled={isBusy}
+              onClick={onTryAgain}
+            >
+              Try again
+            </button>
+          )}
         </>
       )}
     </section>

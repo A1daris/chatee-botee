@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { AnswerForm } from "@/components/answer-form";
@@ -8,6 +9,7 @@ import { ScoreCard } from "@/components/score-card";
 import { useAnswerScore } from "@/components/use-answer-score";
 import { useChatScroll } from "@/components/use-chat-scroll";
 import { getChatErrorText } from "@/lib/chat-error";
+import type { RestoredChat } from "@/lib/restore-chat";
 import { MAX_MESSAGES, sessionStatusSchema } from "@/lib/schemas/chat";
 import { scoreSchema } from "@/lib/schemas/score";
 import { isTouchScreen } from "@/lib/touch-screen";
@@ -15,25 +17,34 @@ import { getMessageText, type ChatMessage } from "@/lib/ui-message";
 
 export function PracticeChat({
   questionId,
+  savedChat,
+  isReadOnly = false,
   heading,
   nextLink,
   children,
 }: {
   questionId: string;
+  /** The session from the URL. Without it, the chat starts empty. */
+  savedChat?: RestoredChat & { sessionId: string };
+  /** True if the question is no longer in the bank. */
+  isReadOnly?: boolean;
   heading: ReactNode;
   nextLink: ReactNode;
   /** The question. It scrolls with the messages. */
   children: ReactNode;
 }) {
-  const [input, setInput] = useState("");
-  // A failed message whose text is back in the form. The next one replaces it.
-  const [failedId, setFailedId] = useState<string>();
+  const [input, setInput] = useState(savedChat?.unanswered?.text ?? "");
+  // A message without a reply, whose text is back in the form. The next one
+  // replaces it.
+  const [failedId, setFailedId] = useState(savedChat?.unanswered?.id);
   // The chat is saved under this id. Undefined after a failed save, so the rest
   // of this chat doesn't get a wrong 404 when the database is back.
-  const [sessionId, setSessionId] = useState<string | undefined>(() =>
-    crypto.randomUUID(),
+  const [sessionId, setSessionId] = useState<string | undefined>(
+    () => savedChat?.sessionId ?? crypto.randomUUID(),
   );
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const isLeavingRef = useIsLeaving();
+  useReloadForOtherSession(savedChat?.sessionId);
   const cardRef = useRef<HTMLElement>(null);
   const {
     getScoring,
@@ -44,6 +55,7 @@ export function PracticeChat({
   } = useAnswerScore({
     questionId,
     sessionId,
+    unscored: savedChat?.unscored,
     onNotSaved: () => setSessionId(undefined),
   });
   const {
@@ -55,6 +67,7 @@ export function PracticeChat({
     error,
     clearError,
   } = useChat<ChatMessage>({
+    messages: savedChat?.messages,
     dataPartSchemas: { score: scoreSchema, session: sessionStatusSchema },
     transport: new DefaultChatTransport({
       api: "/api/chat",
@@ -63,8 +76,10 @@ export function PracticeChat({
       }),
     }),
     onData: (part) => {
-      if (part.type === "data-session" && !part.data.saved) {
-        setSessionId(undefined);
+      if (part.type !== "data-session") return;
+      if (!part.data.saved) setSessionId(undefined);
+      else if (sessionId && !isLeavingRef.current) {
+        replaceQuery({ session: sessionId });
       }
     },
     onFinish: ({ isError, message, messages }) => {
@@ -102,6 +117,7 @@ export function PracticeChat({
     if (isBusy || scoring?.state.status !== "done") return;
     startNewAttempt(scoring.state.score);
     setSessionId(crypto.randomUUID());
+    replaceQuery({ question: questionId });
     setMessages([]);
     clearError();
     setFailedId(undefined);
@@ -118,8 +134,14 @@ export function PracticeChat({
     followEnd();
     // useChat keeps the transport of the first render, so the id goes with each
     // message.
+    const text = input.trim();
+    const isInChat = messages.some(({ id }) => id === failedId);
     void sendMessage(
-      { text: input.trim(), messageId: failedId },
+      // useChat can replace only a message that is in the chat. A restored one
+      // isn't, but it keeps its id, so the server replaces the saved text.
+      failedId && !isInChat
+        ? { id: failedId, role: "user", parts: [{ type: "text", text }] }
+        : { text, messageId: failedId },
       { body: { sessionId } },
     );
     setInput("");
@@ -162,7 +184,7 @@ export function PracticeChat({
         <div ref={questionRef} tabIndex={-1} className="mb-6">
           {children}
         </div>
-        {messages.length === 0 && (
+        {messages.length === 0 && !isReadOnly && (
           <p className="text-center text-slate-600">
             Write your answer below to get feedback.
           </p>
@@ -202,7 +224,7 @@ export function PracticeChat({
                       previousScore={previousScore}
                       isBusy={isBusy}
                       onRetry={retry}
-                      onTryAgain={tryAgain}
+                      onTryAgain={isReadOnly ? undefined : tryAgain}
                     />
                   )}
                 </li>
@@ -234,19 +256,21 @@ export function PracticeChat({
             {getChatErrorText(error)}
           </p>
         )}
-        <AnswerForm
-          inputRef={inputRef}
-          label={messages.length === 0 ? "Your answer" : "Your message"}
-          value={input}
-          isBusy={isBusy}
-          canSend={canSend}
-          onChange={setInput}
-          onSend={send}
-          onStop={() => {
-            void stop();
-            resetFocus();
-          }}
-        />
+        {!isReadOnly && (
+          <AnswerForm
+            inputRef={inputRef}
+            label={messages.length === 0 ? "Your answer" : "Your message"}
+            value={input}
+            isBusy={isBusy}
+            canSend={canSend}
+            onChange={setInput}
+            onSend={send}
+            onStop={() => {
+              void stop();
+              resetFocus();
+            }}
+          />
+        )}
         <p className="mt-2 text-center text-xs text-slate-600">
           Your answers are sent to Google&apos;s Gemini API. Google can use them
           to improve its products. Your chats are also saved for 90 days after
@@ -257,6 +281,47 @@ export function PracticeChat({
       </div>
     </>
   );
+}
+
+/** Changes the URL without a page load, so a running reply continues. */
+function replaceQuery(query: Record<string, string>) {
+  window.history.replaceState(null, "", `?${new URLSearchParams(query)}`);
+}
+
+/**
+ * After Back, Next.js shows the page as the server first sent it, but
+ * replaceQuery() can have changed the URL since then. Loads the page for the
+ * URL if they don't match.
+ */
+function useReloadForOtherSession(loadedSessionId: string | undefined) {
+  const router = useRouter();
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    if ((query.get("session") ?? undefined) !== loadedSessionId) {
+      router.refresh();
+    }
+    // Only when the page appears. Later, this component changes the URL itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
+/**
+ * True after a click on a link to another page of the app. While that page
+ * loads, replaceQuery() would cancel the navigation.
+ */
+function useIsLeaving() {
+  const isLeavingRef = useRef(false);
+  useEffect(() => {
+    // On the window, so Next.js has already handled the click. It prevents the
+    // default only if it opens the page itself, so not for a new tab.
+    function handleClick(event: MouseEvent) {
+      if (!event.defaultPrevented || !(event.target instanceof Element)) return;
+      if (event.target.closest("a")) isLeavingRef.current = true;
+    }
+    window.addEventListener("click", handleClick);
+    return () => window.removeEventListener("click", handleClick);
+  }, []);
+  return isLeavingRef;
 }
 
 function BarButton({

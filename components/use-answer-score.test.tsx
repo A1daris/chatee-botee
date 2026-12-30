@@ -172,3 +172,32 @@ test.each(["DAILY_LIMIT", "SESSION_NOT_FOUND"] as const)(
     );
   },
 );
+
+test("a restored reply without a score offers Retry and sends nothing itself", async () => {
+  const { result } = renderHook(() =>
+    useAnswerScore({
+      questionId: "js-1",
+      sessionId,
+      unscored: { messageId: "2", answer: "My answer", canRetry: true },
+      onNotSaved: vi.fn(),
+    }),
+  );
+  const getScoring = () => result.current.getScoring([answer, feedback]);
+  expect(getScoring()).toMatchObject({
+    messageId: "2",
+    state: { status: "error", message: apiErrors.AI_BAD_FORMAT.message },
+  });
+
+  // A follow-up isn't a first answer.
+  const followUp = message("3", "user", "Explain the second point");
+  const reply = message("4", "assistant", "Sure");
+  const messages = [answer, feedback, followUp, reply];
+  await act(async () => result.current.scoreFirstAnswer(reply, messages));
+  expect(fetchMock).not.toHaveBeenCalled();
+
+  await act(async () => result.current.retryScore());
+  expect(getScoring()?.state).toEqual({ status: "done", score });
+  expect(sentAnswers()).toEqual([
+    { questionId: "js-1", answer: "My answer", sessionId },
+  ]);
+});

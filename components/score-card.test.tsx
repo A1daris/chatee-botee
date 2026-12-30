@@ -99,3 +99,16 @@ test("shows the ratings of the previous attempt", () => {
     "Your last try: correctness 2, clarity 1.",
   );
 });
+
+test("without onTryAgain, there is a score but no button", () => {
+  render(
+    <ScoreCard
+      ref={createRef()}
+      state={done}
+      isBusy={false}
+      onRetry={vi.fn()}
+    />,
+  );
+  expect(screen.getByText("Name the microtask queue.")).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});
