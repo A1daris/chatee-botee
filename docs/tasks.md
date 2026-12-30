@@ -86,6 +86,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: on a phone-size screen with the longest code question, the chat area is at least twice as tall as before; the question starts at its top; the "Question" button works with the keyboard only; and nothing but code scrolls sideways at 360 px.
 - [x] **1.22 Page-scroll chat layout.** Safari on iOS doesn't resize the page for the on-screen keyboard, so a chat with its own scroll area can't be scrolled to its top. Let the page scroll instead. The topic bar sticks to the top, and the form with the privacy notice sticks to the bottom. On touch screens, sending closes the keyboard.
   - Done when: on an iPhone in Safari, after three messages and with the keyboard open, the page scrolls up to the question and back down to the form; closing the keyboard leaves no empty space; new text scrolls into view, unless the user has scrolled up; and nothing but code scrolls sideways at 360 px.
+- [x] **1.23 Twelve questions per topic.** Add 5 questions to each topic, so each has 12. Write them in our own words, and check the key points against the MDN, React and TypeScript docs. Don't copy questions from other interview sites.
+  - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
 
 ## Release 2: score card
 
@@ -103,6 +105,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the strong answer scores higher than the weak one, and the last answer doesn't get 5.
 - [x] **2.7 Release check.** Deploy and update the README.
   - Done when: the score card works at the public URL.
+- [x] **2.8 Stricter score.** An answer with a wrong fact and a missing key point got 4 of 5. Let the AI list the covered key points and the wrong statements, and calculate correctness in code. With a wrong statement, it is never above 3.
+  - Done when: unit tests cover each rating and the limit, and fail when the limit is removed.
 - [x] **2.9 Try again (F17).** Add a "Try again" button to the score card. It clears the chat, so the user answers the same question without seeing the stronger answer. The new score card also shows the ratings of the last try.
   - Done when: a browser test answers, tries again and gets a second score; typed text is not lost; and the button waits while a reply is written.
 

@@ -127,6 +127,18 @@ interface Score {
 }
 ```
 
+The AI doesn't choose `correctness` itself, because models tend to be too kind. It gives a judgment: which key points the answer covers, the wrong statements in it, `clarity` and `fix`. The app then calculates `correctness` from the share of covered key points:
+
+| Covered key points | Correctness |
+| ------------------ | ----------- |
+| All                | 5           |
+| 70% or more        | 4           |
+| 50% or more        | 3           |
+| At least one       | 2           |
+| None               | 1           |
+
+With a wrong statement, `correctness` is never above 3.
+
 ### Errors
 
 Before a stream starts, every error has the body `{ "error": { "code": string, "message": string } }`.
@@ -149,7 +161,7 @@ A failed score shows its message in the score card, with a Retry button. After `
 | Limit                        | Value                             |
 | ---------------------------- | --------------------------------- |
 | Requests per visitor per day | 30, chat and score together       |
-| Output tokens                | 800 for feedback, 300 for a score |
+| Output tokens                | 800 for feedback, 500 for a score |
 | AI timeout                   | 25 seconds                        |
 
 Every valid request counts, even if the AI call then fails. A request that gets `INVALID_REQUEST` doesn't count. The day changes at midnight UTC.

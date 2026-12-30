@@ -94,6 +94,78 @@
     ]
   },
   {
+    "id": "js-equality-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "What does each line print, and why? Which comparison operator would you use by default?",
+    "code": "console.log(0 == \"\");\nconsole.log(null == undefined);\nconsole.log(null == 0);\nconsole.log(NaN === NaN);",
+    "keyPoints": [
+      "It prints true, true, false, false",
+      "=== compares without converting types, while == converts the values when their types differ",
+      "In 0 == \"\", the empty string becomes the number 0",
+      "null and undefined are loosely equal to each other but not to 0",
+      "NaN isn't equal to anything, not even to itself, so use Number.isNaN()",
+      "Use === by default; value == null is a common short check for null and undefined"
+    ]
+  },
+  {
+    "id": "js-hoisting-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "What happens when this code runs, and why? How do var, let and const differ?",
+    "code": "console.log(count);\nvar count = 1;\n\nconsole.log(total);\nlet total = 2;",
+    "keyPoints": [
+      "The first line prints undefined, because a var declaration is hoisted and starts as undefined",
+      "The second console.log throws a ReferenceError, because total can't be used before its declaration runs (the temporal dead zone)",
+      "var has function scope, while let and const have block scope",
+      "A const variable can't be reassigned, but the object it holds can still change",
+      "Use const by default, let when the value must change, and avoid var"
+    ]
+  },
+  {
+    "id": "js-copying-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "What does original contain after this code, and why? How would you make a copy that is fully independent?",
+    "code": "const original = { name: \"Ann\", address: { city: \"Rome\" } };\nconst copy = { ...original };\n\ncopy.name = \"Bob\";\ncopy.address.city = \"Oslo\";",
+    "keyPoints": [
+      "original.name is still \"Ann\", but original.address.city is now \"Oslo\"",
+      "Spread makes a shallow copy, so both objects share the same nested address object",
+      "structuredClone() makes a deep copy and also supports dates, maps and circular references",
+      "structuredClone() throws an error for functions and DOM nodes",
+      "JSON.parse(JSON.stringify(value)) loses undefined and functions, and turns dates into strings",
+      "For a state update, copy only the levels that change"
+    ]
+  },
+  {
+    "id": "js-map-weakmap-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "When would you use a Map instead of a plain object? What is different about a WeakMap, and when is it useful?",
+    "keyPoints": [
+      "Map keys can have any type, while object keys are only strings or symbols",
+      "A Map has a size, is easy to loop over and is a good choice when keys are often added and removed",
+      "A plain object fits a fixed set of known fields and works with JSON",
+      "A WeakMap doesn't keep its keys in memory: when nothing else uses a key, its entry can be removed",
+      "A WeakMap can't be looped over and has no size",
+      "Use a WeakMap for extra data about objects you don't own, such as a cache for DOM nodes"
+    ]
+  },
+  {
+    "id": "js-request-race-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "A search field sends a request after each change. Sometimes an older response arrives last and replaces the newer results. Why does this happen, and how would you fix it?",
+    "keyPoints": [
+      "It is a race condition: responses can arrive in a different order than the requests were sent",
+      "Cancel the previous request with an AbortController: pass its signal to fetch and call abort() before the next request",
+      "A cancelled fetch rejects with an AbortError, which shouldn't be shown to the user as a failure",
+      "Another way is to ignore each response that doesn't belong to the latest search",
+      "Debounce sends fewer requests, but alone it doesn't guarantee the order",
+      "Cancelling in the browser doesn't guarantee that the server stops its work"
+    ]
+  },
+  {
     "id": "ts-unknown-any-1",
     "topic": "typescript",
     "level": "middle",
@@ -181,6 +253,74 @@
       "Two aliases of string are the same type, so the compiler doesn't catch the mix-up",
       "A branded type adds a unique marker to the string type, so the two ids are no longer compatible",
       "Create branded values in one place, such as a validation function, because it needs an assertion or a schema"
+    ]
+  },
+  {
+    "id": "ts-narrowing-1",
+    "topic": "typescript",
+    "level": "middle",
+    "text": "What is type narrowing? Which checks can narrow a union type, and when would you write your own type guard?",
+    "keyPoints": [
+      "Narrowing means that TypeScript uses a check in the code to give a value a more specific type in that branch",
+      "Built-in checks are typeof, instanceof, in, equality checks and a shared literal property",
+      "typeof null is \"object\", so null needs its own check",
+      "A custom type guard returns value is SomeType and makes a longer check reusable",
+      "TypeScript trusts a custom type guard, so a wrong check inside it gives a wrong type",
+      "For data from outside the app, a schema library such as Zod checks the shape and gives the type"
+    ]
+  },
+  {
+    "id": "ts-never-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "How would you make sure that code like this is updated when someone adds a new status? What does the type never mean here?",
+    "code": "type Status = \"idle\" | \"loading\" | \"done\";\n\nfunction getLabel(status: Status): string {\n  switch (status) {\n    case \"idle\":\n      return \"Start\";\n    case \"loading\":\n      return \"Please wait\";\n    case \"done\":\n      return \"Finished\";\n  }\n}",
+    "keyPoints": [
+      "never is a type without any values; when all cases are handled, the remaining type of status is never",
+      "In a default branch, assign status to a variable of type never, so a missing case is a compile error",
+      "A helper function that takes never and throws also catches unexpected values at runtime",
+      "In strict mode the return type string already gives an error for a missing case, but a function that returns nothing gets no such error",
+      "Another option is an object of type Record<Status, string>, which must have a key for each status"
+    ]
+  },
+  {
+    "id": "ts-mapped-types-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "What is a mapped type? How would you write your own version of Partial, and a type that makes only some fields optional?",
+    "keyPoints": [
+      "A mapped type goes through the keys of another type and creates a property for each key",
+      "Partial is { [K in keyof T]?: T[K] }",
+      "It can add ? and readonly, and remove them with -? and -readonly",
+      "For only some fields, combine Omit<T, K> with Partial<Pick<T, K>>",
+      "The new type follows the source type, so a new field doesn't need a second change"
+    ]
+  },
+  {
+    "id": "ts-conditional-types-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "How would you write a type that gives the item type of an array, for example string for string[]? Explain what extends and infer do in it.",
+    "keyPoints": [
+      "For example: type ItemOf<T> = T extends (infer Item)[] ? Item : never",
+      "A conditional type checks if T is assignable to the type after extends, and picks one of two results",
+      "infer gives a name to a part of the matched type, so the result can use it",
+      "When T is a union, the condition runs for each member of the union",
+      "For arrays there is a simpler way: T[number], where T extends an array type",
+      "ReturnType is a built-in type that works in the same way"
+    ]
+  },
+  {
+    "id": "ts-enums-1",
+    "topic": "typescript",
+    "level": "middle",
+    "text": "What are the downsides of a TypeScript enum? What would you use for a fixed set of values, and why?",
+    "keyPoints": [
+      "An enum creates a JavaScript object at runtime, while types are removed from the output",
+      "Tools that only remove types can't run a file with an enum",
+      "A numeric enum accepts any value of type number, so it is less safe than it looks",
+      "A union of string literals has no runtime code and accepts plain strings",
+      "When the values are also needed at runtime, use an object or array with as const and derive the type from it"
     ]
   },
   {
@@ -277,6 +417,77 @@
     ]
   },
   {
+    "id": "react-state-reset-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "ProfileForm keeps an unsaved draft in its state. The user opens another profile, but the old draft is still there. Why, and how would you fix it?",
+    "code": "function ProfilePage({ userId }) {\n  return <ProfileForm userId={userId} />;\n}",
+    "keyPoints": [
+      "React keeps the state while the same component stays at the same position in the tree",
+      "New props cause a new render, but they don't reset the state",
+      "Add key={userId} to ProfileForm, so React removes the old form and creates a new one with fresh state",
+      "Resetting the state in an effect is worse, because the form first renders with the old draft",
+      "If the draft must not be lost, keep the drafts in a parent component or a store, by user id"
+    ]
+  },
+  {
+    "id": "react-stale-closure-1",
+    "topic": "react",
+    "level": "middle",
+    "text": "The initial value of seconds is 0. What does the user see on the screen over time, and why? How would you fix it?",
+    "code": "useEffect(() => {\n  const id = setInterval(() => {\n    setSeconds(seconds + 1);\n  }, 1000);\n  return () => clearInterval(id);\n}, []);",
+    "keyPoints": [
+      "The number changes to 1 and then stays at 1",
+      "The effect runs only after the first render, so its callback always sees seconds as 0",
+      "Use an updater function: setSeconds((current) => current + 1)",
+      "Adding seconds to the dependencies also works, but it restarts the interval after each change",
+      "The lint rule for hook dependencies finds this mistake",
+      "The cleanup function stops the interval when the component is removed"
+    ]
+  },
+  {
+    "id": "react-memoization-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "When are useMemo and useCallback worth using? What changes when a project uses the React Compiler?",
+    "keyPoints": [
+      "useMemo keeps a calculated value and useCallback keeps a function between renders, until a dependency changes",
+      "They are worth it for a slow calculation, or to keep a prop the same for a component wrapped in memo",
+      "useCallback alone doesn't stop a child from rendering again; the child also needs memo",
+      "They add code and comparisons, so measure with the React Profiler first",
+      "The React Compiler adds memoization during the build, so most manual useMemo and useCallback calls aren't needed",
+      "The compiler expects components to follow the Rules of React, such as pure rendering"
+    ]
+  },
+  {
+    "id": "react-suspense-errors-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "How do Suspense and error boundaries work together? What does the user see while data is loading, and when loading fails?",
+    "keyPoints": [
+      "Suspense shows its fallback while something inside it is still loading, such as a lazy component or data from a source that supports Suspense",
+      "An error boundary shows its fallback when a component inside it throws while rendering, also when the data fails to load",
+      "Error boundaries don't catch errors in event handlers, so handle those in the handler",
+      "Data that is fetched in an effect doesn't activate Suspense",
+      "The position of the boundaries decides how much of the page is replaced, so give independent sections their own",
+      "A retry has to reset the error boundary and load the data again"
+    ]
+  },
+  {
+    "id": "react-hydration-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "What is hydration? What can cause a hydration mismatch, and how would you fix it?",
+    "keyPoints": [
+      "Hydration connects React to the HTML that came from the server and adds the event handlers",
+      "The first render in the browser must give the same output as the server",
+      "Typical causes are dates, random values, checks for window and reading localStorage during rendering",
+      "Invalid HTML nesting and browser extensions that change the page can cause it too",
+      "Render the same first output on both sides, and show the browser-only value after an effect runs",
+      "suppressHydrationWarning is only for small differences that can't be avoided, such as a time"
+    ]
+  },
+  {
     "id": "browser-rendering-1",
     "topic": "browser",
     "level": "middle",
@@ -368,6 +579,75 @@
       "Improve INP by splitting long tasks and doing less work in event handlers",
       "Improve CLS by reserving space for images, ads and late content",
       "Use data from real users, because lab tests can miss their problems"
+    ]
+  },
+  {
+    "id": "browser-script-loading-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "What is the difference between a normal script, async and defer? Which one would you use for the app's own code, and which for analytics?",
+    "keyPoints": [
+      "A normal script stops HTML parsing while it is downloaded and run",
+      "async downloads the script during parsing and runs it as soon as it is ready, so the order isn't guaranteed",
+      "defer downloads the script during parsing and runs it after the HTML is parsed, in document order",
+      "Scripts with type=\"module\" are deferred by default",
+      "Use defer or a module for the app's code, and async for an independent script such as analytics"
+    ]
+  },
+  {
+    "id": "browser-csrf-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "What is cross-site request forgery (CSRF)? How would you protect an app that keeps the login session in a cookie?",
+    "keyPoints": [
+      "Another site makes the user's browser send a request to your app, and the browser can add the session cookie to it",
+      "The cookie setting SameSite=Lax or Strict stops the cookie from being sent with cross-site POST requests",
+      "A CSRF token is a secret value that the server checks and the other site can't read",
+      "GET requests must not change data, because SameSite=Lax still sends the cookie when the user follows a link",
+      "The server can also check the Origin or Sec-Fetch-Site header",
+      "CORS doesn't prevent CSRF, because simple requests are still sent"
+    ]
+  },
+  {
+    "id": "browser-live-updates-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "A page shows live updates of an order's status. Would you use polling, server-sent events or a WebSocket? Explain the trade-offs.",
+    "keyPoints": [
+      "Polling is the simplest and works everywhere, but updates come late and many requests bring nothing new",
+      "Server-sent events send data in one direction, from the server to the browser, over normal HTTP",
+      "EventSource reconnects by itself after a lost connection",
+      "A WebSocket sends data in both directions, which fits a chat or a game, but the app must handle reconnects itself",
+      "For an order's status only the server sends data, so server-sent events fit well, and polling is fine if a delay is acceptable",
+      "After a reconnect, the page must get the updates that it missed"
+    ]
+  },
+  {
+    "id": "browser-images-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "A product page has many large images and loads slowly on phones. What would you change, and why?",
+    "keyPoints": [
+      "Offer several sizes with srcset and sizes, so a phone doesn't download a desktop image",
+      "Use a modern format such as AVIF or WebP",
+      "Use loading=\"lazy\" for images below the first screen, but not for the main image",
+      "Load the main image early, for example with fetchpriority=\"high\", because it often decides the LCP",
+      "Set width and height or an aspect ratio, so the layout doesn't move when an image arrives",
+      "Serve images from a CDN with long caching"
+    ]
+  },
+  {
+    "id": "browser-modal-focus-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "How would you build a modal dialog that works well with a keyboard and a screen reader?",
+    "keyPoints": [
+      "Use the dialog element with showModal(), which blocks the page behind it and closes with Escape",
+      "Focus moves into the dialog when it opens, and back to the button that opened it when it closes",
+      "The Tab key must not reach the page behind the dialog",
+      "The dialog needs a name, for example with aria-labelledby that points to its heading",
+      "A custom dialog needs role=\"dialog\", aria-modal=\"true\" and its own code for focus and Escape",
+      "Test it with a keyboard and a real screen reader, because automatic checks don't find every problem"
     ]
   }
 ]

@@ -12,12 +12,13 @@ import { countRequest } from "@/lib/daily-limit";
 import { questions } from "@/lib/questions";
 import type { ErrorCode } from "@/lib/schemas/error";
 import {
+  judgmentSchema,
   scoreRequestSchema,
-  scoreSchema,
   type ScoreResponse,
 } from "@/lib/schemas/score";
+import { toScore } from "@/lib/score";
 
-const MAX_OUTPUT_TOKENS = 300;
+const MAX_OUTPUT_TOKENS = 500;
 
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
@@ -31,15 +32,16 @@ export async function POST(request: Request) {
   if (!(await countRequest())) return errorResponse("DAILY_LIMIT");
 
   try {
-    const { output: score } = await generateText({
+    const { output: judgment } = await generateText({
       model: getModel(),
       instructions: scoreInstructions(question),
       prompt: answer,
-      output: Output.object({ schema: scoreSchema }),
+      output: Output.object({ schema: judgmentSchema }),
       maxOutputTokens: MAX_OUTPUT_TOKENS,
       maxRetries: 0,
       timeout: AI_TIMEOUT_MS,
     });
+    const score = toScore(judgment, question.keyPoints.length);
     return Response.json({ score } satisfies ScoreResponse);
   } catch (error) {
     return errorResponse(toErrorCode(error));

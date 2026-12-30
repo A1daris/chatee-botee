@@ -12,14 +12,28 @@ export const scoreRequestSchema = z.object({
 
 const ratingSchema = z.int().min(1).max(MAX_RATING);
 
+// One thing to improve.
+const fixSchema = z.string().trim().min(1).max(MAX_FIX_LENGTH);
+
 export const scoreSchema = z.object({
   correctness: ratingSchema,
   clarity: ratingSchema,
-  // One thing to improve.
-  fix: z.string().trim().min(1).max(MAX_FIX_LENGTH),
+  fix: fixSchema,
 });
 
 export type Score = z.infer<typeof scoreSchema>;
+
+// What the AI model decides. `lib/score.ts` calculates `correctness` from it, so
+// a friendly model can't give a high score to an answer with a mistake.
+export const judgmentSchema = z.object({
+  // Numbers from the list of key points in the prompt.
+  coveredPoints: z.array(z.int().min(1).max(20)),
+  wrongStatements: z.array(z.string()),
+  clarity: ratingSchema,
+  fix: fixSchema,
+});
+
+export type Judgment = z.infer<typeof judgmentSchema>;
 
 export const scoreResponseSchema = z.object({ score: scoreSchema });
 
