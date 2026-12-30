@@ -6,6 +6,7 @@ import { dailyRequests, messages, sessions } from "@/lib/db/schema";
 import { createTestVisitor } from "@/lib/db/testing/visitors";
 import {
   deleteExpiredRows,
+  deleteSession,
   findSession,
   listSessions,
   readSession,
@@ -339,12 +340,38 @@ test("a resent message that can't be saved changes nothing, and logs no text", a
 test("a deleted session doesn't come back", async () => {
   const visitorId = createTestVisitor();
   const { sessionId, first } = await createSession(visitorId);
-  await getDb().delete(sessions).where(eq(sessions.id, sessionId));
+  expect(await deleteSession(visitorId, sessionId)).toBe("deleted");
 
   const reply = { id: "a1", text: "Reply" };
   expect(await saveReply(visitorId, first, reply)).toBe(false);
   expect(await save(visitorId, sessionId, "u2", "More")).toBe("missing");
   expect(await readOwner(sessionId)).toBeUndefined();
+});
+
+test("only its visitor can delete a session, with its messages", async () => {
+  const visitorId = createTestVisitor();
+  const otherVisitorId = createTestVisitor();
+  const { sessionId, first } = await createSession(visitorId);
+  await saveReply(visitorId, first, { id: "a1", text: "Reply" }, score);
+  const kept = await createSession(visitorId);
+  const day = new Date().toISOString().slice(0, 10);
+  await getDb().insert(dailyRequests).values({ visitorId, day, count: 7 });
+
+  expect(await deleteSession(otherVisitorId, sessionId)).toBe("missing");
+  expect(await readTexts(sessionId)).toEqual(["Answer", "Reply"]);
+
+  expect(await deleteSession(visitorId, sessionId)).toBe("deleted");
+  expect(await readOwner(sessionId)).toBeUndefined();
+  expect(await readTexts(sessionId)).toEqual([]);
+  expect(await deleteSession(visitorId, sessionId)).toBe("missing");
+
+  // Nothing else is deleted, and the daily limit doesn't start again.
+  expect(await readTexts(kept.sessionId)).toEqual(["Answer"]);
+  const days = await getDb()
+    .select({ count: dailyRequests.count })
+    .from(dailyRequests)
+    .where(eq(dailyRequests.visitorId, visitorId));
+  expect(days).toEqual([{ count: 7 }]);
 });
 
 test("a session expires 90 days after its last message", async () => {
@@ -369,6 +396,7 @@ test("a session expires 90 days after its last message", async () => {
     isTaken: false,
   });
   expect(await readSession(visitorId, sessionId)).toBe("missing");
+  expect(await deleteSession(visitorId, sessionId)).toBe("missing");
   expect(await save(visitorId, sessionId, "u3", "Late")).toBe("missing");
   // A new session can have its id, without the old messages.
   expectSaved(await save(visitorId, sessionId, "u1", "New", true));

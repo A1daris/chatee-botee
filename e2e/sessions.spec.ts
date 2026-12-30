@@ -120,3 +120,176 @@ test("the list fits a screen of 360 px", async ({ page }) => {
   const width = await page.evaluate(() => document.body.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
 });
+
+test.describe("delete", () => {
+  const third: SessionListItem = {
+    ...scored,
+    id: "5b0c1b0e-6a4e-4f0e-9d55-0d6a3c1f7a03",
+    topic: "browser",
+  };
+
+  /** Opens the list with three sessions. The caller answers each delete. */
+  async function openList(page: Page) {
+    const server = { sessions: [scored, removed, third] };
+    await page.route("/api/sessions", (route) =>
+      route.fulfill({ json: { sessions: server.sessions } }),
+    );
+    await page.goto("/sessions");
+    await expect(getSessions(page)).toHaveCount(3);
+    return server;
+  }
+
+  async function deleteChat(page: Page, topic: string) {
+    await page
+      .getByRole("button", { name: `Delete the ${topic} chat` })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Delete this chat?" })
+      .getByRole("button", { name: "Delete" })
+      .click();
+  }
+
+  const getLink = (page: Page, topic: string) =>
+    getSessions(page).getByRole("link", { name: topic });
+
+  test("Cancel and Escape delete nothing", async ({ page }) => {
+    let isRequested = false;
+    await page.route("/api/sessions/*", (route) => {
+      isRequested = true;
+      return route.fulfill({ status: 204 });
+    });
+    await openList(page);
+    const button = page.getByRole("button", { name: "Delete the React chat" });
+    const dialog = page.getByRole("dialog");
+
+    await button.click();
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(getSessions(page)).toHaveCount(3);
+    expect(isRequested).toBe(false);
+  });
+
+  test("sessions disappear at once, and the focus stays in the list", async ({
+    page,
+  }) => {
+    const server = await openList(page);
+    let answer = () => {};
+    const wait = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("/api/sessions/*", async (route) => {
+      await wait;
+      const id = route.request().url().split("/").at(-1);
+      server.sessions = server.sessions.filter((s) => s.id !== id);
+      return route.fulfill({ status: 204 });
+    });
+
+    // No request has an answer yet.
+    await deleteChat(page, "React");
+    await expect(getSessions(page)).toHaveCount(2);
+    await expect(getLink(page, "Browser")).toBeFocused();
+    await deleteChat(page, "Browser");
+    await expect(getSessions(page)).toHaveCount(1);
+    await expect(getLink(page, "JavaScript")).toBeFocused();
+    await deleteChat(page, "JavaScript");
+    await expect(
+      page.getByText("You have no saved sessions yet."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Saved sessions" }),
+    ).toBeFocused();
+
+    answer();
+    await expect.poll(() => server.sessions.length).toBe(0);
+    await expect(getSessions(page)).toHaveCount(0);
+  });
+
+  test("a failed delete puts the session back in its place", async ({
+    page,
+  }) => {
+    const server = await openList(page);
+    let isDown = true;
+    await page.route("/api/sessions/*", async (route) => {
+      // The other delete works.
+      const id = route.request().url().split("/").at(-1);
+      if (isDown && id === removed.id) return route.fulfill(failure);
+      server.sessions = server.sessions.filter((s) => s.id !== id);
+      return route.fulfill({ status: 204 });
+    });
+
+    await deleteChat(page, "React");
+    const error = getSessions(page).nth(1).getByRole("alert");
+    await expect(error).toContainText("This chat wasn't deleted.");
+    await expect(getLink(page, "React")).toBeVisible();
+    await deleteChat(page, "JavaScript");
+    await expect(getSessions(page)).toHaveCount(2);
+    await expect(getSessions(page).nth(0)).toContainText("React");
+
+    isDown = false;
+    await deleteChat(page, "React");
+    await expect(getSessions(page)).toHaveCount(1);
+    await expect(getSessions(page)).toContainText("Browser");
+  });
+
+  test("a session that is already deleted doesn't come back", async ({
+    page,
+  }) => {
+    const server = await openList(page);
+    const { status, message } = apiErrors.SESSION_NOT_FOUND;
+    await page.route("/api/sessions/*", (route) => {
+      server.sessions = [scored, third];
+      return route.fulfill({
+        status,
+        json: { error: { code: "SESSION_NOT_FOUND", message } },
+      });
+    });
+    const response = page.waitForResponse("/api/sessions/*");
+    await deleteChat(page, "React");
+    await response;
+    await expect(getSessions(page)).toHaveCount(2);
+    await expect(page.getByText("This chat wasn't deleted.")).toBeHidden();
+  });
+
+  test("a refresh from before the delete doesn't bring the session back", async ({
+    page,
+  }) => {
+    const all = [scored, removed, third];
+    let refresh: "none" | "old" | "failed" = "none";
+    let sendOldList = () => {};
+    const wait = new Promise<void>((resolve) => (sendOldList = resolve));
+    let isOldListAsked = false;
+    await page.route("/api/sessions", async (route) => {
+      // The refresh after the delete fails, so it can't hide a wrong list.
+      if (refresh === "failed") return route.fulfill(failure);
+      if (refresh === "old") {
+        isOldListAsked = true;
+        await wait;
+      }
+      // The app can have cancelled the request.
+      return route.fulfill({ json: { sessions: all } }).catch(() => {});
+    });
+    await page.route("/api/sessions/*", (route) => {
+      refresh = "failed";
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto("/sessions");
+    await expect(getSessions(page)).toHaveCount(3);
+    await page.getByRole("link", { name: "ChateeBotee" }).click();
+    await expect(page).toHaveURL("/");
+    refresh = "old";
+    await page.goBack();
+    await expect.poll(() => isOldListAsked).toBe(true);
+
+    await deleteChat(page, "React");
+    await expect(page.getByText(message)).toBeVisible();
+    sendOldList();
+    await page.waitForTimeout(300);
+    await expect(getSessions(page)).toHaveCount(2);
+    await expect(getLink(page, "React")).toBeHidden();
+  });
+});

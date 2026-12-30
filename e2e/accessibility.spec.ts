@@ -63,6 +63,16 @@ for (const [name, viewport] of [
       await page.goto("/sessions");
       await expect(page.getByText(session.question)).toBeVisible();
       await expectNoViolations(page);
+
+      // The dialog, and then the error after a failed delete.
+      await failRequests(page, "/api/sessions/*");
+      await page.getByRole("button", { name: "Delete the React" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expectNoViolations(page);
+      await dialog.getByRole("button", { name: "Delete" }).click();
+      await expect(page.getByText("This chat wasn't deleted.")).toBeVisible();
+      await expectNoViolations(page);
     });
 
     test("empty session list", async ({ page }) => {

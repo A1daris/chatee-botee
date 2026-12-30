@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -275,7 +276,11 @@ export function PracticeChat({
           Your answers are sent to Google&apos;s Gemini API. Google can use them
           to improve its products. Your chats are also saved for 90 days after
           the last message. After that they can&apos;t be opened, and the next
-          cleanup deletes them. Clearing cookies removes your access to them.
+          cleanup deletes them. You can delete them earlier in{" "}
+          <Link href="/sessions" className="underline">
+            Your sessions
+          </Link>
+          . Clearing cookies removes your access to them, so delete them first.
           Don&apos;t enter personal data.
         </p>
       </div>

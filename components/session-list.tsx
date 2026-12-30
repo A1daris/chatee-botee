@@ -2,9 +2,15 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { DeleteSessionButton } from "@/components/delete-session-button";
 import { apiErrors } from "@/lib/api-error";
-import { errorResponseSchema } from "@/lib/schemas/error";
+import { errorResponseSchema, type ErrorCode } from "@/lib/schemas/error";
 import { MAX_RATING } from "@/lib/schemas/score";
 import {
   sessionListResponseSchema,
@@ -12,17 +18,34 @@ import {
 } from "@/lib/schemas/session";
 import { topicNames } from "@/lib/topics";
 
+const QUERY_KEY = ["sessions"];
+const DELETE_KEY = ["delete-session"];
+
 export function SessionList() {
   const listRef = useRef<HTMLDivElement>(null);
   const { data, error, isPending, refetch } = useQuery({
-    queryKey: ["sessions"],
+    queryKey: QUERY_KEY,
     queryFn: fetchSessions,
   });
+  const { deleteSession, deletions } = useDeleteSession();
+  // Hidden and not removed, so a session whose delete fails is in its old place.
+  const sessions = data?.filter(({ id }) => deletions.get(id) !== "pending");
 
   function retry() {
     // The button disappears, so move the focus to the list.
     listRef.current?.focus({ preventScroll: true });
     void refetch();
+  }
+
+  function deleteAt(index: number) {
+    const session = sessions?.[index];
+    if (!session) return;
+    // The session disappears with its focused button. The focus goes to a link
+    // and not to another Delete button, so a second Enter deletes nothing.
+    const links = listRef.current?.querySelectorAll<HTMLElement>("li a");
+    const target = links?.[index + 1] ?? links?.[index - 1] ?? listRef.current;
+    target?.focus();
+    deleteSession(session.id);
   }
 
   return (
@@ -56,7 +79,7 @@ export function SessionList() {
           </button>
         </div>
       )}
-      {data?.length === 0 && (
+      {sessions?.length === 0 && (
         <p className="text-slate-600">
           You have no saved sessions yet.{" "}
           <Link href="/" className="font-medium text-indigo-700 underline">
@@ -64,17 +87,63 @@ export function SessionList() {
           </Link>
         </p>
       )}
-      {data && data.length > 0 && (
+      {sessions && sessions.length > 0 && (
         <ul className="space-y-3">
-          {data.map((session) => (
-            <li key={session.id}>
-              <SessionLink session={session} />
-            </li>
-          ))}
+          {sessions.map((session, index) => {
+            const deletion = deletions.get(session.id);
+            return (
+              <li key={session.id}>
+                <div className="relative">
+                  <SessionLink session={session} />
+                  <DeleteSessionButton
+                    description={`the ${topicNames[session.topic]} chat from ${formatDate(session.updatedAt)}`}
+                    onDelete={() => deleteAt(index)}
+                  />
+                </div>
+                {deletion instanceof Error && (
+                  <p role="alert" className="mt-2 text-sm text-red-800">
+                    This chat wasn&apos;t deleted. {deletion.message}
+                  </p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
   );
+}
+
+/**
+ * Deletes sessions, also several at the same time. `deletions` has the state of
+ * the last try for each session id: "pending", or the error.
+ */
+function useDeleteSession() {
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation({
+    mutationKey: DELETE_KEY,
+    mutationFn: requestDelete,
+    // The session stays hidden until this function ends.
+    onSuccess: async (_result, id) => {
+      // A list that is loading now can still have the session.
+      await queryClient.cancelQueries({ queryKey: QUERY_KEY });
+      queryClient.setQueryData<SessionListItem[]>(QUERY_KEY, (list) =>
+        list?.filter((session) => session.id !== id),
+      );
+      // An older session can now be one of the last 50.
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    },
+  });
+  const states = useMutationState({
+    filters: { mutationKey: DELETE_KEY },
+    select: ({ state }) => ({
+      id: state.variables as string,
+      result: state.status === "pending" ? "pending" : state.error,
+    }),
+  });
+  // A later try replaces an earlier one.
+  const deletions = new Map(states.map(({ id, result }) => [id, result]));
+  return { deleteSession: mutate, deletions };
 }
 
 function SessionLink({ session }: { session: SessionListItem }) {
@@ -95,7 +164,8 @@ function SessionLink({ session }: { session: SessionListItem }) {
       <span className="mt-2 line-clamp-3 font-medium wrap-anywhere">
         {question ?? "This question is no longer available."}
       </span>{" "}
-      <span className="mt-2 block text-sm text-slate-600">
+      {/* The space on the right is for the Delete button. */}
+      <span className="mt-2 block pr-18 text-sm text-slate-600">
         {score
           ? `Correctness ${score.correctness} of ${MAX_RATING}, clarity ${score.clarity} of ${MAX_RATING}`
           : "No score"}
@@ -118,16 +188,34 @@ async function fetchSessions({
 }: {
   signal: AbortSignal;
 }): Promise<SessionListItem[]> {
-  let response: Response;
-  try {
-    response = await fetch("/api/sessions", { signal });
-  } catch {
-    throw new Error("No connection. Check your internet and try again.");
-  }
+  const response = await request("/api/sessions", { signal });
   const body: unknown = await response.json().catch(() => null);
   const result = sessionListResponseSchema.safeParse(body).data;
   if (result) return result.sessions;
+  throw new Error(apiErrors[readErrorCode(body)].message);
+}
 
-  const code = errorResponseSchema.safeParse(body).data?.error.code;
-  throw new Error(apiErrors[code ?? "INTERNAL_ERROR"].message);
+/** Throws an error with the text that the user sees. */
+async function requestDelete(id: string): Promise<void> {
+  const response = await request(`/api/sessions/${id}`, { method: "DELETE" });
+  if (response.ok) return;
+
+  const code = readErrorCode(await response.json().catch(() => null));
+  // Already deleted, for example in another tab.
+  if (code === "SESSION_NOT_FOUND") return;
+  throw new Error(apiErrors[code].message);
+}
+
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error("No connection. Check your internet and try again.");
+  }
+}
+
+function readErrorCode(body: unknown): ErrorCode {
+  return (
+    errorResponseSchema.safeParse(body).data?.error.code ?? "INTERNAL_ERROR"
+  );
 }
