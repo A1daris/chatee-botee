@@ -28,7 +28,7 @@ An interview practice chat for frontend developers. Pick a topic, answer a quest
 
 ## Run it locally
 
-You need Node.js 24.15 or later and a free [Gemini API key](https://aistudio.google.com/api-keys).
+You need Node.js 26 and a free [Gemini API key](https://aistudio.google.com/api-keys).
 
 ```bash
 npm install
