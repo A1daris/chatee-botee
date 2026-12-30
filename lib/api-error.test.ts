@@ -9,6 +9,7 @@ const table = [
     400,
     "Something is wrong with this message. Check it and send again.",
   ],
+  ["SESSION_NOT_FOUND", 404, "This session no longer exists. Start a new one."],
   ["DAILY_LIMIT", 429, "You reached today's limit. Come back tomorrow."],
   ["AI_UNAVAILABLE", 502, "The AI is busy. Try again in a minute."],
   ["AI_BAD_FORMAT", 502, "The score didn't come through. Try again."],

@@ -30,6 +30,43 @@ test("a user gets feedback and a score for an answer", async ({ page }) => {
   await expect(scoreCard).toContainText(FAKE_SCORE.fix);
 });
 
+test("without a database, the user still gets feedback and sees that it isn't saved", async ({
+  page,
+}) => {
+  const requests: { sessionId?: string }[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/chat")) {
+      requests.push(request.postDataJSON());
+    }
+  });
+  await page.goto("/practice/javascript");
+  const notice = page.getByText("This session isn't being saved.");
+  await expect(notice).toBeHidden();
+
+  const field = page.getByRole("textbox");
+  const send = page.getByRole("button", { name: "Send" });
+  await field.fill("My test answer");
+  await send.click();
+  await expect(notice).toBeVisible();
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+
+  // The rest of this chat has no session id, and a new chat tries again.
+  await field.fill("A follow-up");
+  await send.click();
+  await expect(page.getByText(FAKE_FEEDBACK)).toHaveCount(2);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(notice).toBeHidden();
+  await field.fill("My second answer");
+  await send.click();
+  await expect(notice).toBeVisible();
+
+  const [first, followUp, second] = requests.map((r) => r.sessionId);
+  expect(first).toBeTruthy();
+  expect(followUp).toBeUndefined();
+  expect(second).toBeTruthy();
+  expect(second).not.toBe(first);
+});
+
 test("Try again clears the chat and scores the new answer", async ({
   page,
 }) => {

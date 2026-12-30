@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { DatabaseConfigError, getDb } from "@/lib/db/client";
+import { getDb } from "@/lib/db/client";
+import { logDatabaseError } from "@/lib/db/errors";
 import { dailyRequests } from "@/lib/db/schema";
 
 // Chat and score requests together, from section 6 of docs/spec.md.
@@ -17,7 +18,7 @@ export async function countRequest(
   try {
     return (await addRequest(visitorId)) <= limit;
   } catch (error) {
-    console.error(`Database: countRequest failed: ${describe(error)}`);
+    logDatabaseError("countRequest", error);
     return true;
   }
 }
@@ -36,14 +37,4 @@ async function addRequest(visitorId: string): Promise<number> {
     .returning({ count: dailyRequests.count });
   if (!row) throw new Error("The query returned no row");
   return row.count;
-}
-
-/** Drizzle's error message has the values of the query, so only the code. */
-function describe(error: unknown): string {
-  if (error instanceof DatabaseConfigError) return error.message;
-  // Drizzle puts the original error in `cause`.
-  const cause = error instanceof Error ? error.cause : undefined;
-  return cause instanceof Error && "code" in cause
-    ? String(cause.code)
-    : "no error code, for example after a timeout";
 }

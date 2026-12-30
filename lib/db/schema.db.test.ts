@@ -74,9 +74,10 @@ test("the cleanup of one test keeps the rows of another visitor", async () => {
   const db = getDb();
   for (const id of [visitorId, otherVisitorId]) {
     await saveSession(id);
+    // In the future, so the cleanup in another test file doesn't delete it.
     await db
       .insert(dailyRequests)
-      .values({ visitorId: id, day: "2026-01-01", count: 1 });
+      .values({ visitorId: id, day: "2126-01-01", count: 1 });
   }
   await deleteTestVisitor(visitorId);
 

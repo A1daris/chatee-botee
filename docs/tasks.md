@@ -197,7 +197,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Save and restore
 
-- [ ] **4.7 Save messages (F12).** First change the privacy notice and the README: answers are saved and for how long. That they can be deleted follows in 4.11, with the Delete button. Then add a `sessionId` to `POST /api/chat`. The browser creates it with `crypto.randomUUID()` for each new chat. Save the user's message before the AI call and the reply when the stream ends, also after Stop. Never log the text.
+- [x] **4.7 Save messages (F12).** First change the privacy notice and the README: answers are saved and for how long. That they can be deleted follows in 4.11, with the Delete button. Then add a `sessionId` to `POST /api/chat`. The browser creates it with `crypto.randomUUID()` for each new chat. Save the user's message before the AI call and the reply when the stream ends, also after Stop. Never log the text.
   - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
 - [ ] **4.8 Save the score.** Save the score that comes with the first reply in the session. Add the `sessionId` to `POST /api/score` too, for a reply without a score. A session keeps its first saved score, so a repeated request can't change it.
   - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.

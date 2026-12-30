@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const errorCodeSchema = z.enum([
   "INVALID_REQUEST",
+  "SESSION_NOT_FOUND",
   "DAILY_LIMIT",
   "AI_UNAVAILABLE",
   "AI_BAD_FORMAT",

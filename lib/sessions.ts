@@ -1,0 +1,202 @@
+import "server-only";
+import { and, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import { getDb, runTransaction } from "@/lib/db/client";
+import { logDatabaseError } from "@/lib/db/errors";
+import { dailyRequests, messages, sessions } from "@/lib/db/schema";
+import type { Question } from "@/lib/schemas/question";
+
+// "Retention" in section 6 of docs/spec.md: 90 days after the last message.
+const expiryTime = sql`now() - interval '90 days'`;
+
+interface NewMessage {
+  id: string;
+  text: string;
+}
+
+/** A saved user message, with the place that is kept free for its reply. */
+export interface SavedMessage {
+  sessionId: string;
+  position: number;
+  replyPosition: number;
+}
+
+/**
+ * Finds this visitor's session. One of another visitor is also "missing", but
+ * with `isTaken`, because its id can't be used for a new session.
+ */
+export async function findSession(
+  visitorId: string,
+  sessionId: string,
+): Promise<
+  | { status: "found"; questionId: string }
+  | { status: "missing"; isTaken: boolean }
+  | { status: "unavailable" }
+> {
+  try {
+    const [session] = await getDb()
+      .select({
+        visitorId: sessions.visitorId,
+        questionId: sessions.questionId,
+      })
+      .from(sessions)
+      .where(
+        and(eq(sessions.id, sessionId), gt(sessions.updatedAt, expiryTime)),
+      );
+    if (session?.visitorId !== visitorId) {
+      return { status: "missing", isTaken: session !== undefined };
+    }
+    return { status: "found", questionId: session.questionId };
+  } catch (error) {
+    logDatabaseError("findSession", error);
+    return { status: "unavailable" };
+  }
+}
+
+/**
+ * Saves a user message. If its id is already saved in the session, the new text
+ * replaces the old one and the later messages are deleted.
+ */
+export async function saveUserMessage(
+  visitorId: string,
+  {
+    sessionId,
+    question,
+    message,
+    isNewSession,
+  }: {
+    sessionId: string;
+    question: Pick<Question, "id" | "topic">;
+    message: NewMessage;
+    /** Without it, a session that was deleted meanwhile doesn't come back. */
+    isNewSession: boolean;
+  },
+): Promise<SavedMessage | "missing" | "unavailable"> {
+  // First, because the id can be that of an expired session.
+  if (isNewSession) await deleteExpiredRows();
+  try {
+    return await runTransaction(async (tx) => {
+      if (isNewSession) {
+        await tx
+          .insert(sessions)
+          .values({
+            id: sessionId,
+            visitorId,
+            questionId: question.id,
+            topic: question.topic,
+          })
+          .onConflictDoNothing();
+      }
+      // Also locks the session, so its messages change one request at a time.
+      const [session] = await tx
+        .update(sessions)
+        .set({ updatedAt: sql`now()` })
+        .where(
+          and(
+            eq(sessions.id, sessionId),
+            eq(sessions.visitorId, visitorId),
+            gt(sessions.updatedAt, expiryTime),
+          ),
+        )
+        .returning({ id: sessions.id });
+      if (!session) return "missing";
+
+      const [resent] = await tx
+        .select({ position: messages.position })
+        .from(messages)
+        .where(
+          and(eq(messages.sessionId, sessionId), eq(messages.id, message.id)),
+        );
+      if (resent) {
+        await tx
+          .delete(messages)
+          .where(
+            and(
+              eq(messages.sessionId, sessionId),
+              gte(messages.position, resent.position),
+            ),
+          );
+      }
+
+      const [saved] = await tx
+        .insert(messages)
+        .values({ sessionId, id: message.id, role: "user", text: message.text })
+        .returning({ position: messages.position });
+      // After Stop, the next message can be saved before this reply. The reply
+      // still belongs before it, so take its position now.
+      const { rows } = await tx.execute<{ position: string }>(
+        sql`select nextval(pg_get_serial_sequence('messages', 'position')) as position`,
+      );
+      if (!saved || !rows[0]) throw new Error("The query returned no row");
+      return {
+        sessionId,
+        position: saved.position,
+        replyPosition: Number(rows[0].position),
+      };
+    });
+  } catch (error) {
+    logDatabaseError("saveUserMessage", error);
+    return "unavailable";
+  }
+}
+
+/**
+ * Saves the reply to a user message. Returns false if it isn't saved: the
+ * database failed, or the session was deleted or the message sent again.
+ */
+export async function saveReply(
+  visitorId: string,
+  { sessionId, position, replyPosition }: SavedMessage,
+  reply: NewMessage,
+): Promise<boolean> {
+  try {
+    return await runTransaction(async (tx) => {
+      // Locks the session, so the message can't be replaced before the insert.
+      const [session] = await tx
+        .update(sessions)
+        .set({ updatedAt: sql`now()` })
+        .where(
+          and(eq(sessions.id, sessionId), eq(sessions.visitorId, visitorId)),
+        )
+        .returning({ id: sessions.id });
+      if (!session) return false;
+
+      // A message that was sent again has a new position.
+      const [answered] = await tx
+        .select({ id: messages.id })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.sessionId, sessionId),
+            eq(messages.position, position),
+          ),
+        );
+      if (!answered) return false;
+
+      await tx.insert(messages).overridingSystemValue().values({
+        sessionId,
+        id: reply.id,
+        position: replyPosition,
+        role: "assistant",
+        text: reply.text,
+      });
+      return true;
+    });
+  } catch (error) {
+    logDatabaseError("saveReply", error);
+    return false;
+  }
+}
+
+/**
+ * Deletes the expired sessions of all visitors and the request counts of
+ * earlier days. If it fails, the next new session tries again.
+ */
+export async function deleteExpiredRows(): Promise<void> {
+  const today = new Date().toISOString().slice(0, 10); // UTC
+  try {
+    await getDb().delete(sessions).where(lte(sessions.updatedAt, expiryTime));
+    await getDb().delete(dailyRequests).where(lt(dailyRequests.day, today));
+  } catch (error) {
+    logDatabaseError("deleteExpiredRows", error);
+  }
+}

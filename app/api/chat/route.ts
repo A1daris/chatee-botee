@@ -2,12 +2,14 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
+  generateId,
   streamText,
   toUIMessageStream,
   type TextStreamPart,
   type ToolSet,
   type UIMessageChunk,
 } from "ai";
+import { after } from "next/server";
 import { AI_TIMEOUT_MS, logProviderError } from "@/lib/ai/errors";
 import { getModel, ModelConfigError } from "@/lib/ai/model";
 import { feedbackInstructions } from "@/lib/ai/prompts";
@@ -19,8 +21,14 @@ import {
 import { errorResponse } from "@/lib/api-error";
 import { countRequest } from "@/lib/daily-limit";
 import { questions } from "@/lib/questions";
-import { chatRequestSchema } from "@/lib/schemas/chat";
+import { chatRequestSchema, type SessionStatus } from "@/lib/schemas/chat";
 import type { ErrorCode } from "@/lib/schemas/error";
+import {
+  findSession,
+  saveReply,
+  saveUserMessage,
+  type SavedMessage,
+} from "@/lib/sessions";
 import { getMessageText } from "@/lib/ui-message";
 import { renewVisitorId } from "@/lib/visitor";
 
@@ -32,16 +40,48 @@ export async function POST(request: Request) {
   const parsed = chatRequestSchema.safeParse(body);
   if (!parsed.success) return errorResponse("INVALID_REQUEST");
 
-  const { questionId, messages } = parsed.data;
+  const { questionId, sessionId, messages } = parsed.data;
   const question = questions.find((q) => q.id === questionId);
   if (!question) return errorResponse("INVALID_REQUEST");
 
   const visitorId = await renewVisitorId();
-  if (!(await countRequest(visitorId))) return errorResponse("DAILY_LIMIT");
-
   // Without a reply before it, the message is an answer to judge. A user who
   // pressed Stop before the first text can have sent more than one.
   const isFirstAnswer = messages.every(({ role }) => role === "user");
+
+  const session = sessionId && (await findSession(visitorId, sessionId));
+  // Only a first answer creates a session, so a deleted one doesn't come back.
+  if (
+    session &&
+    session.status === "missing" &&
+    (session.isTaken || !isFirstAnswer)
+  ) {
+    return errorResponse("SESSION_NOT_FOUND");
+  }
+  if (
+    session &&
+    session.status === "found" &&
+    session.questionId !== questionId
+  ) {
+    return errorResponse("INVALID_REQUEST");
+  }
+
+  if (!(await countRequest(visitorId))) return errorResponse("DAILY_LIMIT");
+
+  const lastMessage = messages.at(-1);
+  let savedMessage: SavedMessage | undefined;
+  // Without a working database, the chat continues but isn't saved.
+  if (session && session.status !== "unavailable" && lastMessage) {
+    const result = await saveUserMessage(visitorId, {
+      sessionId,
+      question,
+      message: { id: lastMessage.id, text: getMessageText(lastMessage) },
+      isNewSession: session.status === "missing",
+    });
+    if (result === "missing") return errorResponse("SESSION_NOT_FOUND");
+    if (result !== "unavailable") savedMessage = result;
+  }
+
   const startedAt = Date.now();
   try {
     const result = streamText({
@@ -86,11 +126,36 @@ export async function POST(request: Request) {
       ? chunks.pipeThrough(verdictToMessage(question.keyPoints.length))
       : chunks;
 
+    const replyId = generateId();
+    // Has its own copy of the stream, so it also works after the browser stops
+    // reading.
+    const replySaved =
+      savedMessage &&
+      readReply(result.stream, isFirstAnswer).then(
+        (text) =>
+          text.trim() === "" ||
+          saveReply(visitorId, savedMessage, { id: replyId, text }),
+      );
+    // Vercel can stop the function when the browser disconnects. This keeps it
+    // running until the reply is saved.
+    after(() => replySaved);
+
     return createUIMessageStreamResponse({
       // A lost connection to the provider makes the reply stream throw. This
       // wrapper sends the code to the browser instead of breaking the response.
       stream: createUIMessageStream({
-        execute: ({ writer }) => writer.merge(reply),
+        generateId: () => replyId,
+        execute: async ({ writer }) => {
+          const sendStatus = (saved: boolean) =>
+            writer.write({
+              type: "data-session",
+              data: { saved } satisfies SessionStatus,
+              transient: true,
+            });
+          sendStatus(savedMessage !== undefined);
+          writer.merge(reply);
+          if ((await replySaved) === false) sendStatus(false);
+        },
         onError: (error) => {
           logProviderError(error);
           return "AI_UNAVAILABLE" satisfies ErrorCode;
@@ -103,6 +168,22 @@ export async function POST(request: Request) {
     console.error(`INTERNAL_ERROR: ${reason}`);
     return errorResponse("INTERNAL_ERROR");
   }
+}
+
+/** The text that the user can read, complete or up to where it broke off. */
+async function readReply(
+  stream: AsyncIterable<TextStreamPart<ToolSet>>,
+  isFirstAnswer: boolean,
+): Promise<string> {
+  let text = "";
+  try {
+    for await (const part of stream) {
+      if (part.type === "text-delta") text += part.text;
+    }
+  } catch {
+    // The stream for the browser logs the same error.
+  }
+  return isFirstAnswer ? (await readVerdict(text)).feedback : text;
 }
 
 async function findErrorBeforeText(
