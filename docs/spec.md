@@ -58,7 +58,7 @@ e2e/                         Playwright tests
 
 ### Main flow
 
-Topic list → question → answer → streamed feedback → follow-up or next question.
+Topic list → question → answer → streamed feedback and score → follow-up, another try or next question.
 
 ### Requirements
 
@@ -75,6 +75,7 @@ Topic list → question → answer → streamed feedback → follow-up or next q
 | F9  | 1       | Privacy notice                                     | It is visible on every practice page                                          |
 | F10 | 2       | Score card                                         | Correctness, clarity and one thing to fix                                     |
 | F11 | 2       | Retry                                              | A failed or badly formatted score can be requested again                      |
+| F17 | 2       | Try again                                          | After a score, the user can answer the question again and see the last score  |
 | F12 | 4       | Saved sessions                                     | A refresh keeps the history; a session can be deleted                         |
 | F13 | 4       | Level and timer                                    | The user sets a level and sees the time for the current answer                |
 | F14 | 5       | Progress page                                      | Scores by topic and weak topics, rendered on the server                       |
@@ -116,7 +117,7 @@ Response: an AI SDK UI message stream, sent as server-sent events.
 
 Request: `{ questionId, answer }`. Response: `{ score }`.
 
-The browser asks for a score once per question, when the first feedback ends or is stopped after some text. Follow-up messages don't get a score.
+The browser asks for a score once per attempt, when the first feedback ends or is stopped after some text. Follow-up messages don't get a score. "Try again" clears the chat and starts a new attempt at the same question. The new score card also shows the ratings of the last attempt.
 
 ```ts
 interface Score {

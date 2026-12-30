@@ -13,7 +13,7 @@ import { ScoreCard, type ScoreState } from "@/components/score-card";
 import { apiErrors } from "@/lib/api-error";
 import { MAX_MESSAGE_LENGTH, MAX_MESSAGES } from "@/lib/schemas/chat";
 import { errorCodeSchema, errorResponseSchema } from "@/lib/schemas/error";
-import { scoreResponseSchema } from "@/lib/schemas/score";
+import { scoreResponseSchema, type Score } from "@/lib/schemas/score";
 
 /** On touch screens, focus in the text field opens the on-screen keyboard. */
 function isTouchScreen() {
@@ -47,9 +47,19 @@ export function PracticeChat({
     answer: string;
     state: ScoreState;
   }>();
+  // The score before the last "Try again".
+  const [previousScore, setPreviousScore] = useState<Score>();
   // False while the user has scrolled up to read earlier messages.
   const followRef = useRef(true);
-  const { messages, sendMessage, stop, status, error } = useChat({
+  const {
+    messages,
+    setMessages,
+    sendMessage,
+    stop,
+    status,
+    error,
+    clearError,
+  } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
       prepareSendMessagesRequest: ({ messages }) => ({
@@ -126,6 +136,24 @@ export function PracticeChat({
     // The button disappears, so move the focus to the card.
     cardRef.current?.focus({ preventScroll: true });
     void requestScore(scoring.messageId, scoring.answer);
+  }
+
+  // Starts a new attempt at the same question. The chat gets empty, so the user
+  // can't read the stronger answer while writing. Typed text stays in the form.
+  function tryAgain() {
+    if (isBusy || scoring?.state.status !== "done") return;
+    setPreviousScore(scoring.state.score);
+    setScoring(undefined);
+    isScoreRequestedRef.current = false;
+    setMessages([]);
+    clearError();
+    setFailedId(undefined);
+    followRef.current = true;
+    window.scrollTo(0, 0);
+    // The button disappears, so move the focus. On touch screens, the text field
+    // would open the keyboard before the user can read the question.
+    const target = isTouchScreen() ? questionRef.current : inputRef.current;
+    target?.focus({ preventScroll: true });
   }
 
   function showScore() {
@@ -219,7 +247,10 @@ export function PracticeChat({
                     <ScoreCard
                       ref={cardRef}
                       state={scoring.state}
+                      previousScore={previousScore}
+                      isBusy={isBusy}
                       onRetry={retryScore}
+                      onTryAgain={tryAgain}
                     />
                   )}
                 </li>
