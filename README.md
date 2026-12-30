@@ -63,4 +63,8 @@ Open http://localhost:3000.
 
 ## Privacy
 
-Answers are sent to Google's Gemini API. On the free tier, Google can use them to improve its products. Don't enter personal data.
+Answers are sent to Google's Gemini API. On the free tier, Google can use them to improve its products.
+
+Chats are also saved in the app's database, with a random visitor id from a cookie. They are saved for 90 days after the last message. After that they can't be opened, and the next cleanup deletes them. Clearing cookies removes your access to your chats.
+
+Don't enter personal data.

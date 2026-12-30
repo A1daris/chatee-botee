@@ -221,7 +221,10 @@ export function PracticeChat({
         />
         <p className="mt-2 text-center text-xs text-slate-600">
           Your answers are sent to Google&apos;s Gemini API. Google can use them
-          to improve its products. Don&apos;t enter personal data.
+          to improve its products. Your chats are also saved for 90 days after
+          the last message. After that they can&apos;t be opened, and the next
+          cleanup deletes them. Clearing cookies removes your access to them.
+          Don&apos;t enter personal data.
         </p>
       </div>
     </>
