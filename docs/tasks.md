@@ -162,6 +162,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: the test fails without `abortSignal: request.signal` in `app/api/chat/route.ts`.
 - [x] **3.15 Security headers.** The app sends no security headers of its own. Add a Content-Security-Policy and the usual basic headers in `next.config.ts`. The home page stays static, so the policy has no nonce.
   - Done when: a browser test finds the headers on pages and API responses, and no blocked request in a full session; and the chat, the styles and the Vercel toolbar work on a preview.
+- [x] **3.16 Database review.** Release 4 saves visitors' answers, so a mistake can lose or show them. Add rules for database changes to `AGENTS.md` and a checklist to the pull request template. The `next-task` skill asks for one OK, on the plan, and then works until the checks are green.
+  - Done when: the pull request template has the checklist, and `next-task` waits for an OK once, on the plan.
 
 ## Release 4: saved sessions
 
@@ -179,8 +181,8 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [x] **4.2 Database connection.** Create a Neon project on the Free plan, with one branch for production and one for development. Install `pg`, `drizzle-orm`, `@vercel/functions` and `@types/pg`. Add `lib/db/client.ts` with one connection pool, passed to `attachDatabasePool` so that idle connections close on Vercel. Add `DATABASE_URL` to `.env.example`. On Vercel, only Production gets the production URL; Preview gets the development one.
   - Done when: a temporary script reads `select 1` from the development branch, a missing `DATABASE_URL` gives a clear error, and the URL is not in Git or in the browser code.
-- [ ] **4.3 Tables and migrations.** Install `drizzle-kit`. Write the tables from the spec in `lib/db/schema.ts`, with foreign keys, and an index for listing one visitor's sessions. Add the scripts `db:generate` and `db:migrate`, and commit the SQL files. Production migrations run before the production build.
-  - Done when: `npm run db:migrate` creates the tables in an empty database, a second run changes nothing, and deleting a session row also deletes its messages.
+- [ ] **4.3 Tables and migrations.** Install `drizzle-kit`. Write the tables from the spec in `lib/db/schema.ts`, with foreign keys, and an index for listing one visitor's sessions. Add the scripts `db:generate` and `db:migrate`, and commit the SQL files. Production migrations run before the production build. Add a unit test that reads the SQL files and fails if one removes, renames or changes something that already exists.
+  - Done when: `npm run db:migrate` creates the tables in an empty database, a second run changes nothing, a `DROP COLUMN` in a migration fails the test, and deleting a session row also deletes its messages.
 - [ ] **4.4 Test database.** Tests that need a database use `TEST_DATABASE_URL` and never `DATABASE_URL`. In CI, start a Postgres service in the workflow and run the migrations before the tests. Locally, use a third Neon branch.
   - Done when: a test that writes and reads a row passes locally and in CI, and the tests stop with a clear message if `TEST_DATABASE_URL` is missing.
 
