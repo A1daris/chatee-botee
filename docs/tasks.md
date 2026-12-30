@@ -124,7 +124,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: each test fails if its feature is removed.
 - [x] **3.9 CI: checks and unit tests.** Add a GitHub Actions workflow for pull requests.
   - Done when: a type error makes the workflow fail.
-- [ ] **3.10 CI: browser tests.** Add Playwright to the workflow and save the report when a test fails.
+- [x] **3.10 CI: browser tests.** Add Playwright to the workflow and save the report when a test fails.
   - Done when: both jobs are green on a pull request.
 - [ ] **3.11 Required checks.** Add the CI jobs to the rule for `main`, so they must pass before a merge. Add the CI badge to the README.
   - Done when: a pull request with a failing test can't be merged.
