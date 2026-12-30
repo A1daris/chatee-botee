@@ -84,7 +84,7 @@ A restored chat follows these rules:
 ### Level and timer (release 4)
 
 - The level is `all`, `middle` or `senior`, and `all` is the default. It is only in `localStorage`. The practice page gives the browser `{ id, level }` for each question of the topic, and nothing else about the other questions.
-- "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question".
+- "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question", and a message next to the choice says so. A topic always opens with its first question, whatever its level is.
 - The timer is only in the browser. The time isn't saved.
 
 ### Requirements
