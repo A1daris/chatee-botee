@@ -3,6 +3,7 @@ import {
   EXAMPLE_QUESTION_ID,
   ExampleAnswer,
 } from "@/components/example-answer";
+import { TopicIcon } from "@/components/topic-icon";
 import { questions } from "@/lib/questions";
 import { topicSchema } from "@/lib/schemas/question";
 import { topicNames } from "@/lib/topics";
@@ -20,21 +21,27 @@ export default function HomePage() {
         tells you what is missing and scores your answer. Free, without an
         account.
       </p>
-      <h2 className="mt-8 text-xl font-semibold tracking-tight">
-        Pick a topic
+      <h2 className="mt-8 text-2xl font-semibold tracking-tight">
+        Pick a topic to start
       </h2>
-      <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
         {topicSchema.options.map((topic) => {
           const count = questions.filter((q) => q.topic === topic).length;
           return (
             <li key={topic}>
               <Link
                 href={`/practice/${topic}`}
-                className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-indigo-300 hover:shadow-md"
+                className="block rounded-2xl border border-slate-300 bg-white p-4 shadow-sm transition hover:border-indigo-500 hover:bg-indigo-50 hover:shadow-md motion-safe:hover:-translate-y-0.5"
               >
-                <span className="block font-semibold">{topicNames[topic]}</span>
+                <TopicIcon topic={topic} />
+                <span className="mt-3 block font-semibold">
+                  {topicNames[topic]}
+                </span>
                 <span className="mt-1 block text-sm text-slate-600">
                   {count} {count === 1 ? "question" : "questions"}
+                </span>
+                <span className="mt-3 block text-sm font-medium text-indigo-700">
+                  Start <span aria-hidden="true">→</span>
                 </span>
               </Link>
             </li>
@@ -42,7 +49,7 @@ export default function HomePage() {
         })}
       </ul>
       {example && (
-        <div className="mt-8">
+        <div className="mt-16">
           <ExampleAnswer question={example} />
         </div>
       )}

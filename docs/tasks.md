@@ -98,6 +98,15 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: with the real AI, the feedback for a strong, a partial, a wrong and an off-topic answer has no headings from the prompt, and still says what is correct, what is missing and a stronger answer.
 - [x] **1.28 New screenshot.** The screenshot in the README shows feedback with the old headings, which task 1.27 removed. Take a new one from the live site.
   - Done when: the screenshot shows the live site after task 2.15, and its alt text still fits.
+- [x] **1.29 Home page redesign (F18).** The topic cards don't look like links, and the example competes with them and looks like a live chat. Make the cards the only boxes on the page, and the example a quiet section below them. Don't change `ScoreResult`, because the score card in the chat uses it too.
+  - First step: change the heading to "Pick a topic to start" and make it a bit larger.
+  - Topic cards: add a small purple icon at the top and a purple "Start →" at the bottom. Keep the title size, and the number of questions small and grey. Use a slightly darker border than now and a soft shadow. Write the icons as inline SVG, without a package, and hide them and the arrow from screen readers.
+  - Hover and focus: on hover, the border turns purple, the background very light purple, and the card moves up a little, but not with reduced motion. Keyboard focus shows a clear ring.
+  - Example section: remove the background, border and shadow. Put one thin line above it, with double the space there is now between the topics and the example. Replace the "Example" label with the heading "How feedback looks", in the same size as "Pick a topic to start".
+  - Example content: make the question text smaller than the topic titles. Make the answer bubble light purple with dark text, with the visible label "Sample answer". The score bars stay purple. Don't lower the opacity of the section, because that makes the text hard to read and looks disabled.
+  - Example link: replace the "Answer it better" button with a text link, "Try this question →". New visitors haven't answered anything yet.
+  - Example layout: on a desktop, put the question and the answer on the left, and the scores and "One thing to fix" on the right. On phones they stay under each other, in the same order as now.
+  - Done when: the browser tests find the example by its new heading and open its question with the new link; the focus ring is visible on each card with the keyboard only; with reduced motion the cards don't move; at 360 px the example is one column and nothing scrolls sideways; axe finds no problem on a desktop and at 360 px; and `score-result.tsx` has no changes.
 
 ## Release 2: score card
 
