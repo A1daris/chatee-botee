@@ -33,20 +33,28 @@ const usage = {
   outputTokens: { total: 0, text: 0, reasoning: undefined },
 };
 
+// A first answer gets the judgment and the feedback in one reply.
+const FAKE_VERDICT = JSON.stringify({
+  ...FAKE_JUDGMENT,
+  feedback: FAKE_FEEDBACK,
+});
+
 /** Always gives the same feedback and judgment, without a network request. */
 export function createFakeModel() {
   return new MockLanguageModelV4({
     // The chat endpoint streams its reply.
-    doStream: async () => ({
+    doStream: async ({ responseFormat }) => ({
       stream: simulateReadableStream({
         chunkDelayInMs: WORD_DELAY_MS,
         chunks: [
           { type: "text-start", id: "1" },
-          ...FAKE_FEEDBACK.split(/(?<= )/).map((delta) => ({
-            type: "text-delta" as const,
-            id: "1",
-            delta,
-          })),
+          ...(responseFormat?.type === "json" ? FAKE_VERDICT : FAKE_FEEDBACK)
+            .split(/(?<= )/)
+            .map((delta) => ({
+              type: "text-delta" as const,
+              id: "1",
+              delta,
+            })),
           { type: "text-end", id: "1" },
           { type: "finish", finishReason, usage },
         ],

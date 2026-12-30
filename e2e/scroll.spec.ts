@@ -29,6 +29,7 @@ function distanceToEnd(page: Page) {
 test("the chat follows new text to its end", async ({ page }) => {
   await sendLongAnswer(page);
 
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
   await expect(getScore(page)).toBeInViewport();
   expect(await distanceToEnd(page)).toBeLessThan(10);
 });

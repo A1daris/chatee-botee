@@ -1,34 +1,46 @@
 import { useRef, useState } from "react";
-import type { UIMessage } from "ai";
 import type { ScoreState } from "@/components/score-card";
 import { apiErrors } from "@/lib/api-error";
 import { errorResponseSchema } from "@/lib/schemas/error";
 import { scoreResponseSchema, type Score } from "@/lib/schemas/score";
-import { getMessageText } from "@/lib/ui-message";
+import {
+  getMessageScore,
+  getMessageText,
+  type ChatMessage,
+} from "@/lib/ui-message";
 
-/** Requests a score once per attempt at a question. */
+interface Scoring {
+  /** The feedback that the score card belongs to. */
+  messageId: string;
+  state: ScoreState;
+}
+
+/**
+ * Finds the score that comes with the feedback for the first answer. If it is
+ * missing there, requests one, once per attempt at a question.
+ */
 export function useAnswerScore(questionId: string) {
   // Only the first answer gets a score. Later messages are follow-ups.
   const isRequestedRef = useRef(false);
-  const [scoring, setScoring] = useState<{
-    /** The feedback that the score card belongs to. */
-    messageId: string;
-    answer: string;
-    state: ScoreState;
-  }>();
+  const [requested, setRequested] = useState<Scoring & { answer: string }>();
   // The score before the last "Try again".
   const [previousScore, setPreviousScore] = useState<Score>();
 
   async function requestScore(messageId: string, answer: string) {
-    setScoring({ messageId, answer, state: { status: "loading" } });
+    setRequested({ messageId, answer, state: { status: "loading" } });
     const state = await fetchScore(questionId, answer);
-    setScoring({ messageId, answer, state });
+    setRequested({ messageId, answer, state });
   }
 
-  /** Call it after each reply. It ignores all but the first one with text. */
-  function scoreFirstAnswer(feedback: UIMessage, messages: UIMessage[]) {
+  function getScoring(messages: ChatMessage[]): Scoring | undefined {
+    return findSentScore(messages) ?? requested;
+  }
+
+  /** Call it after each reply. It requests a score only if there is none. */
+  function scoreFirstAnswer(feedback: ChatMessage, messages: ChatMessage[]) {
+    if (isRequestedRef.current || findSentScore(messages)) return;
     // Without text, the user stopped before the feedback started.
-    if (isRequestedRef.current || !getMessageText(feedback)) return;
+    if (!getMessageText(feedback)) return;
     const answer = messages.findLast((message) => message.role === "user");
     if (!answer) return;
     isRequestedRef.current = true;
@@ -36,23 +48,32 @@ export function useAnswerScore(questionId: string) {
   }
 
   function retryScore() {
-    if (scoring) void requestScore(scoring.messageId, scoring.answer);
+    if (requested) void requestScore(requested.messageId, requested.answer);
   }
 
-  /** Forgets the score, so the next answer gets a new one. */
-  function startNewAttempt() {
-    if (scoring?.state.status === "done") setPreviousScore(scoring.state.score);
-    setScoring(undefined);
+  /** Forgets all but the last score, so the next answer gets a new one. */
+  function startNewAttempt(lastScore: Score) {
+    setPreviousScore(lastScore);
+    setRequested(undefined);
     isRequestedRef.current = false;
   }
 
   return {
-    scoring,
+    getScoring,
     previousScore,
     scoreFirstAnswer,
     retryScore,
     startNewAttempt,
   };
+}
+
+function findSentScore(messages: ChatMessage[]): Scoring | undefined {
+  for (const message of messages) {
+    const score = getMessageScore(message);
+    if (score) {
+      return { messageId: message.id, state: { status: "done", score } };
+    }
+  }
 }
 
 async function fetchScore(

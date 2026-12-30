@@ -1,4 +1,4 @@
-export const STRONGER_ANSWER_START = "You could say:";
+import { STRONGER_ANSWER_START } from "@/lib/ai/prompts";
 
 // Titles that the model copied from an older prompt.
 const PROMPT_TITLES =

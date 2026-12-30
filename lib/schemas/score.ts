@@ -35,6 +35,12 @@ export const judgmentSchema = z.object({
 
 export type Judgment = z.infer<typeof judgmentSchema>;
 
+// The judgment and the feedback for a first answer. The order matters: the model
+// writes the fields in this order, so the feedback follows from the judgment.
+export const verdictSchema = judgmentSchema.extend({
+  feedback: z.string().trim().min(1),
+});
+
 export const scoreResponseSchema = z.object({ score: scoreSchema });
 
 export type ScoreResponse = z.infer<typeof scoreResponseSchema>;

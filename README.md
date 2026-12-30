@@ -21,6 +21,7 @@ An interview practice chat for frontend developers who prepare for senior roles.
 ## Technical decisions
 
 - **The AI judges, and the code scores.** Models are often too kind when they choose a score themselves. So the model only lists the key points that the answer covers and the mistakes in it. [A small function](lib/score.ts) turns that into the score, and unit tests check its rules.
+- **One judgment for the score and the feedback.** With two separate AI calls, the feedback could call a point missing that the score counted as covered. Now [one call](lib/ai/verdict.ts) writes the judgment first and the feedback after it. The first text comes a little later, but the score no longer needs a second request.
 - **Errors keep their HTTP status, also with streaming.** The [chat endpoint](app/api/chat/route.ts) waits for the first text before it sends a response. If the AI fails earlier, the browser gets a real error status and a clear message, not a broken stream.
 - **Stop also stops the server.** The Stop button also cancels the request to the AI, so it doesn't keep writing text that nobody reads.
 - **Key points stay on the server.** The browser gets the question, but not the list of points that a good answer needs.

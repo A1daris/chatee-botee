@@ -41,12 +41,15 @@ const providerError = new APICallError({
   statusCode: 429,
 });
 
+// A first answer gets JSON: the judgment, and then the feedback.
+const verdictJson = JSON.stringify({ ...judgment, feedback: "Good answer" });
+const splitAt = verdictJson.indexOf('answer"');
 const textStart: StreamPart[] = [
   { type: "text-start", id: "1" },
-  { type: "text-delta", id: "1", delta: "Good " },
+  { type: "text-delta", id: "1", delta: verdictJson.slice(0, splitAt) },
 ];
 const textEnd: StreamPart[] = [
-  { type: "text-delta", id: "1", delta: "answer" },
+  { type: "text-delta", id: "1", delta: verdictJson.slice(splitAt) },
   { type: "text-end", id: "1" },
   { type: "finish", finishReason, usage },
 ];
@@ -140,7 +143,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test("chat streams the feedback as server-sent events", async () => {
+test("chat streams the score and the feedback for a first answer", async () => {
   const model = useStream(
     simulateReadableStream({ chunks: [...textStart, ...textEnd] }),
   );
@@ -150,7 +153,50 @@ test("chat streams the feedback as server-sent events", async () => {
   const body = await response.text();
   expect(body).toContain('"delta":"Good "');
   expect(body).toContain('"delta":"answer"');
+  expect(body).toContain(
+    `{"type":"data-score","data":${JSON.stringify({ correctness: 4, clarity: 3, fix })}}`,
+  );
+  // The judgment itself stays on the server.
+  expect(body).not.toContain("coveredPoints");
+  expect(model.doStreamCalls[0]?.maxOutputTokens).toBe(1300);
+});
+
+test("chat answers a follow-up with plain text and no score", async () => {
+  const model = useStream(
+    simulateReadableStream({
+      chunks: [
+        { type: "text-start", id: "1" },
+        { type: "text-delta", id: "1", delta: "Sure" },
+        { type: "text-end", id: "1" },
+        { type: "finish", finishReason, usage },
+      ],
+    }),
+  );
+  const reply = { ...message, id: "2", role: "assistant" };
+  const response = await postChat(
+    request({
+      questionId: "js-request-race-1",
+      messages: [message, reply, { ...message, id: "3" }],
+    }),
+  );
+  const body = await response.text();
+  expect(body).toContain('"delta":"Sure"');
+  expect(body).not.toContain("data-score");
   expect(model.doStreamCalls[0]?.maxOutputTokens).toBe(800);
+});
+
+test("a judgment without feedback is AI_UNAVAILABLE", async () => {
+  useStream(
+    simulateReadableStream({
+      chunks: [
+        { type: "text-start", id: "1" },
+        { type: "text-delta", id: "1", delta: JSON.stringify(judgment) },
+        { type: "text-end", id: "1" },
+        { type: "finish", finishReason, usage },
+      ],
+    }),
+  );
+  await expectError(await sendChat(), 502, "AI_UNAVAILABLE");
 });
 
 test("score calculates correctness from the AI's judgment", async () => {
