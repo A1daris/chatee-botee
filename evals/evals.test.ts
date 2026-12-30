@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { cases } from "@/evals/cases";
+import { findTitles } from "@/evals/feedback-format";
 import { formatReport, isAccepted, type EvalResult } from "@/evals/report";
 import { questions } from "@/lib/questions";
 import { MAX_RATING } from "@/lib/schemas/score";
@@ -46,4 +47,18 @@ test("the report counts the accepted scores and keeps the table valid", () => {
   expect(report).toContain("some-model: 1 of 2 scores");
   expect(report).toContain("| js-1 | strong | 4 to 5 | 5 | 3 | yes | a   b |");
   expect(report).toContain("| **no** |");
+});
+
+test("titles from the prompt are found, and normal feedback has none", () => {
+  const withTitles = [
+    "What is correct: you know the cause.",
+    "1. Add an example.",
+    "**Missing**",
+    "A stronger answer in 2 or 3 sentences:",
+  ];
+  expect(findTitles(withTitles.join("\n\n"))).toEqual(withTitles);
+
+  const normal =
+    "You named the cause well.\n\nYou missed one point: the cleanup.\n\nYou could say:\nThe effect needs a cleanup.";
+  expect(findTitles(normal)).toEqual([]);
 });
