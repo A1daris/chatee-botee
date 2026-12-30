@@ -38,6 +38,9 @@ export type Judgment = z.infer<typeof judgmentSchema>;
 // The judgment and the feedback for a first answer. The order matters: the model
 // writes the fields in this order, so the feedback follows from the judgment.
 export const verdictSchema = judgmentSchema.extend({
+  // What the feedback adds to the answer: each correction and missing point. The
+  // stronger answer must have all of them, so the model lists them first.
+  additions: z.array(z.string()),
   feedback: z.string().trim().min(1),
 });
 

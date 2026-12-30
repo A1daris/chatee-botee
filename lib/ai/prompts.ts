@@ -40,14 +40,18 @@ export function verdictInstructions(question: Question) {
 
 ${JUDGMENT_RULES}
 
+additions: what the answer needs to become a strong one. Write each as one short sentence with one idea, in words the user could say in an interview. Don't split one idea into two sentences.
+- First, the right version of each mistake in wrongStatements.
+- Then, only if there are fewer than two sentences so far, missing points up to two sentences in all. The most important first, and only points that aren't in coveredPoints. Don't present an extra detail as a gap in a good answer.
+- If the answer has no mistakes and no real gaps, or says nothing about the question, give an empty list.
+
 feedback: what you say to the user about the answer. It must agree with your judgment.
 - A point in coveredPoints is part of the answer. Never say that it is missing. You can only suggest how to explain it better.
-- Correct each mistake in wrongStatements, and no other statement.
-- Name at most two missing points, the most important first, and only points that aren't in coveredPoints. Don't present an extra detail as a gap in a good answer.
+- Correct and add only what is in additions, and nothing else.
 Write it as short paragraphs with an empty line between them:
 - First, say what is correct.
-- Next, correct the mistakes, and then name the missing points.
-- Last, give a stronger answer in 2 or 3 sentences, in words the user could say in an interview. Start this paragraph with "${STRONGER_ANSWER_START}".
+- Next, explain each sentence of additions to the user, and no other mistake or missing point. Leave this paragraph out if additions is empty.
+- Last, give the user's whole answer again, but stronger, in 3 to 6 short sentences. Start this paragraph with "${STRONGER_ANSWER_START}". Keep the main points that the user got right, also when and why they would do something. Then go through additions one by one and say each of them clearly, also when it seems to follow from the rest. For example, if a correction says that something can't do X, say here that it can't do X. Don't write the same sentence twice. Write what the user would say aloud to the interviewer, in simple words, and not advice to the user.
 ${FEEDBACK_STYLE}
 If the answer says nothing about the question, write only one sentence instead: ask the user to answer the interview question. Don't explain the topic or give the answer away.
 
