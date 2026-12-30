@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
 import {
   levelChoiceSchema,
   useLevelStore,
@@ -24,6 +24,7 @@ export function LevelSelect({
   currentId: string;
 }) {
   const { level, setLevel } = useLevelStore();
+  const isReady = useIsHydrated();
   const selectId = useId();
   // Explains why there is no link to the next question.
   const isLast =
@@ -36,8 +37,10 @@ export function LevelSelect({
       <select
         id={selectId}
         value={level}
+        // React drops a choice from before the scripts have loaded.
+        disabled={!isReady}
         // On iPhones, a font under 16 px makes the browser zoom in.
-        className="rounded-lg border border-slate-400 bg-white px-2 py-1 text-base text-slate-900 sm:text-sm"
+        className="rounded-lg border border-slate-400 bg-white px-2 py-1 text-base text-slate-900 disabled:text-slate-600 sm:text-sm"
         onChange={(event) =>
           setLevel(levelChoiceSchema.parse(event.target.value))
         }
@@ -53,5 +56,16 @@ export function LevelSelect({
           `No ${hasLevel ? "other " : ""}${level} questions in this topic.`}
       </p>
     </div>
+  );
+}
+
+const subscribe = () => () => {};
+
+/** False on the server and until React handles the events of the page. */
+function useIsHydrated() {
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
   );
 }

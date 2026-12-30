@@ -66,6 +66,26 @@ test("without another question of the level, a message replaces the link", async
   await expect(getNextLink(page)).toBeVisible();
 });
 
+test("the level can't be chosen before the scripts have loaded", async ({
+  page,
+}) => {
+  let loadScripts = () => {};
+  const wait = new Promise<void>((resolve) => (loadScripts = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await wait;
+    await route.continue();
+  });
+  // The load event waits for the scripts.
+  await page.goto("/practice/javascript", { waitUntil: "commit" });
+  await expect(getMenu(page)).toBeDisabled();
+
+  loadScripts();
+  await expect(getMenu(page)).toBeEnabled();
+  await getMenu(page).selectOption("Senior");
+  await page.reload();
+  await expect(getMenu(page)).toHaveValue("senior");
+});
+
 test("a refresh keeps the level without a hydration warning", async ({
   page,
 }) => {
