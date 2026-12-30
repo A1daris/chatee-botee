@@ -46,6 +46,21 @@ jobs:
     name: Browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      # An empty database for each run. The same major version as on Neon.
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports:
+          - 5432:5432
+        # The steps start only when the database accepts connections.
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,6 +70,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Also after a failed test, so one run shows all failures.
+      - run: npm run test:e2e:db
+        if: ${{ !cancelled() }}
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

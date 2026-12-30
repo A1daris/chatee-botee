@@ -4,6 +4,8 @@ const baseURL = "http://localhost:3000";
 
 export default defineConfig({
   testDir: "./e2e",
+  // These need a database, see playwright.db.config.ts.
+  testIgnore: "**/*.db.spec.ts",
   reporter: [["list"], ["html", { open: "never" }]],
   use: { baseURL, trace: "retain-on-failure" },
   webServer: {
