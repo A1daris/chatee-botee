@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const MAX_MESSAGES = 10;
 export const MAX_MESSAGE_LENGTH = 4000;
-// Above any reply of 800 tokens, so it only stops made-up assistant messages.
+// Above any reply of 1,300 tokens, so it only stops made-up assistant messages.
 export const MAX_REPLY_LENGTH = 8000;
 
 const textPartSchema = z.object({ type: z.literal("text"), text: z.string() });

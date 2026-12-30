@@ -127,6 +127,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: unit tests cover a model that never answers, a stream that opens without text, a slow reply that has started and Stop during the wait, and the first two fail without the limit.
 - [x] **2.14 Checked eval ranges.** `evals/cases.ts` says that the answers are written by hand, but Claude wrote them and their score ranges. Correct the comment. Let a person check all 20, narrow the wide ranges, and say in the README who checked them.
   - Done when: no range is wider than two scores, and both models still have at least 90% in range.
+- [x] **2.15 One verdict.** The score and the feedback come from two AI calls, so they can disagree. Get both for a first answer from one call: first the judgment, then the feedback that follows from it. Send the score with the feedback, and keep `POST /api/score` for a reply without a valid score.
+  - Done when: the browser gets the score and the feedback from one request, no JSON reaches the user, and the eval passes for both models.
 
 ## Release 3: tests and CI
 
@@ -191,7 +193,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [ ] **4.7 Save messages (F12).** First change the privacy notice and the README: answers are saved, for how long, and that they can be deleted. Then add a `sessionId` to `POST /api/chat`. The browser creates it with `crypto.randomUUID()` for each new chat. Save the user's message before the AI call and the reply when the stream ends, also after Stop. Never log the text.
   - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
-- [ ] **4.8 Save the score.** Add the `sessionId` to `POST /api/score` and save the score in the session. A session keeps its first saved score, so a repeated request can't change it.
+- [ ] **4.8 Save the score.** Save the score that comes with the first reply in the session. Add the `sessionId` to `POST /api/score` too, for a reply without a score. A session keeps its first saved score, so a repeated request can't change it.
   - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.
 - [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
   - Done when: a refresh shows the same messages and score without a new AI request, a follow-up continues the chat, and the URL opened in another browser shows the 404 page.

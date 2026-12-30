@@ -9,8 +9,9 @@ import { useAnswerScore } from "@/components/use-answer-score";
 import { useChatScroll } from "@/components/use-chat-scroll";
 import { getChatErrorText } from "@/lib/chat-error";
 import { MAX_MESSAGES } from "@/lib/schemas/chat";
+import { scoreSchema } from "@/lib/schemas/score";
 import { isTouchScreen } from "@/lib/touch-screen";
-import { getMessageText } from "@/lib/ui-message";
+import { getMessageText, type ChatMessage } from "@/lib/ui-message";
 
 export function PracticeChat({
   questionId,
@@ -30,7 +31,7 @@ export function PracticeChat({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const {
-    scoring,
+    getScoring,
     previousScore,
     scoreFirstAnswer,
     retryScore,
@@ -44,7 +45,8 @@ export function PracticeChat({
     status,
     error,
     clearError,
-  } = useChat({
+  } = useChat<ChatMessage>({
+    dataPartSchemas: { score: scoreSchema },
     transport: new DefaultChatTransport({
       api: "/api/chat",
       prepareSendMessagesRequest: ({ messages }) => ({
@@ -62,6 +64,7 @@ export function PracticeChat({
     },
   });
 
+  const scoring = getScoring(messages);
   const isBusy = status === "submitted" || status === "streaming";
   const canSend = !isBusy && input.trim() !== "";
   const {
@@ -83,7 +86,7 @@ export function PracticeChat({
   // can't read the stronger answer while writing. Typed text stays in the form.
   function tryAgain() {
     if (isBusy || scoring?.state.status !== "done") return;
-    startNewAttempt();
+    startNewAttempt(scoring.state.score);
     setMessages([]);
     clearError();
     setFailedId(undefined);

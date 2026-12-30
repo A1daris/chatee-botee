@@ -4,7 +4,9 @@ import type { Score } from "@/lib/schemas/score";
 export interface EvalResult {
   evalCase: EvalCase;
   score: Score;
+  coveredPoints: number[];
   wrongStatements: string[];
+  feedback: string;
 }
 
 export function isAccepted({ evalCase, score }: EvalResult) {
@@ -12,7 +14,7 @@ export function isAccepted({ evalCase, score }: EvalResult) {
   return score.correctness >= min && score.correctness <= max;
 }
 
-/** A Markdown table with the summary first, for a person to read. */
+/** A table of the scores and then the feedback, for a person to read. */
 export function formatReport(model: string, results: EvalResult[]) {
   const accepted = results.filter(isAccepted).length;
   const rows = results.map((result) => {
@@ -41,5 +43,9 @@ export function formatReport(model: string, results: EvalResult[]) {
   const lines = [header, header.map(() => "---"), ...rows].map(
     (cells) => `| ${cells.join(" | ")} |`,
   );
-  return `### ${model}: ${accepted} of ${results.length} scores in the expected range\n\n${lines.join("\n")}\n`;
+  const feedback = results.map(
+    (result) =>
+      `#### ${result.evalCase.questionId}, ${result.evalCase.kind}: ${result.score.correctness}, covers ${result.coveredPoints.join(", ") || "nothing"}\n\n${result.feedback}`,
+  );
+  return `### ${model}: ${accepted} of ${results.length} scores in the expected range\n\n${lines.join("\n")}\n\n${feedback.join("\n\n")}\n`;
 }

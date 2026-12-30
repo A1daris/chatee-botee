@@ -17,10 +17,12 @@ test("Stop ends the feedback and keeps the partial text", async ({ page }) => {
 
   await page.getByRole("button", { name: "Stop" }).click();
 
-  // The score comes only after the feedback ends, so no more text can arrive.
-  await expect(page.getByRole("region", { name: "Score" })).toContainText(
-    FAKE_SCORE.fix,
-  );
+  // The button works only after the feedback ends, so no more text can arrive.
+  const scoreCard = page.getByRole("region", { name: "Score" });
+  await expect(
+    scoreCard.getByRole("button", { name: "Try again" }),
+  ).toBeEnabled();
+  await expect(scoreCard).toContainText(FAKE_SCORE.fix);
   await expect(partialFeedback).toBeVisible();
   await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
 });

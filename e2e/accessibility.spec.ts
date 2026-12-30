@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
 import { apiErrors } from "@/lib/api-error";
 
 const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -61,6 +62,8 @@ for (const [name, viewport] of [
       await expect(page.getByRole("region", { name: "Score" })).toContainText(
         "out of 5",
       );
+      // The score comes first, so wait for the end of the feedback too.
+      await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
       await expectNoViolations(page);
     });
 
@@ -74,6 +77,18 @@ for (const [name, viewport] of [
     });
 
     test("score error", async ({ page }) => {
+      // The app requests a score only if the feedback came without one.
+      const chunks = [
+        { type: "text-start", id: "1" },
+        { type: "text-delta", id: "1", delta: "Feedback without a score" },
+        { type: "text-end", id: "1" },
+      ];
+      await page.route("/api/chat", (route) =>
+        route.fulfill({
+          contentType: "text/event-stream",
+          body: chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join(""),
+        }),
+      );
       const message = await failRequests(page, "/api/score");
       await sendAnswer(page);
       await expect(page.getByRole("region", { name: "Score" })).toContainText(
