@@ -90,7 +90,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
 - [x] **1.24 Senior questions.** Replace the 17 most basic questions with problems from real work, where the user has to find a cause or weigh options. Add the topic Architecture with 8 questions for senior and lead roles. In each topic, senior questions come first.
   - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
-- [x] **1.25 README for reviewers.** Many visitors open the repository from a CV. Replace the screenshot with a senior question, and add a short section on the main technical decisions.
+- [x] **1.25 README update.** Many visitors read only the README. Replace the screenshot with a senior question, and add a short section on the main technical decisions.
   - Done when: the screenshot shows the live site with the current questions, and each decision matches the code.
 
 ## Release 2: score card
