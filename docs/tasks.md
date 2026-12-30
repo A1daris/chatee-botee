@@ -88,6 +88,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: on an iPhone in Safari, after three messages and with the keyboard open, the page scrolls up to the question and back down to the form; closing the keyboard leaves no empty space; new text scrolls into view, unless the user has scrolled up; and nothing but code scrolls sideways at 360 px.
 - [x] **1.23 Twelve questions per topic.** Add 5 questions to each topic, so each has 12. Write them in our own words, and check the key points against the MDN, React and TypeScript docs. Don't copy questions from other interview sites.
   - Done when: `npm run build` passes, the home page shows 12 questions for each topic, and "Next question" goes through all 12.
+- [x] **1.24 Senior questions.** Replace the 17 most basic questions with problems from real work, where the user has to find a cause or weigh options. Add the topic Architecture with 8 questions for senior and lead roles. In each topic, senior questions come first.
+  - Done when: `npm run build` passes, the home page shows 5 topics, and a unit test checks that each topic opens with a senior question.
 
 ## Release 2: score card
 

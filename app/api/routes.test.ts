@@ -113,9 +113,9 @@ const message = {
   role: "user",
   parts: [{ type: "text", text: "My secret answer" }],
 };
-const sendChat = (questionId = "js-this-1") =>
+const sendChat = (questionId = "js-request-race-1") =>
   postChat(request({ questionId, messages: [message] }));
-const sendScore = (questionId = "js-this-1") =>
+const sendScore = (questionId = "js-request-race-1") =>
   postScore(request({ questionId, answer: "My secret answer" }));
 
 const routes = [

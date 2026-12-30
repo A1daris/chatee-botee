@@ -1,16 +1,73 @@
 [
   {
-    "id": "js-event-loop-1",
+    "id": "js-long-task-1",
     "topic": "javascript",
-    "level": "middle",
-    "text": "What does this code print, and in what order? Explain why.",
-    "code": "setTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"script\");",
+    "level": "senior",
+    "text": "There are 50,000 rows, and the page freezes after the click. A colleague added the await to keep the page responsive. Does it help, and what would you do?",
+    "code": "button.addEventListener(\"click\", async () => {\n  for (const row of rows) {\n    updateTotals(row);\n    await Promise.resolve();\n  }\n});",
     "keyPoints": [
-      "It prints script, then promise, then timeout",
-      "Synchronous code runs first, until the call stack is empty",
-      "Promise callbacks are microtasks, and all microtasks run before the next task",
-      "The setTimeout callback is a task, so it runs last",
-      "A delay of 0 is a minimum delay, not a promise to run immediately"
+      "The await doesn't help: it continues in a microtask, and all microtasks run before the browser can paint or handle input",
+      "Split the work into parts and let the browser run between them, with scheduler.yield() or a promise around setTimeout",
+      "Pause after a time budget, for example every 50 ms, because a pause after each row makes the whole job much slower",
+      "Move heavy calculations that don't need the DOM to a Web Worker",
+      "Question the work itself: calculate only what the user sees, or do it on the server"
+    ]
+  },
+  {
+    "id": "js-lost-errors-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "Users see \"Saved\", but some items are missing, and the monitoring shows no error from this code. What is wrong, and how would you fix it?",
+    "code": "try {\n  items.forEach(async (item) => {\n    await saveItem(item);\n  });\n  showSuccess(\"Saved\");\n} catch (error) {\n  reportError(error);\n}",
+    "keyPoints": [
+      "forEach ignores the promises that the callback returns, so showSuccess() runs before the items are saved",
+      "The try/catch doesn't catch errors from the async callbacks, so they become unhandled promise rejections",
+      "Use for...of with await to save one by one, or await Promise.all() with map to save together",
+      "Use Promise.allSettled() when some items may fail, and tell the user which ones",
+      "A lint rule for unhandled promises, such as no-floating-promises or no-misused-promises, finds this mistake",
+      "Send unhandledrejection events to the monitoring, so errors like this don't stay hidden"
+    ]
+  },
+  {
+    "id": "js-token-refresh-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "An access token expires while a page sends ten requests. All ten get a 401, each one refreshes the token, and the user is logged out. Why does this happen, and how would you fix it?",
+    "keyPoints": [
+      "Often a refresh token works only once, so the first refresh makes it invalid and the other nine fail",
+      "Share one refresh: the first request starts it and keeps the promise, and the others wait for the same promise",
+      "Clear the shared promise when it ends, also after a failure, so a later refresh can start",
+      "Repeat each failed request only once with the new token, to avoid an endless loop",
+      "Log the user out only when the shared refresh is rejected, not after a network error",
+      "Several tabs can have the same problem; the Web Locks API or a BroadcastChannel can coordinate them"
+    ]
+  },
+  {
+    "id": "js-upload-queue-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "The user selects 200 files. Upload at most 5 at the same time, and one failed file must not stop the others. How would you design this?",
+    "keyPoints": [
+      "Promise.all() over all files starts 200 uploads at once, so it doesn't limit anything",
+      "Start 5 workers that each take the next file from a shared queue until it is empty",
+      "Groups of 5 are simpler but slower, because each group waits for its slowest file",
+      "Catch the error of each file and keep a result for each one, so the user can retry only the failed files",
+      "Retry automatically only for temporary errors, a few times and with a growing delay",
+      "Use an AbortController, so the user can cancel"
+    ]
+  },
+  {
+    "id": "js-undo-history-1",
+    "topic": "javascript",
+    "level": "senior",
+    "text": "An editor keeps every version of a large document in an array for undo. After an undo, the old version already contains the new changes. Why, and how would you fix it without copying the whole document each time?",
+    "keyPoints": [
+      "The array holds references to the same object, so a direct change is visible in every saved version",
+      "Create a new object for each change, and copy only the levels on the path to the changed part",
+      "The unchanged parts are shared between versions, so many versions need little extra memory",
+      "structuredClone() on each change also works, but it is slow and uses much memory for a large document",
+      "Another way is to save each change with the operation that reverts it, and not whole versions",
+      "Limit the length of the history"
     ]
   },
   {
@@ -23,48 +80,6 @@
       "Typical causes are event listeners, timers, subscriptions and caches that are never cleaned up",
       "Compare heap snapshots in the browser's memory tools and look at what retains the objects",
       "Fix it by removing the listener, clearing the timer, unsubscribing or limiting the cache"
-    ]
-  },
-  {
-    "id": "js-this-1",
-    "topic": "javascript",
-    "level": "middle",
-    "text": "This code runs in an ES module. What do user.regular(), user.arrow() and regular() return, and why?",
-    "code": "const user = {\n  name: \"Ada\",\n  regular() { return this?.name; },\n  arrow: () => this?.name,\n};\nconst { regular } = user;",
-    "keyPoints": [
-      "user.regular() returns \"Ada\", and the other two return undefined",
-      "In a regular function, this depends on how the function is called, not where it is written",
-      "A method call sets this to the object before the dot; call, apply and bind set it explicitly; new sets it to the new object",
-      "In a plain call, this is undefined in strict mode and the global object otherwise",
-      "An arrow function has no this of its own and uses the one from the surrounding scope",
-      "Passing a method as a callback loses its object; fix it with bind or an arrow function"
-    ]
-  },
-  {
-    "id": "js-debounce-throttle-1",
-    "topic": "javascript",
-    "level": "middle",
-    "text": "What is the difference between debounce and throttle? Which one would you use for a search field and which for a scroll handler, and how would you write debounce?",
-    "keyPoints": [
-      "Debounce waits until the calls stop for a set time, then runs once",
-      "Throttle runs at most once in each time interval while the calls continue",
-      "Debounce fits a search field, and throttle fits a scroll handler that needs regular updates",
-      "Debounce keeps a timer id in a closure, clears it on every call and starts a new timer",
-      "Pass the arguments on, and cancel the timer when it is no longer needed"
-    ]
-  },
-  {
-    "id": "js-async-errors-1",
-    "topic": "javascript",
-    "level": "middle",
-    "text": "These three requests don't depend on each other. How would you make this code faster, and what happens in your version when one request fails?",
-    "code": "const user = await fetch(\"/api/user\");\nconst posts = await fetch(\"/api/posts\");\nconst tags = await fetch(\"/api/tags\");",
-    "keyPoints": [
-      "Awaiting the requests one by one is slower, because each waits for the one before it",
-      "Start them together with Promise.all, which rejects as soon as one of them rejects",
-      "Promise.all doesn't cancel the other requests; use an AbortController for that",
-      "Promise.allSettled gives the result of every request, so the page can show partial data",
-      "fetch doesn't reject for a 404 or a 500, so check response.ok"
     ]
   },
   {
@@ -91,50 +106,6 @@
       "ES module imports are live bindings, while CommonJS gives you the value of module.exports",
       "Modules with side effects are harder to remove; the sideEffects field in package.json helps the bundler",
       "Dynamic import() loads a module on demand and lets the bundler split the code"
-    ]
-  },
-  {
-    "id": "js-equality-1",
-    "topic": "javascript",
-    "level": "middle",
-    "text": "What does each line print, and why? Which comparison operator would you use by default?",
-    "code": "console.log(0 == \"\");\nconsole.log(null == undefined);\nconsole.log(null == 0);\nconsole.log(NaN === NaN);",
-    "keyPoints": [
-      "It prints true, true, false, false",
-      "=== compares without converting types, while == converts the values when their types differ",
-      "In 0 == \"\", the empty string becomes the number 0",
-      "null and undefined are loosely equal to each other but not to 0",
-      "NaN isn't equal to anything, not even to itself, so use Number.isNaN()",
-      "Use === by default; value == null is a common short check for null and undefined"
-    ]
-  },
-  {
-    "id": "js-hoisting-1",
-    "topic": "javascript",
-    "level": "middle",
-    "text": "What happens when this code runs, and why? How do var, let and const differ?",
-    "code": "console.log(count);\nvar count = 1;\n\nconsole.log(total);\nlet total = 2;",
-    "keyPoints": [
-      "The first line prints undefined, because a var declaration is hoisted and starts as undefined",
-      "The second console.log throws a ReferenceError, because total can't be used before its declaration runs (the temporal dead zone)",
-      "var has function scope, while let and const have block scope",
-      "A const variable can't be reassigned, but the object it holds can still change",
-      "Use const by default, let when the value must change, and avoid var"
-    ]
-  },
-  {
-    "id": "js-copying-1",
-    "topic": "javascript",
-    "level": "middle",
-    "text": "What does original contain after this code, and why? How would you make a copy that is fully independent?",
-    "code": "const original = { name: \"Ann\", address: { city: \"Rome\" } };\nconst copy = { ...original };\n\ncopy.name = \"Bob\";\ncopy.address.city = \"Oslo\";",
-    "keyPoints": [
-      "original.name is still \"Ann\", but original.address.city is now \"Oslo\"",
-      "Spread makes a shallow copy, so both objects share the same nested address object",
-      "structuredClone() makes a deep copy and also supports dates, maps and circular references",
-      "structuredClone() throws an error for functions and DOM nodes",
-      "JSON.parse(JSON.stringify(value)) loses undefined and functions, and turns dates into strings",
-      "For a state update, copy only the levels that change"
     ]
   },
   {
@@ -166,15 +137,86 @@
     ]
   },
   {
-    "id": "ts-unknown-any-1",
-    "topic": "typescript",
+    "id": "js-debounce-throttle-1",
+    "topic": "javascript",
     "level": "middle",
-    "text": "What is the difference between unknown and any? Which one would you use for the result of JSON.parse(), and why?",
+    "text": "What is the difference between debounce and throttle? Which one would you use for a search field and which for a scroll handler, and how would you write debounce?",
     "keyPoints": [
-      "Any value can be assigned to both types",
-      "any turns off type checking for the value, and this spreads to the code that uses it",
-      "unknown must be narrowed or checked before it is used",
-      "JSON.parse() returns any, so treat the result as unknown and validate it at runtime"
+      "Debounce waits until the calls stop for a set time, then runs once",
+      "Throttle runs at most once in each time interval while the calls continue",
+      "Debounce fits a search field, and throttle fits a scroll handler that needs regular updates",
+      "Debounce keeps a timer id in a closure, clears it on every call and starts a new timer",
+      "Pass the arguments on, and cancel the timer when it is no longer needed"
+    ]
+  },
+  {
+    "id": "js-async-errors-1",
+    "topic": "javascript",
+    "level": "middle",
+    "text": "These three requests don't depend on each other. How would you make this code faster, and what happens in your version when one request fails?",
+    "code": "const user = await fetch(\"/api/user\");\nconst posts = await fetch(\"/api/posts\");\nconst tags = await fetch(\"/api/tags\");",
+    "keyPoints": [
+      "Awaiting the requests one by one is slower, because each waits for the one before it",
+      "Start them together with Promise.all, which rejects as soon as one of them rejects",
+      "Promise.all doesn't cancel the other requests; use an AbortController for that",
+      "Promise.allSettled gives the result of every request, so the page can show partial data",
+      "fetch doesn't reject for a 404 or a 500, so check response.ok"
+    ]
+  },
+  {
+    "id": "ts-api-boundary-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "This code compiles in strict mode, but in production it throws \"Cannot read properties of undefined\". How is that possible, and how would you prevent it in the whole app?",
+    "code": "const user: User = await response.json();\nshowCity(user.address.city);",
+    "keyPoints": [
+      "response.json() returns any, so the annotation is a promise from the developer that nothing checks",
+      "Types are removed during the build, so they can't protect the app from wrong data at runtime",
+      "Validate data where it enters the app, for example with a Zod schema, and derive the type from the schema",
+      "Decide what happens with wrong data: show an error state and report it, instead of failing later in another place",
+      "Types generated from the API's schema show contract changes during the build, but they don't check the real response"
+    ]
+  },
+  {
+    "id": "ts-strict-migration-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "You join a project with 300,000 lines of TypeScript and no strict mode. How would you turn it on while the team keeps releasing features?",
+    "keyPoints": [
+      "Turning everything on at once gives thousands of errors, so do it in steps",
+      "Turn on one option at a time; strictNullChecks finds the most real bugs but also needs the most work",
+      "Make sure that new code is strict from the first day, and let CI stop new errors, for example with a list of the known ones",
+      "Start with shared code and the modules that change often, not with old code that nobody touches",
+      "any and ! only hide the errors; @ts-expect-error is better, because it reports when it is no longer needed",
+      "Agree on the plan with the team and show the progress, for example the number of errors left"
+    ]
+  },
+  {
+    "id": "ts-slow-types-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "In a large monorepo the editor is slow, and the type check takes 4 minutes. How would you find the cause, and what would you change?",
+    "keyPoints": [
+      "Measure first: tsc --extendedDiagnostics shows where the time goes, and --generateTrace shows the slow types",
+      "Typical causes are very large unions, deep conditional types and big inferred types",
+      "Explicit return types and interfaces with extends are often cheaper than inferred types and large intersections",
+      "Use incremental builds and project references, so only the changed packages and the ones that depend on them are checked",
+      "skipLibCheck saves the time for checking declaration files",
+      "Let a fast tool build the code, and run the type check as a separate job in CI"
+    ]
+  },
+  {
+    "id": "ts-component-props-1",
+    "topic": "typescript",
+    "level": "senior",
+    "text": "How would you type a Button component that renders a link when it gets href and a button otherwise, so that wrong combinations, such as href with disabled, are compile errors?",
+    "keyPoints": [
+      "Use a union of two props types, one for the link and one for the button",
+      "Take the native props from React, for example with ComponentProps<\"a\"> and ComponentProps<\"button\">, and add your own",
+      "Forbid the wrong props with an optional never, for example disabled?: never in the link type and href?: never in the button type",
+      "In the component, a check of href narrows the props to one of the two types",
+      "One type with only optional props would accept combinations that make no sense",
+      "Two separate components can be the simpler choice, when the types get hard to read"
     ]
   },
   {
@@ -187,46 +229,6 @@
       "Each state has only its own fields, so impossible combinations can't be written",
       "Checking the shared field narrows the type to one state",
       "An exhaustive check with never gives a compile error when a new state is not handled"
-    ]
-  },
-  {
-    "id": "ts-type-interface-1",
-    "topic": "typescript",
-    "level": "middle",
-    "text": "What is the difference between a type alias and an interface? When would you choose each one?",
-    "keyPoints": [
-      "Both can describe the shape of an object, and a class can implement both",
-      "Only a type alias can name unions, tuples, primitives and mapped or conditional types",
-      "Interfaces with the same name merge, which is useful for extending types from a library",
-      "An interface uses extends and reports conflicts there; a type alias combines types with an intersection",
-      "For plain object shapes either works, so follow one convention in the project"
-    ]
-  },
-  {
-    "id": "ts-generics-1",
-    "topic": "typescript",
-    "level": "middle",
-    "text": "How would you type this function, so that the result has the exact type of the chosen property? When does a function need a generic type parameter?",
-    "code": "function getValue(object, key) {\n  return object[key];\n}",
-    "keyPoints": [
-      "Use a generic when types are related, for example when the return type depends on an argument",
-      "Use one type parameter for the object and one for the key, where the key extends keyof the object type",
-      "The return type is the indexed access type T[K], so each key gives its exact type",
-      "TypeScript usually infers the type arguments from the call",
-      "A type parameter that is used only once usually isn't needed"
-    ]
-  },
-  {
-    "id": "ts-utility-types-1",
-    "topic": "typescript",
-    "level": "middle",
-    "text": "You have a User type. How would you derive the types for creating a user without an id, and for updating only some fields? Why derive them and not write them by hand?",
-    "keyPoints": [
-      "Omit<User, 'id'> gives the type for creating a user",
-      "Partial makes fields optional, so Partial<Omit<User, 'id'>> fits an update",
-      "Pick selects a few fields, which is clearer when only some may be updated",
-      "Derived types follow the source type, so they don't get out of step when it changes",
-      "These types exist only at compile time, so data from outside still needs a runtime check"
     ]
   },
   {
@@ -253,20 +255,6 @@
       "Two aliases of string are the same type, so the compiler doesn't catch the mix-up",
       "A branded type adds a unique marker to the string type, so the two ids are no longer compatible",
       "Create branded values in one place, such as a validation function, because it needs an assertion or a schema"
-    ]
-  },
-  {
-    "id": "ts-narrowing-1",
-    "topic": "typescript",
-    "level": "middle",
-    "text": "What is type narrowing? Which checks can narrow a union type, and when would you write your own type guard?",
-    "keyPoints": [
-      "Narrowing means that TypeScript uses a check in the code to give a value a more specific type in that branch",
-      "Built-in checks are typeof, instanceof, in, equality checks and a shared literal property",
-      "typeof null is \"object\", so null needs its own check",
-      "A custom type guard returns value is SomeType and makes a longer check reusable",
-      "TypeScript trusts a custom type guard, so a wrong check inside it gives a wrong type",
-      "For data from outside the app, a schema library such as Zod checks the shape and gives the type"
     ]
   },
   {
@@ -311,28 +299,88 @@
     ]
   },
   {
-    "id": "ts-enums-1",
+    "id": "ts-generics-1",
     "topic": "typescript",
     "level": "middle",
-    "text": "What are the downsides of a TypeScript enum? What would you use for a fixed set of values, and why?",
+    "text": "How would you type this function, so that the result has the exact type of the chosen property? When does a function need a generic type parameter?",
+    "code": "function getValue(object, key) {\n  return object[key];\n}",
     "keyPoints": [
-      "An enum creates a JavaScript object at runtime, while types are removed from the output",
-      "Tools that only remove types can't run a file with an enum",
-      "A numeric enum accepts any value of type number, so it is less safe than it looks",
-      "A union of string literals has no runtime code and accepts plain strings",
-      "When the values are also needed at runtime, use an object or array with as const and derive the type from it"
+      "Use a generic when types are related, for example when the return type depends on an argument",
+      "Use one type parameter for the object and one for the key, where the key extends keyof the object type",
+      "The return type is the indexed access type T[K], so each key gives its exact type",
+      "TypeScript usually infers the type arguments from the call",
+      "A type parameter that is used only once usually isn't needed"
     ]
   },
   {
-    "id": "react-keys-1",
-    "topic": "react",
+    "id": "ts-narrowing-1",
+    "topic": "typescript",
     "level": "middle",
-    "text": "Why does React need keys when you render a list? What can go wrong if you use the array index as the key?",
+    "text": "What is type narrowing? Which checks can narrow a union type, and when would you write your own type guard?",
     "keyPoints": [
-      "Keys tell React which item is which between renders",
-      "Keys must be unique among siblings and stay the same between renders",
-      "With index keys, state and input values can move to the wrong item after an insert, a delete or a reorder",
-      "Index keys are acceptable only for a list that never changes order and whose items have no state"
+      "Narrowing means that TypeScript uses a check in the code to give a value a more specific type in that branch",
+      "Built-in checks are typeof, instanceof, in, equality checks and a shared literal property",
+      "typeof null is \"object\", so null needs its own check",
+      "A custom type guard returns value is SomeType and makes a longer check reusable",
+      "TypeScript trusts a custom type guard, so a wrong check inside it gives a wrong type",
+      "For data from outside the app, a schema library such as Zod checks the shape and gives the type"
+    ]
+  },
+  {
+    "id": "react-lost-row-state-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "Each row has a unique, stable key, but after the user sorts the list, the wrong row is open. Why, and how would you fix it? When would the key be the cause of a similar bug?",
+    "code": "orders.map((order, index) => (\n  <OrderRow\n    key={order.id}\n    order={order}\n    isExpanded={expandedIndex === index}\n    onToggle={() => setExpandedIndex(index)}\n  />\n))",
+    "keyPoints": [
+      "The key is fine here: the parent saves the position of the open row, and after sorting another order has that position",
+      "Save the id of the open order and compare expandedId === order.id",
+      "The id also stays right when rows are filtered, added or deleted",
+      "The key would be the cause if it were the index: React would then keep a row's own state at the same position",
+      "A random key creates each row again on every render, which loses its state and focus",
+      "The key must be on the element that map returns, not on an element inside it"
+    ]
+  },
+  {
+    "id": "react-context-splitting-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "One context holds the user, the theme and the shopping cart. Each change of the cart renders almost the whole app again. How would you prove it, and how would you fix it?",
+    "keyPoints": [
+      "The React Profiler shows which components render after a cart change and why",
+      "Every component that reads the context renders when its value changes, and memo doesn't stop that",
+      "Split the context by how often the data changes, for example the theme and the cart",
+      "Keep the value stable, with useMemo or the React Compiler, so a render of the provider alone changes nothing",
+      "A store with selectors, such as Zustand or Redux, lets a component subscribe to only the part it needs",
+      "Data from the server often belongs in a query cache and not in a context"
+    ]
+  },
+  {
+    "id": "react-optimistic-update-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "A Like button changes at once, before the server answers. What can go wrong, and how would you design it?",
+    "keyPoints": [
+      "When the request fails, go back to the value from the server and tell the user",
+      "After fast clicks, responses can arrive in a different order, so an old one must not replace a newer state",
+      "Send the wanted state, such as liked: true, and not \"toggle\", so a repeated request does no harm",
+      "After success, use the server's value, because other users change the number of likes too",
+      "useOptimistic in React or a query library can handle the temporary value and the way back",
+      "Don't use it when a wrong success message is serious, such as for a payment"
+    ]
+  },
+  {
+    "id": "react-large-form-1",
+    "topic": "react",
+    "level": "senior",
+    "text": "A form has 80 fields with live validation, and typing feels slow. How would you find the reason, and how would you structure the form?",
+    "keyPoints": [
+      "Use the React Profiler first; a typical reason is one state object in the parent, so each key press renders all fields",
+      "Keep the state close to each field, or use uncontrolled inputs or a form library that updates only the changed field",
+      "Validate the changed field while the user types or leaves it, and the whole form on submit",
+      "Use one schema for the rules, and check the data again on the server",
+      "Delay expensive parts, such as a preview, with useDeferredValue",
+      "Connect each error message to its field, and move the focus to the first error after a failed submit"
     ]
   },
   {
@@ -346,47 +394,6 @@
       "Put logic caused by a user action in the event handler",
       "Reset the state of a component with a key instead of an effect",
       "Unneeded effects cause extra renders and can show stale values for a moment"
-    ]
-  },
-  {
-    "id": "react-state-updates-1",
-    "topic": "react",
-    "level": "middle",
-    "text": "The count is 0. What is it after one click, and why? How would you change the code so that one click adds 3?",
-    "code": "function handleClick() {\n  setCount(count + 1);\n  setCount(count + 1);\n  setCount(count + 1);\n}",
-    "keyPoints": [
-      "After one click the count is 1",
-      "State is a snapshot: count has the same value during the whole handler",
-      "All three calls ask for the same new value",
-      "React batches the updates and renders after the handler finishes",
-      "The updater form, setCount(c => c + 1), uses the latest queued value, so the count goes up by 3",
-      "Reading count right after the setter still gives the old value"
-    ]
-  },
-  {
-    "id": "react-controlled-inputs-1",
-    "topic": "react",
-    "level": "middle",
-    "text": "What is the difference between a controlled and an uncontrolled input? When would you choose each one?",
-    "keyPoints": [
-      "A controlled input gets its value from state and updates it in onChange",
-      "An uncontrolled input keeps its value in the DOM; read it with a ref or FormData, and set the start value with defaultValue",
-      "Controlled inputs fit live validation, formatting or a UI that depends on the value",
-      "Uncontrolled inputs need less code and fewer renders, and file inputs are always uncontrolled",
-      "Changing the value from undefined to a string switches the mode and gives a warning"
-    ]
-  },
-  {
-    "id": "react-context-1",
-    "topic": "react",
-    "level": "middle",
-    "text": "What problem does React context solve? What are its downsides, and what would you try before using it?",
-    "keyPoints": [
-      "Context passes a value to deep components without passing props through every level",
-      "Every component that reads the context renders again when its value changes",
-      "A new object as the value on every render causes extra renders; split the context or keep the value stable",
-      "Try passing props or passing components as children first",
-      "Context shares a value but doesn't manage state; it fits values that change rarely, such as a theme or the current user"
     ]
   },
   {
@@ -428,21 +435,6 @@
       "Add key={userId} to ProfileForm, so React removes the old form and creates a new one with fresh state",
       "Resetting the state in an effect is worse, because the form first renders with the old draft",
       "If the draft must not be lost, keep the drafts in a parent component or a store, by user id"
-    ]
-  },
-  {
-    "id": "react-stale-closure-1",
-    "topic": "react",
-    "level": "middle",
-    "text": "The initial value of seconds is 0. What does the user see on the screen over time, and why? How would you fix it?",
-    "code": "useEffect(() => {\n  const id = setInterval(() => {\n    setSeconds(seconds + 1);\n  }, 1000);\n  return () => clearInterval(id);\n}, []);",
-    "keyPoints": [
-      "The number changes to 1 and then stays at 1",
-      "The effect runs only after the first render, so its callback always sees seconds as 0",
-      "Use an updater function: setSeconds((current) => current + 1)",
-      "Adding seconds to the dependencies also works, but it restarts the interval after each change",
-      "The lint rule for hook dependencies finds this mistake",
-      "The cleanup function stops the interval when the component is removed"
     ]
   },
   {
@@ -488,16 +480,75 @@
     ]
   },
   {
-    "id": "browser-rendering-1",
-    "topic": "browser",
+    "id": "react-stale-closure-1",
+    "topic": "react",
     "level": "middle",
-    "text": "What does the browser do between receiving the HTML and showing pixels on the screen? Which steps run again when you change an element's width, and which when you change its transform?",
+    "text": "The initial value of seconds is 0. What does the user see on the screen over time, and why? How would you fix it?",
+    "code": "useEffect(() => {\n  const id = setInterval(() => {\n    setSeconds(seconds + 1);\n  }, 1000);\n  return () => clearInterval(id);\n}, []);",
     "keyPoints": [
-      "HTML becomes the DOM and CSS becomes the CSSOM; together they form the render tree",
-      "Then come layout, paint and compositing",
-      "A change of width usually needs layout, paint and compositing",
-      "A change of transform doesn't need layout, and often needs only compositing",
-      "CSS blocks rendering, and scripts without defer or async block HTML parsing"
+      "The number changes to 1 and then stays at 1",
+      "The effect runs only after the first render, so its callback always sees seconds as 0",
+      "Use an updater function: setSeconds((current) => current + 1)",
+      "Adding seconds to the dependencies also works, but it restarts the interval after each change",
+      "The lint rule for hook dependencies finds this mistake",
+      "The cleanup function stops the interval when the component is removed"
+    ]
+  },
+  {
+    "id": "browser-stale-chunks-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "After each release, some users see a blank page and the error \"Failed to fetch dynamically imported module\". Why does this happen, and how would you prevent it?",
+    "keyPoints": [
+      "An open tab still runs the old version and asks for old files with a hash in the name, which the release has deleted",
+      "Keep the files of the last releases on the server or CDN for some time",
+      "Send no-cache for the HTML, so a new visit gets the new file names, and cache the hashed files for a long time",
+      "Catch the failed import and reload the page once, without an endless loop and without losing the user's input",
+      "The app can also check for a new version and offer a reload at a good moment",
+      "Report these errors with the release number, because other causes, such as a bad network, look the same"
+    ]
+  },
+  {
+    "id": "browser-field-inp-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "Your monitoring says that INP is 600 ms on the product page, but on your laptop everything is fast. How would you find the cause and prove that your fix works?",
+    "keyPoints": [
+      "INP comes from real users, who often have slower devices; it is judged at the 75th percentile",
+      "Collect which element and which interaction were slow, for example with the web-vitals library, and split the data by page and device",
+      "Reproduce it on a mid-range phone or with CPU throttling, and record it in the performance panel",
+      "INP has three parts: the wait before the handler, the handler itself and the time until the next paint",
+      "Typical fixes are splitting long tasks, delaying third-party scripts and updating fewer DOM elements",
+      "Compare the real user data before and after the release, because a lab test alone doesn't prove the fix"
+    ]
+  },
+  {
+    "id": "browser-session-migration-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "A security review says that your app must not keep its access token in localStorage. The team suggests an HttpOnly cookie. What gets better, which new risks appear, and how would you migrate?",
+    "keyPoints": [
+      "Any script on the page can read localStorage, so an XSS attack can steal the token and use it elsewhere",
+      "JavaScript can't read an HttpOnly cookie, but an XSS attack can still send requests from the open page",
+      "The browser adds the cookie by itself, so the app needs protection from CSRF: SameSite, and a token or a check of the Origin header",
+      "Set Secure, a narrow scope and a short lifetime",
+      "An API on another site makes cookies harder; a small backend on the same site can hold the tokens",
+      "During the migration the server accepts both ways for some time, and then the old tokens are removed"
+    ]
+  },
+  {
+    "id": "browser-third-party-scripts-1",
+    "topic": "browser",
+    "level": "senior",
+    "text": "Marketing wants to add five third-party scripts to the checkout page. What do you ask them, and how do you limit the risk?",
+    "keyPoints": [
+      "Ask which decision each script supports, who owns it and when it will be removed",
+      "A script on the page can read everything on it, including the payment form, so keep scripts off that step if possible",
+      "Third-party scripts use the main thread and the network, so measure the page with and without them",
+      "Load them after the important content, and only after consent where the law needs it",
+      "A Content Security Policy limits where scripts come from and where they can send data",
+      "A sandboxed iframe or sending the data from the server gives a script less access",
+      "Subresource Integrity helps only for files that don't change"
     ]
   },
   {
@@ -511,45 +562,6 @@
       "The server answers with the Access-Control-Allow headers, and requests with credentials need an exact origin, not a wildcard",
       "The browser enforces CORS, so it doesn't replace authentication or stop calls from other clients",
       "CORS alone doesn't prevent CSRF, because simple requests are still sent"
-    ]
-  },
-  {
-    "id": "browser-storage-1",
-    "topic": "browser",
-    "level": "middle",
-    "text": "Compare cookies, localStorage and sessionStorage. Where would you keep a login session, and why?",
-    "keyPoints": [
-      "Cookies are sent to the server with matching requests and hold about 4 KB each",
-      "localStorage stays until it is cleared, and sessionStorage lasts for one tab; neither is sent to the server",
-      "Any script on the page can read web storage, so an XSS attack can steal a token from it",
-      "Keep a session in a cookie with HttpOnly, Secure and SameSite",
-      "Cookies need protection from CSRF, and SameSite helps with it"
-    ]
-  },
-  {
-    "id": "browser-event-delegation-1",
-    "topic": "browser",
-    "level": "middle",
-    "text": "What are the phases of a DOM event? How would you handle clicks on 1,000 rows of a table without adding 1,000 listeners?",
-    "keyPoints": [
-      "An event goes down in the capture phase, reaches the target and then bubbles up",
-      "With event delegation, one listener on the parent handles the clicks of all rows",
-      "Find the row with event.target.closest(), because the target can be an element inside the row",
-      "Delegation also works for rows that are added later",
-      "Some events, such as focus and blur, don't bubble; use focusin and focusout"
-    ]
-  },
-  {
-    "id": "browser-http-cache-1",
-    "topic": "browser",
-    "level": "middle",
-    "text": "How would you set up HTTP caching for a site's HTML and for its JavaScript files, so that visits are fast and a new release appears at once?",
-    "keyPoints": [
-      "Put a content hash in the names of JavaScript and CSS files, so a new version has a new URL",
-      "Cache the hashed files for a long time, with max-age of one year and immutable",
-      "Send no-cache for the HTML, so the browser checks it with the server before each use",
-      "no-cache allows storing with a check, while no-store forbids storing",
-      "With an ETag, the server can answer 304 Not Modified without sending the file again"
     ]
   },
   {
@@ -582,19 +594,6 @@
     ]
   },
   {
-    "id": "browser-script-loading-1",
-    "topic": "browser",
-    "level": "middle",
-    "text": "What is the difference between a normal script, async and defer? Which one would you use for the app's own code, and which for analytics?",
-    "keyPoints": [
-      "A normal script stops HTML parsing while it is downloaded and run",
-      "async downloads the script during parsing and runs it as soon as it is ready, so the order isn't guaranteed",
-      "defer downloads the script during parsing and runs it after the HTML is parsed, in document order",
-      "Scripts with type=\"module\" are deferred by default",
-      "Use defer or a module for the app's code, and async for an independent script such as analytics"
-    ]
-  },
-  {
     "id": "browser-csrf-1",
     "topic": "browser",
     "level": "senior",
@@ -623,6 +622,19 @@
     ]
   },
   {
+    "id": "browser-http-cache-1",
+    "topic": "browser",
+    "level": "middle",
+    "text": "How would you set up HTTP caching for a site's HTML and for its JavaScript files, so that visits are fast and a new release appears at once?",
+    "keyPoints": [
+      "Put a content hash in the names of JavaScript and CSS files, so a new version has a new URL",
+      "Cache the hashed files for a long time, with max-age of one year and immutable",
+      "Send no-cache for the HTML, so the browser checks it with the server before each use",
+      "no-cache allows storing with a check, while no-store forbids storing",
+      "With an ETag, the server can answer 304 Not Modified without sending the file again"
+    ]
+  },
+  {
     "id": "browser-images-1",
     "topic": "browser",
     "level": "middle",
@@ -648,6 +660,119 @@
       "The dialog needs a name, for example with aria-labelledby that points to its heading",
       "A custom dialog needs role=\"dialog\", aria-modal=\"true\" and its own code for focus and Escape",
       "Test it with a keyboard and a real screen reader, because automatic checks don't find every problem"
+    ]
+  },
+  {
+    "id": "arch-micro-frontends-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "25 developers work on one large React app, and releases are slow. Someone suggests micro-frontends. When would you agree, and what would you try first?",
+    "keyPoints": [
+      "Micro-frontends solve a team problem, independent releases, and they don't make the pages faster",
+      "First find out why releases are slow: a slow CI, long reviews, one shared release or unclear ownership",
+      "Clear module borders, code owners and feature flags in one app are cheaper, and often enough",
+      "They make sense when several teams own separate parts of the business and need their own release",
+      "The price is shared dependencies, a consistent UI, harder testing and more infrastructure",
+      "Split by business area and not by technical layer, and start with one part"
+    ]
+  },
+  {
+    "id": "arch-shared-dependencies-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "Several micro-frontends share one copy of React through Module Federation. One team wants to move to the next major version. What can break, and how would you plan the upgrade?",
+    "keyPoints": [
+      "As a singleton, only one version runs on the page, and it is the highest one that any part provides",
+      "So the upgrade of one team can change the version for all the others; by default they get only a warning in the console",
+      "strictVersion turns a wrong version into an error, which is easier to notice in a test",
+      "Two copies of React on one page are a risk too: hooks and context don't work between them",
+      "First make every part work with both versions, then switch all of them together",
+      "Test the combined page with the real versions, not only each part alone",
+      "Share as few dependencies as possible"
+    ]
+  },
+  {
+    "id": "arch-legacy-migration-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "You have to move a seven-year-old app to React, and the business still needs new features every month. What is your plan?",
+    "keyPoints": [
+      "Avoid a full rewrite: it brings nothing to users for a long time, and the old app keeps changing",
+      "Move step by step, with the old and the new pages behind the same address",
+      "Start with a small but real page, then choose the order by value and risk",
+      "Share the login, the navigation and the design, so users don't notice the border",
+      "Protect the main flows with browser tests and monitoring, and keep a quick way back",
+      "Agree that new features go only into the new code, delete the old code, and show how much is left"
+    ]
+  },
+  {
+    "id": "arch-performance-budget-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "The app gets a little slower with every release, but no single change looks bad. How would you stop this as a lead?",
+    "keyPoints": [
+      "Set limits for what users feel, such as LCP and INP, and for the size of the JavaScript on each page",
+      "Check the size in CI on every pull request, so the author sees the cost before the merge",
+      "Watch the data of real users by release, because lab tests miss slow devices and networks",
+      "Start from today's numbers and lower the limits step by step",
+      "Agree what happens over the limit: remove something, improve it or accept it with a reason and an owner",
+      "Connect speed to a business number, such as completed orders, so the work gets time in the plan"
+    ]
+  },
+  {
+    "id": "arch-state-placement-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "A new app has a lot of server data, filters, a form with several steps and a theme. Where would you keep each kind of state, and why?",
+    "keyPoints": [
+      "Server data belongs in a query cache or in Server Components, with clear rules for when it is loaded again",
+      "Filters, sorting and the page number belong in the URL, so a link, a refresh and the back button work",
+      "The form's state stays in the form; save a draft if losing it would hurt the user",
+      "Keep other UI state as close as possible to the components that use it",
+      "Use context or a store only for client state that distant parts need, such as the theme",
+      "Don't keep the same data in two places, and calculate what can be calculated"
+    ]
+  },
+  {
+    "id": "arch-breaking-change-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "Five teams use your component library. You must change the API of the Button, which they use in 400 places. How would you do it?",
+    "keyPoints": [
+      "Look at how the teams use it first, and discuss the change with them early",
+      "Add the new API next to the old one in a minor version, so nobody has to change at once",
+      "Mark the old API as deprecated, with a lint rule or a warning and an example of the new code",
+      "Write a codemod that changes most of the 400 places automatically",
+      "Remove the old API only in a major version, after an agreed date and when its use is close to zero",
+      "Visual and accessibility tests protect the components during the change"
+    ]
+  },
+  {
+    "id": "arch-risky-release-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "You are going to replace the checkout of an online shop. How would you limit the risk before, during and after the release?",
+    "keyPoints": [
+      "Put the new checkout behind a feature flag, so deploying the code and showing it to users are separate steps",
+      "Start with the team, then a small part of the users, and grow step by step",
+      "Decide before the release which numbers you watch, such as errors, completed orders and speed, and when you stop",
+      "Make it possible to go back in minutes, without a new deploy",
+      "Both versions must work with the same API and data, also for a user who has already started a checkout",
+      "Test both states of the flag, and delete the flag and the old code at the end"
+    ]
+  },
+  {
+    "id": "arch-incident-1",
+    "topic": "architecture",
+    "level": "senior",
+    "text": "One hour after a release, errors are three times higher, and nobody in the team can reproduce them. You are responsible. What do you do in the first hour, and what do you do in the next days?",
+    "keyPoints": [
+      "Limit the damage first: roll back or turn off the feature flag, before you know the exact cause",
+      "Find the common part: the release, browser, page, country or type of user",
+      "Tell the affected teams what is known and when the next update comes",
+      "Use source maps, logs and session recordings to find the cause",
+      "Add a test or an alert that would have found the problem earlier",
+      "Hold a review without blame, with a few actions that have an owner and a date"
     ]
   }
 ]

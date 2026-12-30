@@ -10,7 +10,7 @@ test("a user gets feedback and a score for an answer", async ({ page }) => {
   // 2. Check that the question is visible.
   await expect(
     page.getByRole("heading", {
-      name: "What does this code print, and in what order? Explain why.",
+      name: "There are 50,000 rows, and the page freezes after the click.",
     }),
   ).toBeVisible();
 
