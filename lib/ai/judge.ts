@@ -1,6 +1,6 @@
 import { generateText, Output, type LanguageModel } from "ai";
 import { AI_TIMEOUT_MS } from "@/lib/ai/errors";
-import { scoreInstructions } from "@/lib/ai/prompts";
+import { scoreInstructions, scorePrompt } from "@/lib/ai/prompts";
 import type { Question } from "@/lib/schemas/question";
 import { judgmentSchema, type Judgment } from "@/lib/schemas/score";
 
@@ -15,7 +15,7 @@ export async function judgeAnswer(
   const { output } = await generateText({
     model,
     instructions: scoreInstructions(question),
-    prompt: answer,
+    prompt: scorePrompt(answer),
     output: Output.object({ schema: judgmentSchema }),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0,

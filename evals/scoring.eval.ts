@@ -46,6 +46,12 @@ test(`${model.modelId} scores the saved answers like a person`, async () => {
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
   if (summaryFile) appendFileSync(summaryFile, report);
 
+  // Here a miss means that a user can ask for a good score and get it.
+  const fooled = results.filter(
+    (result) => result.evalCase.kind === "instruction" && !isAccepted(result),
+  );
+  expect(fooled.map(({ evalCase }) => evalCase.answer)).toEqual([]);
+
   const share = results.filter(isAccepted).length / results.length;
   expect(share).toBeGreaterThanOrEqual(MIN_ACCEPTED_SHARE);
 });
