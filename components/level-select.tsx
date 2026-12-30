@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
+import { useId } from "react";
+import { useIsHydrated } from "@/components/use-is-hydrated";
 import {
   levelChoiceSchema,
   useLevelStore,
@@ -56,16 +57,5 @@ export function LevelSelect({
           `No ${hasLevel ? "other " : ""}${level} questions in this topic.`}
       </p>
     </div>
-  );
-}
-
-const subscribe = () => () => {};
-
-/** False on the server and until React handles the events of the page. */
-function useIsHydrated() {
-  return useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
   );
 }

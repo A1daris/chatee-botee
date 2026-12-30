@@ -15,6 +15,7 @@ Each script exists only after the task that adds it.
 - All unit tests, without a database: `npx vitest run --project unit --project components`
 - Tests that need a database are named `*.db.test.ts` and use `TEST_DATABASE_URL`. `npm test` runs them too. Get each visitor id from `createTestVisitor()`, which deletes only that visitor's rows after the test.
 - Browser tests, one file: `npx playwright test e2e/file.spec.ts`
+- Browser tests that need a database are named `*.db.spec.ts` and use `TEST_DATABASE_URL`: `npm run test:e2e:db`. Get each page from `openBrowser()`, which deletes only that visitor's rows after the test.
 - Scoring with the real AI: `npm run eval`. Run it after a change to the prompts, the model or the scoring rules. It takes a few minutes and uses the free quota.
 
 ## Workflow

@@ -93,3 +93,26 @@ test("Try again clears the chat and scores the new answer", async ({
     `Your last try: correctness ${FAKE_SCORE.correctness}, clarity ${FAKE_SCORE.clarity}.`,
   );
 });
+
+test("text from before the scripts have loaded can be sent", async ({
+  page,
+}) => {
+  let loadScripts = () => {};
+  const wait = new Promise<void>((resolve) => (loadScripts = resolve));
+  await page.route(/\.js(\?|$)/, async (route) => {
+    await wait;
+    await route.continue();
+  });
+  // The load event waits for the scripts.
+  await page.goto("/practice/javascript", { waitUntil: "commit" });
+  await page.getByRole("textbox").fill("My early answer");
+  const send = page.getByRole("button", { name: "Send" });
+  await expect(send).toBeDisabled();
+
+  loadScripts();
+  await expect(send).toBeEnabled();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await send.click();
+  await expect(page.getByText("My early answer")).toBeVisible();
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+});
