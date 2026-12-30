@@ -53,7 +53,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ### Streamed feedback
 
-- [x] **1.10 AI model.** Choose a free-tier model, using what you learned from the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
+- [x] **1.10 AI model.** Choose a free-tier model, based on the results of the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
   - Done when: the key is in `.env.local` and Vercel, and `git status` doesn't show `.env.local`.
 - [x] **1.11 Request check.** Change `POST /api/chat` to the request from section 6 of the spec, with its schema and the error helper. It checks the request and returns a fixed reply, without AI.
   - Done when: `curl` with an empty message, a long message and an unknown `questionId` returns 400 `INVALID_REQUEST`.
@@ -156,6 +156,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: both jobs are green on a pull request.
 - [x] **3.11 Required checks.** Add the CI jobs to the rule for `main`, so they must pass before a merge. Add the CI badge to the README.
   - Done when: a pull request with a failing test can't be merged.
+- [ ] **3.12 AI review.** Add a workflow in which Claude reviews each pull request and leaves one comment. It checks database changes with a list of common risks. It can't push or merge, and it isn't a required check.
+  - Done when: a test pull request with a migration that drops a column gets a comment about the lost data, and without the secret the job is green and only says how to turn it on.
 - [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
 - [x] **3.14 Test Stop on the server.** The README says that Stop also cancels the AI request, but no test checks it. Add one for the chat endpoint.
