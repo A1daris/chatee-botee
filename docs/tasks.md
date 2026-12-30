@@ -257,7 +257,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Web Vitals
 
-- [ ] **6.7 Measure.** Measure LCP, INP and CLS on the home, practice and progress pages, at the public URL, with a phone profile and slow network in Chrome DevTools. For INP, type an answer, send it and open the session list. Run each page 5 times and take the median. Write the method and the numbers in the README.
+- [ ] **6.7 Measure.** Lighthouse in CI already checks LCP, CLS and blocking time on a local build. This task measures the live site. Measure LCP, INP and CLS on the home, practice and progress pages, at the public URL, with a phone profile and slow network in Chrome DevTools. For INP, type an answer, send it and open the session list. Run each page 5 times and take the median. Write the method and the numbers in the README.
   - Done when: someone else can repeat the measurement from the README, and each number is next to its target from section 8 of the spec.
 - [ ] **6.8 Fix the worst one.** Take the number that is furthest from its target, or closest to it if all are good. Find the cause in a performance trace, change one thing and measure again in the same way.
   - Done when: the README has the numbers before and after with one sentence about the change, and the other two numbers are not worse.
@@ -304,7 +304,7 @@ The scores by topic stay in the Server Component from release 5, so they are ren
 
 ### Audit and fixes
 
-- [ ] **9.1 axe in Playwright.** Install `@axe-core/playwright`. Check each page, and also these states: feedback, score card, an error, the delete confirmation and an open topic. Fix what it finds. If there are more than about five fixes, make a second pull request.
+- [x] **9.1 axe in Playwright.** Done early, so that each new page is checked from its first pull request. Install `@axe-core/playwright`. Check each page, and also these states: feedback, score card and errors, on a desktop and at 360 px. Releases 4 to 8 add their own pages and states.
   - Done when: CI fails on a new WCAG 2.2 A or AA violation, and no rule is switched off without a written reason.
 - [ ] **9.2 Keyboard and focus (F16).** Go through a full session with the keyboard only. Write a table in the spec: each action and where the focus goes after it. Fix the differences.
   - Done when: a browser test finishes a session with the keyboard only, from the home page to the next question, and the focus is always visible and never lost.

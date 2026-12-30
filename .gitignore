@@ -14,3 +14,7 @@ next-env.d.ts
 # Test output
 test-results/
 playwright-report/
+
+# Lighthouse
+.lighthouseci/
+lighthouse-report/
