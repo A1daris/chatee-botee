@@ -98,6 +98,17 @@ for (const [name, viewport] of [
       await expectNoViolations(page);
     });
 
+    test("no other question of the level", async ({ page }) => {
+      await page.goto("/practice/architecture");
+      await page
+        .getByRole("combobox", { name: "Next questions" })
+        .selectOption("Middle");
+      await expect(
+        page.getByText("No middle questions in this topic."),
+      ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test("privacy notice", async ({ page }) => {
       await page.goto("/practice/javascript");
       const line = page.getByText("Answers are saved and sent to Google.");

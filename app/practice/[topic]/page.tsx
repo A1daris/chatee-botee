@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { LevelSelect } from "@/components/level-select";
+import { NextQuestionLink } from "@/components/next-question-link";
 import { PracticeChat } from "@/components/practice-chat";
 import { questions } from "@/lib/questions";
 import { restoreChat } from "@/lib/restore-chat";
@@ -39,8 +40,9 @@ export default async function PracticePage({
   const question = topicQuestions[index];
   if (!question && !saved) notFound();
 
-  // After a question that left the bank, this is the first one.
-  const next = topicQuestions[(index + 1) % topicQuestions.length];
+  const currentId = saved?.session.questionId ?? question?.id ?? "";
+  // The browser gets nothing else about the other questions.
+  const summaries = topicQuestions.map(({ id, level }) => ({ id, level }));
 
   return (
     // The page itself scrolls, so the browser can handle the on-screen
@@ -49,7 +51,7 @@ export default async function PracticePage({
       {/* The key starts a new chat when the question or the session changes. */}
       <PracticeChat
         key={saved?.sessionId ?? question?.id}
-        questionId={saved?.session.questionId ?? question?.id ?? ""}
+        questionId={currentId}
         savedChat={
           saved && {
             sessionId: saved.sessionId,
@@ -72,19 +74,14 @@ export default async function PracticePage({
           </div>
         }
         nextLink={
-          next &&
-          next.id !== question?.id && (
-            <Link
-              href={`/practice/${topic.data}?question=${encodeURIComponent(next.id)}`}
-              className="shrink-0 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 sm:px-4"
-            >
-              Next
-              {/* On phones, the topic bar has no space for the full text. */}
-              <span className="sr-only sm:not-sr-only"> question</span>
-            </Link>
-          )
+          <NextQuestionLink
+            topic={topic.data}
+            questions={summaries}
+            currentId={currentId}
+          />
         }
       >
+        <LevelSelect questions={summaries} currentId={currentId} />
         <section
           aria-labelledby="question"
           className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
