@@ -104,10 +104,11 @@ function useFakeTimeout() {
   });
 }
 
-function request(body: unknown) {
+function request(body: unknown, signal?: AbortSignal) {
   return new Request("http://localhost/api", {
     method: "POST",
     body: JSON.stringify(body),
+    signal,
   });
 }
 
@@ -183,6 +184,30 @@ test("chat answers a follow-up with plain text and no score", async () => {
   expect(body).toContain('"delta":"Sure"');
   expect(body).not.toContain("data-score");
   expect(model.doStreamCalls[0]?.maxOutputTokens).toBe(800);
+});
+
+test("Stop cancels the AI request", async () => {
+  // Never closes, like a reply that is still being written.
+  const model = useStream(
+    new ReadableStream({
+      start(controller) {
+        for (const part of textStart) controller.enqueue(part);
+      },
+    }),
+  );
+  const browser = new AbortController();
+  const response = await postChat(
+    request(
+      { questionId: "js-request-race-1", messages: [message] },
+      browser.signal,
+    ),
+  );
+  expect(response.status).toBe(200);
+  const aiSignal = model.doStreamCalls[0]?.abortSignal;
+  expect(aiSignal?.aborted).toBe(false);
+
+  browser.abort();
+  expect(aiSignal?.aborted).toBe(true);
 });
 
 test("a judgment without feedback is AI_UNAVAILABLE", async () => {
