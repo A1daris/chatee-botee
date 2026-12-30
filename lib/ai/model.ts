@@ -1,5 +1,4 @@
 import { createGoogle } from "@ai-sdk/google";
-import { defaultSettingsMiddleware, wrapLanguageModel } from "ai";
 import { withBackup } from "@/lib/ai/backup";
 import { createFakeModel } from "@/lib/ai/fake-model";
 
@@ -29,17 +28,8 @@ export function createGeminiModels() {
     );
   }
   const google = createGoogle({ apiKey });
-  const backup = wrapLanguageModel({
-    model: google("gemini-3.6-flash"),
-    middleware: defaultSettingsMiddleware({
-      settings: {
-        providerOptions: {
-          // This model thinks more by default, and that would use up the output
-          // tokens of the short replies. The main model is already on "minimal".
-          google: { thinkingConfig: { thinkingLevel: "minimal" } },
-        },
-      },
-    }),
-  });
+  // Like the main model, it is a Lite model that hardly thinks before it answers.
+  // A slower one doesn't fit into the time that is left after the first failure.
+  const backup = google("gemini-3.1-flash-lite");
   return { main: google("gemini-3.5-flash-lite"), backup };
 }

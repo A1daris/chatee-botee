@@ -25,6 +25,7 @@ An interview practice chat for frontend developers who prepare for senior roles.
 - **Stop also stops the server.** The Stop button also cancels the request to the AI, so it doesn't keep writing text that nobody reads.
 - **Key points stay on the server.** The browser gets the question, but not the list of points that a good answer needs.
 - **Tests don't call a real AI.** A [fake model](lib/ai/fake-model.ts) gives the same reply every time. It can't be switched on in a production build.
+- **A separate check scores the real AI.** `npm run eval` sends [20 saved answers](evals/cases.ts) to the model and compares each score with the range that a person would accept. It runs when a pull request changes the scoring, and fails if fewer than 18 are in range.
 - **The daily limit is a cookie, for now.** A visitor can clear it, so it only stops accidental overuse. The hard limit is the free AI quota with billing off. Release 4 moves the count to the database.
 
 Each task is one pull request, with checks in CI and a person who reviews and merges it. [AGENTS.md](AGENTS.md) has the rules for AI coding tools.
