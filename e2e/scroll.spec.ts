@@ -108,17 +108,20 @@ test.describe("on a touch screen", () => {
     await expect(input).toBeInViewport();
   });
 
-  test("the form stays in view if the user taps it while reading", async ({
-    page,
-  }) => {
+  // In the middle of the chat, the keyboard would cover the form on an iPhone.
+  test("a tap on the field goes to the end of the chat", async ({ page }) => {
     await sendLongAnswer(page);
     await expect(getScore(page)).toBeInViewport();
+    await waitForEnd(page);
     await scrollTo(page, 100);
+    const input = getInput(page);
+    const place = await input.boundingBox();
 
-    await getInput(page).focus();
-    await scrollTo(page, 120);
-    await page.waitForTimeout(100);
-    await expect(getInput(page)).toBeInViewport();
+    await input.tap();
+    await expect(input).toBeFocused();
+    await expect.poll(() => distanceToEnd(page)).toBeLessThan(10);
+    // The form itself doesn't move under the finger.
+    expect(await input.boundingBox()).toEqual(place);
   });
 
   test("new text doesn't push the form away while the user types", async ({
@@ -136,6 +139,9 @@ test.describe("on a touch screen", () => {
     expect((await getInput(page).boundingBox())?.y).toBe(top);
 
     await waitForEnd(page);
+    // Not at the end of the page now, so the form must not jump there.
+    await page.waitForTimeout(100);
+    expect((await getInput(page).boundingBox())?.y).toBe(top);
     await scrollTo(page, 100_000);
     await scrollTo(page, 100);
     await expect(getInput(page)).not.toBeInViewport();

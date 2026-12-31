@@ -49,7 +49,12 @@ export function useChatScroll({
       checkQuestion();
     }
 
+    // In the middle of the chat, the sticky form would stay under the keyboard:
+    // it moves along when Safari scrolls to show the field. So go to the end.
     function handleFocus() {
+      if (isTouchScreen()) {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      }
       if (canReleaseForm(input)) setIsFormSticky(false);
     }
 
