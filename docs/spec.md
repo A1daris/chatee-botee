@@ -84,8 +84,9 @@ A restored chat follows these rules:
 ### Level and timer (release 4)
 
 - The level is `all`, `middle` or `senior`, and `all` is the default. It is only in `localStorage`. The practice page gives the browser `{ id, level }` for each question of the topic, and nothing else about the other questions.
-- "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question".
-- The timer is only in the browser. The time isn't saved.
+- "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question", and a message next to the choice says so. A topic always opens with its first question, whatever its level is.
+- The timer is only in the browser. The time isn't saved, so a restored chat with a reply has none.
+- The timer is for the answer that gets the score, not for follow-up messages. It starts with the first typed character, stops at Send and stays visible. "Next question" and "Try again" reset it. If the answer has to be sent again after an error, the timer continues when the user types.
 
 ### Requirements
 
@@ -170,7 +171,7 @@ Rules:
 
 - **Visitor:** a random UUID in the cookie `visitor-id`: `httpOnly`, `SameSite=Lax`, and `Secure` in production. A chat or score request creates it if it is missing or invalid. Each chat request renews it for 90 days. The other endpoints and the pages only read it. If the browser blocks cookies, each request is a new visitor, so a follow-up gets `SESSION_NOT_FOUND`.
 - **Retention:** a session is kept for 90 days after its last message. Creating a session deletes the expired sessions of all visitors and the `daily_requests` rows of earlier days. If this cleanup fails, the request continues. Until the cleanup, every query ignores an expired session, as if it didn't exist.
-- **Resent message:** a user message with an id that is already saved in the session replaces the saved text and deletes the later messages.
+- **Resent message:** a user message with an id that is already saved in the session replaces the saved text and deletes the later messages. If it is a first answer, the saved score is deleted too, because it belongs to the old text.
 - **Reply:** the server creates the message id and sends it in the stream. It saves the text when the stream ends, also after Stop, a timeout or an error. It doesn't save a reply without text, or a reply to a session that was deleted meanwhile.
 - **Save after Stop:** the save starts as soon as the text ends, so the stream can still report a failure. A callback in `after()` from `next/server` waits for the same save, because Vercel can stop the function when the browser disconnects. `after()` is best-effort: if the server stops first, the partial reply is lost, but the user's message is already saved. A local server keeps running, so check this on a Vercel preview.
 
@@ -281,7 +282,7 @@ A failed score shows its message in the score card, with a Retry button. After `
 
 Every valid request counts once, even if the AI call then fails or needs the second model. A request that gets `INVALID_REQUEST` or `SESSION_NOT_FOUND` doesn't count, and neither does a request for a score that is already saved. The day changes at midnight UTC.
 
-In releases 1 to 3 the daily count is in an `httpOnly` cookie. A visitor can clear it, so it only stops accidental overuse. The hard limit is the provider's free quota with billing off. Release 4 moves the count to the database.
+The daily count is in the database, by visitor id. A visitor who clears or blocks cookies gets a new id and a new count, so the limit only stops accidental overuse. The hard limit is the provider's free quota with billing off.
 
 ### When the database is down (release 4)
 
@@ -315,7 +316,7 @@ The database is down if a query fails or has no answer in 3 seconds. The log has
 
 - **Security:** the API key is only on the server. It is never in Git, in the browser code or in a variable that starts with `NEXT_PUBLIC_`.
 - **Headers:** every response has a Content-Security-Policy that allows only the app's own files and requests, and no other site can show the app in a frame. Inline scripts are allowed, because Next.js needs them on static pages. Previews also allow the Vercel toolbar.
-- **Privacy:** logs hold the time, status, error code and duration. They never hold answer text. From release 4, the database holds the messages and scores with a random visitor id. A session expires 90 days after its last message, and the visitor can delete it earlier. The privacy notice says this. It also says that expired sessions can't be opened and are deleted at the next cleanup, and that clearing cookies removes access to the sessions, so they should be deleted first.
+- **Privacy:** logs hold the time, status, error code and duration. They never hold answer text. From release 4, the database holds the messages and scores with a random visitor id. A session expires 90 days after its last message, and the visitor can delete it earlier. The privacy notice says this. It also says that expired sessions can't be opened and are deleted at the next cleanup, and that clearing cookies removes access to the sessions, so they should be deleted first. On the practice page, the notice is one line that opens the full text.
 - **Performance:** Largest Contentful Paint under 2.5 s, Interaction to Next Paint under 200 ms, Cumulative Layout Shift under 0.1. Lighthouse checks LCP and CLS on each pull request, with a phone profile and the limits in `lighthouserc.json`. INP needs real use, so release 6 measures it.
 - **Accessibility:** WCAG 2.2 AA. Labels and keyboard use from release 1. axe checks each page and state on each pull request. It finds only a part of the problems, so release 9 adds a full audit with a screen reader.
 - **Devices:** works from 360 px wide.

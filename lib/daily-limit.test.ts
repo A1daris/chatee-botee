@@ -1,61 +1,34 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { countRequest } from "@/lib/daily-limit";
 
-const { jar, setCookie } = vi.hoisted(() => {
-  const jar = new Map<string, string>();
-  const setCookie = vi.fn((name: string, value: string, options: object) => {
-    void options;
-    jar.set(name, value);
-  });
-  return { jar, setCookie };
-});
+const VISITOR_ID = "3f0c8a52-6a0e-4f0b-9d57-0d5a4c1f7e21";
 
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get: (name: string) =>
-      jar.has(name) ? { name, value: jar.get(name) } : undefined,
-    set: setCookie,
-  }),
-}));
-
+// Each test loads the files again, because the client keeps its pool.
 beforeEach(() => {
-  jar.clear();
-  setCookie.mockClear();
-  vi.useFakeTimers({ now: new Date("2026-12-26T12:00:00Z") });
+  vi.resetModules();
 });
 
 afterEach(() => {
-  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
-async function useWholeLimit() {
-  for (let i = 0; i < 30; i++) expect(await countRequest()).toBe(true);
-}
+test.each([
+  // Nothing listens on this port.
+  ["is down", "postgresql://user:secret@127.0.0.1:1/test", "ECONNREFUSED"],
+  ["has no URL", "", "DATABASE_URL is missing"],
+])(
+  "if the database %s, the request continues and the log has no values",
+  async (_, url, reason) => {
+    vi.stubEnv("DATABASE_URL", url);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { countRequest } = await import("@/lib/daily-limit");
 
-test("a visitor has 30 requests per day", async () => {
-  await useWholeLimit();
-  expect(await countRequest()).toBe(false);
-});
+    expect(await countRequest(VISITOR_ID)).toBe(true);
 
-test("the day changes at midnight UTC", async () => {
-  await useWholeLimit();
-  vi.setSystemTime(new Date("2026-12-26T23:59:59Z"));
-  expect(await countRequest()).toBe(false);
-  vi.setSystemTime(new Date("2026-12-27T00:00:00Z"));
-  expect(await countRequest()).toBe(true);
-});
-
-test("browser code can't read the cookie", async () => {
-  await countRequest();
-  expect(setCookie).toHaveBeenCalledWith(
-    "daily-requests",
-    "2026-12-26:1",
-    expect.objectContaining({ httpOnly: true }),
-  );
-});
-
-test("a broken cookie counts as 0", async () => {
-  jar.set("daily-requests", "2026-12-26:-5");
-  await countRequest();
-  expect(jar.get("daily-requests")).toBe("2026-12-26:1");
-});
+    expect(log).toHaveBeenCalledOnce();
+    const text = log.mock.calls.flat().join(" ");
+    expect(text).toContain(`countRequest failed: ${reason}`);
+    expect(text).not.toContain(VISITOR_ID);
+    expect(text).not.toContain("secret");
+  },
+);

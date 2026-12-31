@@ -12,7 +12,10 @@ Each script exists only after the task that adds it.
 - Dev server: `npm run dev`
 - Types, lint and formatting together: `npm run check`
 - Unit tests, one file: `npx vitest run path/to/file.test.ts`
+- All unit tests, without a database: `npx vitest run --project unit --project components`
+- Tests that need a database are named `*.db.test.ts` and use `TEST_DATABASE_URL`. `npm test` runs them too. Get each visitor id from `createTestVisitor()`, which deletes only that visitor's rows after the test.
 - Browser tests, one file: `npx playwright test e2e/file.spec.ts`
+- Browser tests that need a database are named `*.db.spec.ts` and use `TEST_DATABASE_URL`: `npm run test:e2e:db`. Get each page from `openBrowser()`, which deletes only that visitor's rows after the test.
 - Scoring with the real AI: `npm run eval`. Run it after a change to the prompts, the model or the scoring rules. It takes a few minutes and uses the free quota.
 
 ## Workflow
@@ -29,8 +32,18 @@ Each script exists only after the task that adds it.
 - Start each task from an up-to-date `main`. Branch name: type, task number, short name, for example `feat/1.9-practice-page`.
 - Commit messages and pull request titles use Conventional Commits: `feat(practice): show a question for a topic`. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`.
 - The title says what changed, in the imperative, up to 72 characters, without the task number. The body says why, if the title is not enough.
-- Commit, push and open the pull request with `gh pr create` only after an OK. Fill in `.github/pull_request_template.md` and put the task number there.
+- Commit, push and open the pull request with `gh pr create` only after an OK. The OK on a task's plan counts, as long as the work still matches the plan. Fill in `.github/pull_request_template.md` and put the task number there.
 - A person merges, with "Squash and merge", so `main` has one commit per task.
+
+## Database changes
+
+The tables and the rules for saved data and migrations are in section 6 of `docs/spec.md`. For the work itself:
+
+- Only one open pull request at a time has a migration. Previews share one database, and Drizzle skips a migration that is older than the last one it ran, without an error.
+- Never edit a migration that has already run, not even on a preview. Add a new one.
+- Never connect to the production database. Only the Vercel production build changes it.
+- A function that reads, changes or deletes a visitor's data has the visitor id as a required argument, and a test with two visitors. The only exception is the cleanup of expired rows.
+- Name each risk for saved data in the pull request, with the test that covers it. Show once that the test fails without the protection. Don't leave a risk for the reviewer to find.
 
 ## Decisions
 

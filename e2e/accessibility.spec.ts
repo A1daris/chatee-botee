@@ -49,11 +49,84 @@ for (const [name, viewport] of [
       await expectNoViolations(page);
     });
 
+    test("session list", async ({ page }) => {
+      const session = {
+        id: "5b0c1b0e-6a4e-4f0e-9d55-0d6a3c1f7a01",
+        topic: "react",
+        question: "Why does the list render twice?",
+        updatedAt: "2026-12-30T10:00:00.000Z",
+        score: { correctness: 4, clarity: 3 },
+      };
+      await page.route("/api/sessions", (route) =>
+        route.fulfill({ json: { sessions: [session] } }),
+      );
+      await page.goto("/sessions");
+      await expect(page.getByText(session.question)).toBeVisible();
+      await expectNoViolations(page);
+
+      // The dialog, and then the error after a failed delete.
+      await failRequests(page, "/api/sessions/*");
+      await page.getByRole("button", { name: "Delete the React" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      await expectNoViolations(page);
+      await dialog.getByRole("button", { name: "Delete" }).click();
+      await expect(page.getByText("This chat wasn't deleted.")).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("empty session list", async ({ page }) => {
+      await page.goto("/sessions");
+      await expect(
+        page.getByText("You have no saved sessions yet."),
+      ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("session list error", async ({ page }) => {
+      const message = await failRequests(page, "/api/sessions");
+      await page.goto("/sessions");
+      await expect(page.getByText(message)).toBeVisible();
+      await expectNoViolations(page);
+    });
+
     test("question with code", async ({ page }) => {
       await page.goto("/practice/javascript");
       await expect(
         page.getByRole("region", { name: "Code for the question" }),
       ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("no other question of the level", async ({ page }) => {
+      await page.goto("/practice/architecture");
+      await page
+        .getByRole("combobox", { name: "Next questions" })
+        .selectOption("Middle");
+      await expect(
+        page.getByText("No middle questions in this topic."),
+      ).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("running timer", async ({ page }) => {
+      await page.goto("/practice/architecture");
+      await page.getByRole("textbox").fill("My draft");
+      await expect(page.getByRole("timer")).toHaveText("0:01");
+      await expectNoViolations(page);
+    });
+
+    test("privacy notice", async ({ page }) => {
+      await page.goto("/practice/javascript");
+      const line = page.getByText("Answers are saved and sent to Google.");
+      const details = page.getByText("Don't enter personal data.");
+      await expect(line).toBeVisible();
+      await expect(details).toBeHidden();
+      // One line of small text has a height of 16 px, plus 8 px of padding.
+      expect((await line.boundingBox())?.height).toBeLessThanOrEqual(24);
+
+      await line.click();
+      await expect(details).toBeVisible();
       await expectNoViolations(page);
     });
 

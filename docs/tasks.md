@@ -53,7 +53,7 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
 
 ### Streamed feedback
 
-- [x] **1.10 AI model.** Choose a free-tier model, using what you learned from the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
+- [x] **1.10 AI model.** Choose a free-tier model, based on the results of the chat MVP. Make it the default in `lib/ai/model.ts` and write it in the spec.
   - Done when: the key is in `.env.local` and Vercel, and `git status` doesn't show `.env.local`.
 - [x] **1.11 Request check.** Change `POST /api/chat` to the request from section 6 of the spec, with its schema and the error helper. It checks the request and returns a fixed reply, without AI.
   - Done when: `curl` with an empty message, a long message and an unknown `questionId` returns 400 `INVALID_REQUEST`.
@@ -98,6 +98,15 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: with the real AI, the feedback for a strong, a partial, a wrong and an off-topic answer has no headings from the prompt, and still says what is correct, what is missing and a stronger answer.
 - [x] **1.28 New screenshot.** The screenshot in the README shows feedback with the old headings, which task 1.27 removed. Take a new one from the live site.
   - Done when: the screenshot shows the live site after task 2.15, and its alt text still fits.
+- [x] **1.29 Home page redesign (F18).** The topic cards don't look like links, and the example competes with them and looks like a live chat. Make the cards the only boxes on the page, and the example a quiet section below them. Don't change `ScoreResult`, because the score card in the chat uses it too.
+  - First step: change the heading to "Pick a topic to start" and make it a bit larger.
+  - Topic cards: add a small purple icon at the top and a purple "Start →" at the bottom. Keep the title size, and the number of questions small and grey. Use a slightly darker border than now and a soft shadow. Write the icons as inline SVG, without a package, and hide them and the arrow from screen readers.
+  - Hover and focus: on hover, the border turns purple, the background very light purple, and the card moves up a little, but not with reduced motion. Keyboard focus shows a clear ring.
+  - Example section: remove the background, border and shadow. Put one thin line above it, with double the space there is now between the topics and the example. Replace the "Example" label with the heading "How feedback looks", in the same size as "Pick a topic to start".
+  - Example content: make the question text smaller than the topic titles. Make the answer bubble light purple with dark text, with the visible label "Sample answer". The score bars stay purple. Don't lower the opacity of the section, because that makes the text hard to read and looks disabled.
+  - Example link: replace the "Answer it better" button with a text link, "Try this question →". New visitors haven't answered anything yet.
+  - Example layout: on a desktop, put the question and the answer on the left, and the scores and "One thing to fix" on the right. On phones they stay under each other, in the same order as now.
+  - Done when: the browser tests find the example by its new heading and open its question with the new link; the focus ring is visible on each card with the keyboard only; with reduced motion the cards don't move; at 360 px the example is one column and nothing scrolls sideways; axe finds no problem on a desktop and at 360 px; and `score-result.tsx` has no changes.
 
 ## Release 2: score card
 
@@ -158,12 +167,16 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: both jobs are green on a pull request.
 - [x] **3.11 Required checks.** Add the CI jobs to the rule for `main`, so they must pass before a merge. Add the CI badge to the README.
   - Done when: a pull request with a failing test can't be merged.
+- [x] **3.12 AI review.** Add a workflow in which Claude reviews each pull request and leaves one comment. It checks database changes with a list of common risks. It can't push or merge, and it isn't a required check.
+  - Done when: a test pull request with a migration that drops a column gets a comment about the lost data, and without the secret the job is green and only says how to turn it on.
 - [x] **3.13 Smaller chat component.** `practice-chat.tsx` has 427 lines and does four jobs: the chat, the scrolling, the score and the form. Move the scrolling and the score into hooks, and the form into its own component. The user sees no change.
   - Done when: `practice-chat.tsx` has fewer than 250 lines, the score hook and the error messages have unit tests, and browser tests cover following new text, staying in place after the user scrolls up, and the Question and Score buttons.
 - [x] **3.14 Test Stop on the server.** The README says that Stop also cancels the AI request, but no test checks it. Add one for the chat endpoint.
   - Done when: the test fails without `abortSignal: request.signal` in `app/api/chat/route.ts`.
 - [x] **3.15 Security headers.** The app sends no security headers of its own. Add a Content-Security-Policy and the usual basic headers in `next.config.ts`. The home page stays static, so the policy has no nonce.
   - Done when: a browser test finds the headers on pages and API responses, and no blocked request in a full session; and the chat, the styles and the Vercel toolbar work on a preview.
+- [x] **3.16 Database review.** Release 4 saves visitors' answers, so a mistake can lose or show them. Add rules for database changes to `AGENTS.md` and a checklist to the pull request template. The `next-task` skill asks for one OK, on the plan, and then works until the checks are green.
+  - Done when: the pull request template has the checklist, and `next-task` waits for an OK once, on the plan.
 
 ## Release 4: saved sessions
 
@@ -181,47 +194,49 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [x] **4.2 Database connection.** Create a Neon project on the Free plan, with one branch for production and one for development. Install `pg`, `drizzle-orm`, `@vercel/functions` and `@types/pg`. Add `lib/db/client.ts` with one connection pool, passed to `attachDatabasePool` so that idle connections close on Vercel. Add `DATABASE_URL` to `.env.example`. On Vercel, only Production gets the production URL; Preview gets the development one.
   - Done when: a temporary script reads `select 1` from the development branch, a missing `DATABASE_URL` gives a clear error, and the URL is not in Git or in the browser code.
-- [ ] **4.3 Tables and migrations.** Install `drizzle-kit`. Write the tables from the spec in `lib/db/schema.ts`, with foreign keys, and an index for listing one visitor's sessions. Add the scripts `db:generate` and `db:migrate`, and commit the SQL files. Production migrations run before the production build.
-  - Done when: `npm run db:migrate` creates the tables in an empty database, a second run changes nothing, and deleting a session row also deletes its messages.
-- [ ] **4.4 Test database.** Tests that need a database use `TEST_DATABASE_URL` and never `DATABASE_URL`. In CI, start a Postgres service in the workflow and run the migrations before the tests. Locally, use a third Neon branch.
+- [x] **4.3 Tables and migrations.** Install `drizzle-kit`. Write the tables from the spec in `lib/db/schema.ts`, with foreign keys, and an index for listing one visitor's sessions. Add the scripts `db:generate` and `db:migrate`, and commit the SQL files. Production migrations run before the production build. Add a unit test that reads the SQL files and fails if one removes, renames or changes something that already exists.
+  - Done when: `npm run db:migrate` creates the tables in an empty database, a second run changes nothing, a `DROP COLUMN` in a migration fails the test, and deleting a session row also deletes its messages.
+- [x] **4.4 Test database.** Tests that need a database use `TEST_DATABASE_URL` and never `DATABASE_URL`. In CI, start a Postgres service in the workflow and run the migrations before the tests. Locally, use a third Neon branch.
   - Done when: a test that writes and reads a row passes locally and in CI, and the tests stop with a clear message if `TEST_DATABASE_URL` is missing.
 
 ### Visitor and limit
 
-- [ ] **4.5 Visitor id.** Give each visitor a random id in an `httpOnly` cookie, set by the server on the first chat request. Keep it as long as the spec keeps sessions.
+- [x] **4.5 Visitor id.** Give each visitor a random id in an `httpOnly` cookie, set by the server on the first chat request. Keep it as long as the spec keeps sessions.
   - Done when: two browsers get different ids, a second request keeps the id, and `document.cookie` doesn't show it.
-- [ ] **4.6 Daily limit in the database (F8).** Count requests by visitor id and UTC day, in one SQL statement that adds 1 and returns the new count. Remove the old cookie. Clearing cookies still gives a new visitor id, so correct the last paragraph of section 6 in the spec: the hard limit stays the provider's free quota.
+- [x] **4.6 Daily limit in the database (F8).** Count requests by visitor id and UTC day, in one SQL statement that adds 1 and returns the new count. Remove the old cookie. Clearing cookies still gives a new visitor id, so correct the last paragraph of section 6 in the spec: the hard limit stays the provider's free quota.
   - Done when: with the limit set to 2, three requests sent at the same time give exactly one 429 `DAILY_LIMIT`, and the limit tests are updated and pass.
 
 ### Save and restore
 
-- [ ] **4.7 Save messages (F12).** First change the privacy notice and the README: answers are saved, for how long, and that they can be deleted. Then add a `sessionId` to `POST /api/chat`. The browser creates it with `crypto.randomUUID()` for each new chat. Save the user's message before the AI call and the reply when the stream ends, also after Stop. Never log the text.
+- [x] **4.7 Save messages (F12).** First change the privacy notice and the README: answers are saved and for how long. That they can be deleted follows in 4.11, with the Delete button. Then add a `sessionId` to `POST /api/chat`. The browser creates it with `crypto.randomUUID()` for each new chat. Save the user's message before the AI call and the reply when the stream ends, also after Stop. Never log the text.
   - Done when: after an answer, a follow-up and a Stop, the database has every message in order, with the partial text; another visitor's `sessionId` gets the 404 error; and with a wrong `DATABASE_URL` the feedback still arrives.
-- [ ] **4.8 Save the score.** Save the score that comes with the first reply in the session. Add the `sessionId` to `POST /api/score` too, for a reply without a score. A session keeps its first saved score, so a repeated request can't change it.
+- [x] **4.8 Save the score.** Save the score that comes with the first reply in the session. Add the `sessionId` to `POST /api/score` too, for a reply without a score. A session keeps its first saved score, so a repeated request can't change it.
   - Done when: the saved score is the same as on the card, and another visitor's `sessionId` gets the 404 error.
-- [ ] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
+- [x] **4.9 Restore after a refresh (F12).** After the first message, put the session id in the URL without a page load. The practice page reads the session on the server and passes the messages and the score to the chat. "Next question" and "Try again" start a new session.
   - Done when: a refresh shows the same messages and score without a new AI request, a follow-up continues the chat, and the URL opened in another browser shows the 404 page.
 
 ### Session list
 
-- [ ] **4.10 Session list (F12).** Install `@tanstack/react-query`. Add `GET /api/sessions` with the visitor's last 50 sessions, newest first, checked with a Zod schema. Add the page `/sessions` with the topic, question, date and score of each session, and a link to it from the home page. Load it with TanStack Query, with loading, empty and error states.
+- [x] **4.10 Session list (F12).** Install `@tanstack/react-query`. Add `GET /api/sessions` with the visitor's last 50 sessions, newest first, checked with a Zod schema. Add the page `/sessions` with the topic, question, date and score of each session, and a link to it from the home page. Load it with TanStack Query, with loading, empty and error states.
   - Done when: each session opens its chat, the error state has a Retry button, going back to the list shows the cached list at once, and it works at 360 px wide.
-- [ ] **4.11 Delete a session (F12).** Add `DELETE /api/sessions/[id]` and a Delete button with a confirmation. Use an optimistic update: the session disappears at once and comes back with a message if the request fails.
+- [x] **4.11 Delete a session (F12).** Add `DELETE /api/sessions/[id]` and a Delete button with a confirmation. Use an optimistic update: the session disappears at once and comes back with a message if the request fails. Add to the privacy notice and the README that chats can be deleted, and that this must happen before clearing cookies.
   - Done when: a deleted session and its messages are gone from the database, a failed request puts the session back in its place, the focus moves to a sensible element after a delete, and another visitor's session can't be deleted.
 
 ### Level and timer
 
-- [ ] **4.12 Level (F13).** Install `zustand`. Add a store with the chosen level: all, middle or senior. Keep it in `localStorage`. Add the choice to the practice page; "Next question" then goes only through questions of that level. The browser can get question ids and levels, but not `keyPoints`.
+- [x] **4.12 Level (F13).** Install `zustand`. Add a store with the chosen level: all, middle or senior. Keep it in `localStorage`. Add the choice to the practice page; "Next question" then goes only through questions of that level. The browser can get question ids and levels, but not `keyPoints`.
   - Done when: with "Senior", "Next question" shows only senior questions; a refresh keeps the level without a hydration warning; and `keyPoints` are not in the page source.
-- [ ] **4.13 Timer (F13).** Show the time for the current answer. It starts when the user starts typing, stops at Send and resets with the next question. Only the timer component renders each second.
+- [x] **4.13 Timer (F13).** Show the time for the current answer. It starts when the user starts typing, stops at Send and resets with the next question. Only the timer component renders each second.
   - Done when: a test with fake timers covers start, stop and reset; the React profiler shows that the message list doesn't render each second; and a screen reader doesn't read every second.
 
 ### Finish
 
-- [ ] **4.14 Browser tests.** With the fake model, test: a refresh keeps the session, delete works, a failed delete puts the session back, and a second browser can't open the session.
+- [x] **4.14 Browser tests.** With the fake model, test: a refresh keeps the session, delete works, a failed delete puts the session back, and a second browser can't open the session.
   - Done when: each test fails if its feature is removed, and CI is green.
-- [ ] **4.15 Release check.** Deploy and update the README: status, stack table and screenshot.
+- [x] **4.15 Release check.** Deploy and update the README: status, stack table and screenshot.
   - Done when: at the public URL on a phone, a session survives a refresh and can be deleted, and the privacy notice matches what is saved.
+- [ ] **4.16 Bug: the text cursor is in the wrong place on an iPhone.** Found in the release check, in Safari. Open a chat with a reply, tap the text field, then scroll up and fully down with the keyboard open. The cursor is above the field, on the score card. The card also scrolls a little unevenly. Check first if the sticky form is the cause. The WebKit of Playwright has no on-screen keyboard, so this needs a real iPhone.
+  - Done when: on an iPhone, the cursor stays in the field after scrolling up and down with the keyboard open, and the form is still easy to reach while reading.
 
 ## Release 5: progress page
 

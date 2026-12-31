@@ -5,12 +5,19 @@ import { POST as postChat } from "@/app/api/chat/route";
 import { POST as postScore } from "@/app/api/score/route";
 import { getModel } from "@/lib/ai/model";
 import { countRequest } from "@/lib/daily-limit";
+import { ensureVisitorId, renewVisitorId } from "@/lib/visitor";
 
 vi.mock("@/lib/ai/model", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ai/model")>()),
   getModel: vi.fn(),
 }));
+// It works only inside a real request.
+vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/daily-limit", () => ({ countRequest: vi.fn() }));
+vi.mock("@/lib/visitor", () => ({
+  ensureVisitorId: vi.fn(),
+  renewVisitorId: vi.fn(),
+}));
 
 type StreamResult = Awaited<ReturnType<MockLanguageModelV4["doStream"]>>;
 type StreamPart =
@@ -135,6 +142,8 @@ async function expectError(response: Response, status: number, code: string) {
 beforeEach(() => {
   vi.mocked(countRequest).mockReset().mockResolvedValue(true);
   vi.mocked(getModel).mockReset();
+  vi.mocked(ensureVisitorId).mockReset().mockResolvedValue("score-visitor");
+  vi.mocked(renewVisitorId).mockReset().mockResolvedValue("chat-visitor");
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
@@ -230,6 +239,7 @@ test("score calculates correctness from the AI's judgment", async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
     score: { correctness: 4, clarity: 3, fix },
+    saved: false,
   });
   expect(model.doGenerateCalls[0]?.maxOutputTokens).toBe(500);
 });
@@ -245,8 +255,23 @@ test.each(routes)(
     await expectError(await send("unknown-id"), 400, "INVALID_REQUEST");
     await expectError(await post(request({})), 400, "INVALID_REQUEST");
     expect(countRequest).not.toHaveBeenCalled();
+    expect(ensureVisitorId).not.toHaveBeenCalled();
+    expect(renewVisitorId).not.toHaveBeenCalled();
   },
 );
+
+test("chat renews the visitor id, and score only makes sure there is one", async () => {
+  useFailingModel();
+  await sendChat();
+  expect(renewVisitorId).toHaveBeenCalledOnce();
+  expect(ensureVisitorId).not.toHaveBeenCalled();
+  expect(countRequest).toHaveBeenLastCalledWith("chat-visitor");
+
+  await sendScore();
+  expect(renewVisitorId).toHaveBeenCalledOnce();
+  expect(ensureVisitorId).toHaveBeenCalledOnce();
+  expect(countRequest).toHaveBeenLastCalledWith("score-visitor");
+});
 
 test.each(routes)(
   "%s: over the limit, the AI is not called",

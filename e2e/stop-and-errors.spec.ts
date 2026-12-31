@@ -47,22 +47,21 @@ test("a provider error shows a message and keeps the answer", async ({
   await expect(page.getByRole("textbox")).toHaveValue(ANSWER);
 });
 
-test("the daily limit stops the next request", async ({ context, page }) => {
-  // The same cookie as in lib/daily-limit.ts, with all 30 requests used.
-  const today = new Date().toISOString().slice(0, 10);
-  await context.addCookies([
-    {
-      name: "daily-requests",
-      value: `${today}:30`,
-      domain: "localhost",
-      path: "/",
-    },
-  ]);
+test("the daily limit shows its message", async ({ page }) => {
+  // These tests have no database, so there is no limit. The real 429 is tested
+  // in app/api/routes.db.test.ts.
+  const { status, message } = apiErrors.DAILY_LIMIT;
+  await page.route("/api/chat", (route) =>
+    route.fulfill({
+      status,
+      json: { error: { code: "DAILY_LIMIT", message } },
+    }),
+  );
 
   await sendAnswer(page);
 
   await expect(
-    page.getByRole("alert").filter({ hasText: apiErrors.DAILY_LIMIT.message }),
+    page.getByRole("alert").filter({ hasText: message }),
   ).toBeVisible();
   await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
 });

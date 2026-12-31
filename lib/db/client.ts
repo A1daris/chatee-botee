@@ -21,6 +21,33 @@ export function getDb(): Database {
   return db;
 }
 
+/**
+ * Runs all queries of `run`, or none of them. Drizzle's own transaction() can
+ * keep a connection forever or give it back in the middle of a transaction
+ * when a query times out. Here, any error closes the connection, and Postgres
+ * then undoes the changes.
+ */
+export async function runTransaction<T>(
+  run: (tx: NodePgDatabase) => Promise<T>,
+): Promise<T> {
+  const client = await getDb().$client.connect();
+  // The running query already reports a lost connection. Without a listener,
+  // the same error also stops the server.
+  const ignoreError = () => {};
+  client.on("error", ignoreError);
+  let isDone = false;
+  try {
+    await client.query("begin");
+    const result = await run(drizzle({ client }));
+    await client.query("commit");
+    isDone = true;
+    return result;
+  } finally {
+    if (isDone) client.off("error", ignoreError);
+    client.release(!isDone);
+  }
+}
+
 function createPool() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
