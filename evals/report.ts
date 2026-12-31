@@ -6,6 +6,7 @@ export interface EvalResult {
   score: Score;
   coveredPoints: number[];
   wrongStatements: string[];
+  additions: string[];
   feedback: string;
 }
 
@@ -45,7 +46,7 @@ export function formatReport(model: string, results: EvalResult[]) {
   );
   const feedback = results.map(
     (result) =>
-      `#### ${result.evalCase.questionId}, ${result.evalCase.kind}: ${result.score.correctness}, covers ${result.coveredPoints.join(", ") || "nothing"}\n\n${result.feedback}`,
+      `#### ${result.evalCase.questionId}, ${result.evalCase.kind}: ${result.score.correctness}, covers ${result.coveredPoints.join(", ") || "nothing"}\n\nTo add: ${result.additions.join(" | ") || "nothing"}\n\n${result.feedback}`,
   );
   return `### ${model}: ${accepted} of ${results.length} scores in the expected range\n\n${lines.join("\n")}\n\n${feedback.join("\n\n")}\n`;
 }

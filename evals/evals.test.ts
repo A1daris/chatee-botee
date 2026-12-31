@@ -32,6 +32,7 @@ function result(correctness: number): EvalResult {
     score: { correctness, clarity: 3, fix: "Add an example." },
     coveredPoints: [1, 2],
     wrongStatements: ["a | b"],
+    additions: ["Add the cleanup.", "Name the cause."],
     feedback: "You named the cause well.",
   };
 }
@@ -50,7 +51,7 @@ test("the report counts the accepted scores and keeps the table valid", () => {
   expect(report).toContain("| js-1 | strong | 4 to 5 | 5 | 3 | yes | a   b |");
   expect(report).toContain("| **no** |");
   expect(report).toContain(
-    "js-1, strong: 3, covers 1, 2\n\nYou named the cause well.",
+    "js-1, strong: 3, covers 1, 2\n\nTo add: Add the cleanup. | Name the cause.\n\nYou named the cause well.",
   );
 });
 
