@@ -1,10 +1,7 @@
-import {
-  APICallError,
-  wrapLanguageModel,
-  type LanguageModelMiddleware,
-} from "ai";
+import { wrapLanguageModel, type LanguageModelMiddleware } from "ai";
 
 type Model = ReturnType<typeof wrapLanguageModel>;
+type BusyError = { isRetryable: true; statusCode?: number };
 type StreamResult = Awaited<ReturnType<Model["doStream"]>>;
 
 /** Tells if the user can read something in the text of a stream so far. */
@@ -14,7 +11,7 @@ export const RETRY_DELAY_MS = 500;
 
 /**
  * How long `main` can take, both tries together: to the first readable text in a
- * stream, or to its whole reply without one. It usually needs 3 to 7 seconds, and
+ * stream, or to its whole reply without one. It usually needs 1 to 7 seconds, and
  * the backup about 2, so this leaves enough of the 25 seconds in `AI_TIMEOUT_MS`.
  */
 export const MAIN_TIMEOUT_MS = 12_000;
@@ -113,6 +110,8 @@ async function waitForReply(
   let text = "";
   while (true) {
     const { done, value } = await reader.read();
+    // The provider failed inside a judgment, so the user has read nothing yet.
+    if (value?.type === "error" && text !== "") throw value.error;
     // Nothing more to wait for. The caller handles an error or an empty reply.
     if (done || value.type === "error" || value.type === "finish") break;
     if (value.type !== "text-delta") continue;
@@ -125,9 +124,15 @@ async function waitForReply(
 }
 
 // True for 408, 409, 429, 5xx and a failed connection. A wrong key or a wrong
-// request fails in the same way on every model.
-function isBusy(error: unknown): error is APICallError {
-  return APICallError.isInstance(error) && error.isRetryable;
+// request fails in the same way on every model. An error inside a stream isn't an
+// `APICallError`, but it has the same two fields.
+function isBusy(error: unknown): error is BusyError {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "isRetryable" in error &&
+    error.isRetryable === true
+  );
 }
 
 // Logs only the status. The whole error can contain the user's answer.

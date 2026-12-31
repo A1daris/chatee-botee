@@ -1,4 +1,9 @@
-import { APICallError, generateText, streamText } from "ai";
+import {
+  APICallError,
+  generateText,
+  simulateReadableStream,
+  streamText,
+} from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MAIN_TIMEOUT_MS, RETRY_DELAY_MS, withBackup } from "@/lib/ai/backup";
@@ -228,6 +233,39 @@ test.each([
   expect(value).toBe(
     backupCalls === 1 ? FAKE_FEEDBACK.split(/(?<= )/)[0] : text,
   );
+});
+
+test("a first answer that fails in the judgment gets a second try and then the backup", async () => {
+  const main = new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [
+          { type: "text-start", id: "1" },
+          { type: "text-delta", id: "1", delta: judgmentStart },
+          // Not an `APICallError`: the provider sends a plain object in a stream.
+          {
+            type: "error",
+            error: {
+              message: "The model is overloaded",
+              statusCode: 503,
+              isRetryable: true,
+            },
+          },
+        ],
+      }),
+    }),
+  });
+  const backup = createModel();
+  const { text } = streamText({
+    model: withBackup(main, backup, hasFeedback),
+    prompt: "My answer",
+    maxRetries: 0,
+  });
+  const check = expect(text).resolves.toBe(FAKE_FEEDBACK);
+  await vi.runAllTimersAsync();
+  await check;
+  expect(main.doStreamCalls).toHaveLength(2);
+  expect(backup.doStreamCalls).toHaveLength(1);
 });
 
 test("Stop while the first model is silent doesn't call the backup", async () => {
