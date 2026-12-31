@@ -13,29 +13,56 @@ import { isTouchScreen } from "@/lib/touch-screen";
  */
 export function useChatScroll({
   hasMessages,
+  isWaiting,
   inputRef,
 }: {
   hasMessages: boolean;
+  /** True while new text or a score can still arrive. */
+  isWaiting: boolean;
   inputRef: RefObject<HTMLTextAreaElement | null>;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
   const questionRef = useRef<HTMLDivElement>(null);
   const [isQuestionHidden, setIsQuestionHidden] = useState(false);
+  // Safari on iOS draws the text cursor in the wrong place after a scroll if the
+  // field is in a sticky form. So the form scrolls with the page while the
+  // keyboard is open.
+  const [isFormSticky, setIsFormSticky] = useState(true);
+  // New text would push the form out of view while the user types.
+  if (isWaiting && !isFormSticky) setIsFormSticky(true);
   // False while the user has scrolled up to read earlier messages.
   const followRef = useRef(true);
 
   useEffect(() => {
+    const input = inputRef.current;
     let lastScrollY = window.scrollY;
+    let blurTimer: number | undefined;
 
     function handleScroll() {
-      const { scrollHeight, clientHeight } = document.documentElement;
-      const isAtEnd = scrollHeight - window.scrollY - clientHeight < 10;
+      const isAtEnd = isAtPageEnd();
       // Only a move up stops following. New text also adds space below, but
       // the user didn't ask for that.
       if (isAtEnd) followRef.current = true;
       else if (window.scrollY < lastScrollY) followRef.current = false;
       lastScrollY = window.scrollY;
+      if (canReleaseForm(input)) setIsFormSticky(false);
+      checkQuestion();
+    }
 
+    function handleFocus() {
+      if (canReleaseForm(input)) setIsFormSticky(false);
+    }
+
+    // The form can move when it gets sticky again. A tap on Send also takes the
+    // focus, so wait for its click. Otherwise the click would miss the button.
+    function handleBlur() {
+      window.clearTimeout(blurTimer);
+      blurTimer = window.setTimeout(() => {
+        if (document.activeElement !== input) setIsFormSticky(true);
+      }, 100);
+    }
+
+    function checkQuestion() {
       const bar = barRef.current;
       const question = questionRef.current;
       if (!bar || !question) return;
@@ -45,9 +72,23 @@ export function useChatScroll({
       );
     }
 
+    // After a refresh, the browser can scroll before this listener exists.
+    checkQuestion();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    input?.addEventListener("focus", handleFocus);
+    input?.addEventListener("blur", handleBlur);
+    return () => {
+      window.clearTimeout(blurTimer);
+      window.removeEventListener("scroll", handleScroll);
+      input?.removeEventListener("focus", handleFocus);
+      input?.removeEventListener("blur", handleBlur);
+    };
+  }, [inputRef]);
+
+  useEffect(() => {
+    // The user can tap the field before the reply has ended.
+    if (!isWaiting && canReleaseForm(inputRef.current)) setIsFormSticky(false);
+  }, [isWaiting, inputRef]);
 
   // No dependencies: new text and a taller form both need a new position.
   useLayoutEffect(() => {
@@ -82,8 +123,24 @@ export function useChatScroll({
     barRef,
     questionRef,
     isQuestionHidden,
+    isFormSticky,
     followEnd,
     showElement,
     showQuestion,
   };
+}
+
+/**
+ * True if the user types with an on-screen keyboard at the end of the page. The
+ * form has the same place there with and without sticky. Anywhere else it would
+ * jump.
+ */
+function canReleaseForm(input: HTMLTextAreaElement | null) {
+  const isTyping = input !== null && document.activeElement === input;
+  return isTyping && isTouchScreen() && isAtPageEnd();
+}
+
+function isAtPageEnd() {
+  const { scrollHeight, clientHeight } = document.documentElement;
+  return scrollHeight - window.scrollY - clientHeight < 10;
 }

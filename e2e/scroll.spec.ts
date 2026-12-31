@@ -62,3 +62,82 @@ test("Question and Score move between the two", async ({ page }) => {
   await expect(getScore(page)).toBeInViewport();
   await expect(page.getByRole("region", { name: "Score" })).toBeFocused();
 });
+
+test.describe("on a touch screen", () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  const getInput = (page: Page) =>
+    page.getByRole("textbox", { name: /^Your (answer|message)$/ });
+
+  /** The score can arrive a moment before the reply ends. */
+  const waitForEnd = (page: Page) =>
+    expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
+
+  const scrollTo = (page: Page, y: number) =>
+    page.evaluate(async (top) => {
+      window.scrollTo(0, top);
+      // The scroll event comes with the next frame.
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+    }, y);
+
+  // Safari on iOS puts the text cursor in the wrong place in a sticky form. No
+  // browser here has an on-screen keyboard, so this checks only the form.
+  test("the form scrolls with the page while the user types", async ({
+    page,
+  }) => {
+    await sendLongAnswer(page);
+    await expect(getScore(page)).toBeInViewport();
+    await waitForEnd(page);
+    await scrollTo(page, 100_000);
+    const input = getInput(page);
+    const place = await input.boundingBox();
+
+    await input.focus();
+    // The form stays where it is until the user scrolls.
+    await page.waitForTimeout(100);
+    expect(await input.boundingBox()).toEqual(place);
+    await scrollTo(page, 100);
+    await expect(input).not.toBeInViewport();
+    await scrollTo(page, 100_000);
+    await expect(input).toBeInViewport();
+
+    await scrollTo(page, 100);
+    await input.blur();
+    await expect(input).toBeInViewport();
+  });
+
+  test("the form stays in view if the user taps it while reading", async ({
+    page,
+  }) => {
+    await sendLongAnswer(page);
+    await expect(getScore(page)).toBeInViewport();
+    await scrollTo(page, 100);
+
+    await getInput(page).focus();
+    await scrollTo(page, 120);
+    await page.waitForTimeout(100);
+    await expect(getInput(page)).toBeInViewport();
+  });
+
+  test("new text doesn't push the form away while the user types", async ({
+    page,
+  }) => {
+    await sendLongAnswer(page);
+    await expect(page.getByText("The main idea is correct.")).toBeVisible();
+    // Chromium would keep the focused field in place by itself.
+    await page.addStyleTag({ content: "* { overflow-anchor: none; }" });
+    await scrollTo(page, 100_000);
+    await getInput(page).focus();
+    const top = (await getInput(page).boundingBox())?.y;
+
+    await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+    expect((await getInput(page).boundingBox())?.y).toBe(top);
+
+    await waitForEnd(page);
+    await scrollTo(page, 100_000);
+    await scrollTo(page, 100);
+    await expect(getInput(page)).not.toBeInViewport();
+  });
+});
