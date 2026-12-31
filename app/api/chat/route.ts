@@ -10,10 +10,12 @@ import {
   type UIMessageChunk,
 } from "ai";
 import { after } from "next/server";
+import type { IsReadable } from "@/lib/ai/backup";
 import { AI_TIMEOUT_MS, logProviderError } from "@/lib/ai/errors";
 import { getModel, ModelConfigError } from "@/lib/ai/model";
 import { feedbackInstructions } from "@/lib/ai/prompts";
 import {
+  hasFeedback,
   readVerdict,
   verdictRequest,
   verdictToMessage,
@@ -50,6 +52,9 @@ export async function POST(request: Request) {
   // Without a reply before it, the message is an answer to judge. A user who
   // pressed Stop before the first text can have sent more than one.
   const isFirstAnswer = messages.every(({ role }) => role === "user");
+  const isReadable: IsReadable = isFirstAnswer
+    ? hasFeedback
+    : (text) => text !== "";
 
   const session = sessionId && (await findSession(visitorId, sessionId));
   // Only a first answer creates a session, so a deleted one doesn't come back.
@@ -88,7 +93,7 @@ export async function POST(request: Request) {
   const startedAt = Date.now();
   try {
     const result = streamText({
-      model: getModel(),
+      model: getModel(isReadable),
       ...(isFirstAnswer
         ? verdictRequest(question, messages.map(getMessageText).join("\n\n"))
         : {
@@ -113,11 +118,7 @@ export async function POST(request: Request) {
     });
 
     // Wait for the first text, so an earlier failure still gets its own status.
-    const earlyError = await findErrorBeforeText(
-      result.stream,
-      async (text) =>
-        (isFirstAnswer ? (await readVerdict(text)).feedback : text) !== "",
-    );
+    const earlyError = await findErrorBeforeText(result.stream, isReadable);
     if (earlyError) return errorResponse(earlyError);
 
     // Each read of result.stream starts from the beginning.
@@ -202,8 +203,7 @@ async function readReply(
 
 async function findErrorBeforeText(
   stream: AsyncIterable<TextStreamPart<ToolSet>>,
-  /** True when the user can read something in the text so far. */
-  isReadable: (text: string) => Promise<boolean>,
+  isReadable: IsReadable,
 ): Promise<ErrorCode | undefined> {
   let text = "";
   try {

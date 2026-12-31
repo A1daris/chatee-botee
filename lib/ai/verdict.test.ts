@@ -9,7 +9,8 @@ const judgment = {
   fix: "Correct the order of the queues.",
 };
 const feedback = 'You said "macrotask".\n\nIt is a microtask: \u2713.';
-const json = JSON.stringify({ ...judgment, feedback });
+const additions = ["A promise callback is a microtask."];
+const json = JSON.stringify({ ...judgment, additions, feedback });
 
 async function convert(deltas: string[]) {
   const chunks: UIMessageChunk[] = [

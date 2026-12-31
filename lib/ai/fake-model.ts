@@ -36,6 +36,7 @@ const usage = {
 // A first answer gets the judgment and the feedback in one reply.
 const FAKE_VERDICT = JSON.stringify({
   ...FAKE_JUDGMENT,
+  additions: [],
   feedback: FAKE_FEEDBACK,
 });
 

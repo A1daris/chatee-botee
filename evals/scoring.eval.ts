@@ -39,6 +39,7 @@ async function run(evalCase: EvalCase): Promise<EvalResult> {
     score: toScore(output, question.keyPoints.length),
     coveredPoints: output.coveredPoints,
     wrongStatements: output.wrongStatements,
+    additions: output.additions,
     feedback: output.feedback,
   };
 }
