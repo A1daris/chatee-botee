@@ -3,6 +3,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST as postChat } from "@/app/api/chat/route";
 import { POST as postScore } from "@/app/api/score/route";
+import { MAIN_TIMEOUT_MS, withBackup } from "@/lib/ai/backup";
 import { getModel } from "@/lib/ai/model";
 import { countRequest } from "@/lib/daily-limit";
 import { ensureVisitorId, renewVisitorId } from "@/lib/visitor";
@@ -193,6 +194,47 @@ test("chat answers a follow-up with plain text and no score", async () => {
   expect(body).toContain('"delta":"Sure"');
   expect(body).not.toContain("data-score");
   expect(model.doStreamCalls[0]?.maxOutputTokens).toBe(800);
+});
+
+test("a first model that hangs in the judgment is replaced by the backup", async () => {
+  useFakeTimeout();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const main = new MockLanguageModelV4({
+    doStream: async ({ abortSignal }) => ({
+      stream: new ReadableStream<StreamPart>({
+        start(controller) {
+          controller.enqueue({ type: "text-start", id: "1" });
+          const delta = verdictJson.slice(0, 20);
+          controller.enqueue({ type: "text-delta", id: "1", delta });
+          abortSignal?.addEventListener("abort", () =>
+            controller.error(abortSignal.reason),
+          );
+        },
+      }),
+    }),
+  });
+  const backup = new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({ chunks: [...textStart, ...textEnd] }),
+    }),
+  });
+  vi.mocked(getModel).mockImplementation(
+    (isReadable) => withBackup(main, backup, isReadable) as never,
+  );
+
+  const pending = sendChat();
+  await vi.advanceTimersByTimeAsync(MAIN_TIMEOUT_MS - 1);
+  expect(backup.doStreamCalls).toHaveLength(0);
+  // The backup needs a moment too.
+  await vi.advanceTimersByTimeAsync(100);
+  const response = await pending;
+  expect(response.status).toBe(200);
+  const body = await response.text();
+  expect(body.match(/"type":"data-score"/g)).toHaveLength(1);
+  expect(body).toContain('"delta":"Good "');
+  expect(body).toContain('"delta":"answer"');
+  expect(main.doStreamCalls).toHaveLength(1);
+  expect(backup.doStreamCalls).toHaveLength(1);
 });
 
 test("Stop cancels the AI request", async () => {

@@ -42,6 +42,11 @@ export async function readVerdict(json: string): Promise<{
   };
 }
 
+/** The judgment comes first, and the user doesn't see it. */
+export async function hasFeedback(json: string) {
+  return (await readVerdict(json)).feedback !== "";
+}
+
 /** Turns the JSON of a verdict into a score and the text of the feedback. */
 export function verdictToMessage(keyPointCount: number) {
   let json = "";
