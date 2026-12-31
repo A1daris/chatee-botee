@@ -113,15 +113,10 @@ export function PracticeChat({
     barRef,
     questionRef,
     isQuestionHidden,
-    isFormSticky,
     followEnd,
     showElement,
     showQuestion,
-  } = useChatScroll({
-    hasMessages: messages.length > 0,
-    isWaiting: isBusy || scoring?.state.status === "loading",
-    inputRef,
-  });
+  } = useChatScroll({ hasMessages: messages.length > 0, inputRef });
 
   function changeInput(text: string) {
     setInput(text);
@@ -278,9 +273,9 @@ export function PracticeChat({
           )}
         </div>
       </div>
-      <div
-        className={`bg-slate-50 pb-3 ${isFormSticky ? "sticky bottom-0 z-10" : ""}`}
-      >
+      {/* Not sticky on touch screens: after a scroll, Safari on iOS would draw the
+          text cursor outside the field. */}
+      <div className="bg-slate-50 pb-3 pointer-fine:sticky pointer-fine:bottom-0 pointer-fine:z-10">
         <div role="status">
           {sessionId === undefined && (
             <p className="mb-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
