@@ -237,7 +237,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: each test fails if its feature is removed, and CI is green.
 - [x] **4.15 Release check.** Deploy and update the README: status, stack table and screenshot.
   - Done when: at the public URL on a phone, a session survives a refresh and can be deleted, and the privacy notice matches what is saved.
-- [ ] **4.16 Bug: the text cursor is in the wrong place on an iPhone.** Found in the release check, in Safari. Open a chat with a reply, tap the text field, then scroll up and fully down with the keyboard open. The cursor is above the field, on the score card. The card also scrolls a little unevenly. Check first if the sticky form is the cause. The WebKit of Playwright has no on-screen keyboard, so this needs a real iPhone. Also fix the "Question" button: after a refresh at the end of a chat, it's missing until the first scroll.
+- [x] **4.16 Bug: the text cursor is in the wrong place on an iPhone.** Found in the release check, in Safari. Open a chat with a reply, tap the text field, then scroll up and fully down with the keyboard open. The cursor is above the field, on the score card. The card also scrolls a little unevenly. Check first if the sticky form is the cause. The WebKit of Playwright has no on-screen keyboard, so this needs a real iPhone. Also fix the "Question" button: after a refresh at the end of a chat, it's missing until the first scroll.
   - Done when: on an iPhone, the cursor stays in the field after scrolling up and down with the keyboard open, and on a phone the form is at the end of the chat, not sticky; and after a refresh at the end of a chat, the "Question" button is there without a scroll.
 
 ## Release 5: progress page
