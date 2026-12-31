@@ -235,38 +235,79 @@ test.each([
   );
 });
 
-test("a first answer that fails in the judgment gets a second try and then the backup", async () => {
-  const main = new MockLanguageModelV4({
+// Opens a stream, sends `text` and then fails inside the stream.
+function createBreakingModel(text: string, statusCode: number) {
+  return new MockLanguageModelV4({
     doStream: async () => ({
       stream: simulateReadableStream({
         chunks: [
           { type: "text-start", id: "1" },
-          { type: "text-delta", id: "1", delta: judgmentStart },
+          ...(text
+            ? [{ type: "text-delta" as const, id: "1", delta: text }]
+            : []),
           // Not an `APICallError`: the provider sends a plain object in a stream.
           {
             type: "error",
             error: {
-              message: "The model is overloaded",
-              statusCode: 503,
-              isRetryable: true,
+              message: "The model failed",
+              statusCode,
+              isRetryable: statusCode >= 500,
             },
           },
         ],
       }),
     }),
   });
-  const backup = createModel();
-  const { text } = streamText({
-    model: withBackup(main, backup, hasFeedback),
-    prompt: "My answer",
-    maxRetries: 0,
-  });
-  const check = expect(text).resolves.toBe(FAKE_FEEDBACK);
-  await vi.runAllTimersAsync();
-  await check;
-  expect(main.doStreamCalls).toHaveLength(2);
-  expect(backup.doStreamCalls).toHaveLength(1);
-});
+}
+
+test.each([
+  ["a first answer, in the judgment", judgmentStart, hasFeedback],
+  ["a first answer, before any text", "", hasFeedback],
+  ["a follow-up, before any text", "", undefined],
+])(
+  "a busy error in the stream gets a second try and then the backup: %s",
+  async (_name, start, isReadable) => {
+    const [main, backup] = [createBreakingModel(start, 503), createModel()];
+    const { text } = streamText({
+      model: withBackup(main, backup, isReadable),
+      prompt: "My answer",
+      maxRetries: 0,
+    });
+    const check = expect(text).resolves.toBe(FAKE_FEEDBACK);
+    await vi.runAllTimersAsync();
+    await check;
+    expect(main.doStreamCalls).toHaveLength(2);
+    expect(backup.doStreamCalls).toHaveLength(1);
+  },
+);
+
+test.each([
+  ["busy, after the first text", "Good ", 503],
+  ["a wrong request, before any text", "", 400],
+])(
+  "an error in the stream doesn't call the backup: %s",
+  async (_name, start, statusCode) => {
+    const [main, backup] = [
+      createBreakingModel(start, statusCode),
+      createModel(),
+    ];
+    const onError = vi.fn();
+    const { textStream } = streamText({
+      model: withBackup(main, backup),
+      prompt: "My answer",
+      maxRetries: 0,
+      onError,
+    });
+    const reply = Array.fromAsync(textStream);
+    await vi.runAllTimersAsync();
+    expect((await reply).join("")).toBe(start);
+    expect(onError).toHaveBeenCalledWith({
+      error: expect.objectContaining({ statusCode }),
+    });
+    expect(main.doStreamCalls).toHaveLength(1);
+    expect(backup.doStreamCalls).toHaveLength(0);
+  },
+);
 
 test("Stop while the first model is silent doesn't call the backup", async () => {
   const [main, backup] = [createSilentModel(), createModel()];
