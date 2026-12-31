@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { z } from "zod";
+import { LevelSelect } from "@/components/level-select";
+import { NextQuestionLink } from "@/components/next-question-link";
 import { PracticeChat } from "@/components/practice-chat";
 import { questions } from "@/lib/questions";
-import { topicSchema } from "@/lib/schemas/question";
+import { restoreChat } from "@/lib/restore-chat";
+import { topicSchema, type Topic } from "@/lib/schemas/question";
+import { readSession } from "@/lib/sessions";
 import { topicNames } from "@/lib/topics";
+import { readVisitorId } from "@/lib/visitor";
 
 export async function generateMetadata({
   params,
@@ -22,51 +27,61 @@ export default async function PracticePage({
   if (!topic.success) notFound();
 
   const topicQuestions = questions.filter((q) => q.topic === topic.data);
-  const { question: questionId } = await searchParams;
-  // No id, or an id that is not in this topic: start with the first question.
-  const index = Math.max(
-    topicQuestions.findIndex((q) => q.id === questionId),
-    0,
-  );
+  const query = await searchParams;
+  const saved =
+    query.session === undefined
+      ? undefined
+      : await loadSession(query.session, topic.data);
+  const questionId = saved ? saved.session.questionId : query.question;
+  const foundIndex = topicQuestions.findIndex((q) => q.id === questionId);
+  // Without a session, an id that is missing or not in this topic starts with
+  // the first question. A saved question can have left the bank.
+  const index = saved ? foundIndex : Math.max(foundIndex, 0);
   const question = topicQuestions[index];
-  if (!question) notFound();
+  if (!question && !saved) notFound();
 
-  const next = topicQuestions[(index + 1) % topicQuestions.length];
+  const currentId = saved?.session.questionId ?? question?.id ?? "";
+  // The browser gets nothing else about the other questions.
+  const summaries = topicQuestions.map(({ id, level }) => ({ id, level }));
 
   return (
     // The page itself scrolls, so the browser can handle the on-screen
     // keyboard. The minimum height keeps the form at the bottom of the screen.
     <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col">
-      {/* The key starts a new chat when the question changes. */}
+      {/* The key starts a new chat when the question or the session changes. */}
       <PracticeChat
-        key={question.id}
-        questionId={question.id}
+        key={saved?.sessionId ?? question?.id}
+        questionId={currentId}
+        savedChat={
+          saved && {
+            sessionId: saved.sessionId,
+            ...restoreChat(saved.session, question !== undefined),
+          }
+        }
+        isReadOnly={!question}
         heading={
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold sm:text-base">
-              {topicNames[topic.data]}
-            </h1>
+          <h1 className="text-sm font-semibold sm:text-base">
+            {topicNames[topic.data]}
+          </h1>
+        }
+        questionInfo={
+          question && (
             <p className="text-xs text-slate-600 sm:text-sm">
               <span className="sr-only">Question </span>
               {index + 1} of {topicQuestions.length} ·{" "}
               <span className="capitalize">{question.level}</span>
             </p>
-          </div>
-        }
-        nextLink={
-          next &&
-          next.id !== question.id && (
-            <Link
-              href={`/practice/${topic.data}?question=${encodeURIComponent(next.id)}`}
-              className="shrink-0 rounded-full border border-slate-300 bg-white px-3 py-2 text-sm font-medium transition-colors hover:bg-slate-100 sm:px-4"
-            >
-              Next
-              {/* On phones, the topic bar has no space for the full text. */}
-              <span className="sr-only sm:not-sr-only"> question</span>
-            </Link>
           )
         }
+        nextLink={
+          <NextQuestionLink
+            topic={topic.data}
+            questions={summaries}
+            currentId={currentId}
+          />
+        }
       >
+        <LevelSelect questions={summaries} currentId={currentId} />
         <section
           aria-labelledby="question"
           className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
@@ -75,9 +90,9 @@ export default async function PracticePage({
             id="question"
             className="text-sm leading-relaxed font-medium sm:text-base"
           >
-            {question.text}
+            {question?.text ?? "This question is no longer available."}
           </h2>
-          {question.code && (
+          {question?.code && (
             // tabIndex lets keyboard users scroll wide code.
             <pre
               role="region"
@@ -92,4 +107,16 @@ export default async function PracticePage({
       </PracticeChat>
     </div>
   );
+}
+
+async function loadSession(idFromUrl: string | string[], topic: Topic) {
+  const sessionId = z.uuid().safeParse(idFromUrl).data;
+  const visitorId = await readVisitorId();
+  if (!sessionId || !visitorId) notFound();
+
+  const session = await readSession(visitorId, sessionId);
+  // Shows error.tsx. A 404 would tell the user that the chat is gone.
+  if (session === "unavailable") throw new Error("The database is down");
+  if (session === "missing" || session.topic !== topic) notFound();
+  return { sessionId, session };
 }

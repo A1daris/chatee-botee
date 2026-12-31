@@ -10,7 +10,7 @@ const textPartSchema = z.object({ type: z.literal("text"), text: z.string() });
 // An AI SDK UI message, limited to what this app uses. There is no "system"
 // role, so a request can't add instructions for the model.
 const chatMessageSchema = z.object({
-  id: z.string(),
+  id: z.string().min(1).max(64),
   role: z.enum(["user", "assistant"]),
   // The AI SDK adds other parts, such as "step-start". Keep only the text.
   parts: z
@@ -23,6 +23,8 @@ type ChatMessage = z.infer<typeof chatMessageSchema>;
 
 export const chatRequestSchema = z.object({
   questionId: z.string().min(1),
+  // The browser creates it for each new chat. Without it, nothing is saved.
+  sessionId: z.uuid().optional(),
   messages: z
     .array(chatMessageSchema)
     .min(1)
@@ -36,6 +38,11 @@ export const chatRequestSchema = z.object({
     // A reply that was stopped early can be empty, and the model rejects it.
     .transform((messages) => messages.filter((m) => getText(m) !== "")),
 });
+
+/** Tells the browser if the chat is being saved. */
+export const sessionStatusSchema = z.object({ saved: z.boolean() });
+
+export type SessionStatus = z.infer<typeof sessionStatusSchema>;
 
 function getText({ parts }: ChatMessage) {
   return parts
