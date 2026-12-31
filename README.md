@@ -6,9 +6,9 @@ An interview practice chat for frontend developers who prepare for senior roles.
 
 **Try it:** https://chatee-botee.vercel.app
 
-**Status:** releases 1 to 3 of 9 are done. Release 4, saved sessions, is next. See [docs/tasks.md](docs/tasks.md).
+**Status:** releases 1 to 4 of 9 are done. Release 5, the progress page, is next. See [docs/tasks.md](docs/tasks.md).
 
-<img src="docs/screenshot.png" width="560" alt="The practice page: an architecture question about micro-frontends, an answer, the interviewer's feedback, and the score card">
+<img src="docs/screenshot.png" width="560" alt="The practice page: an architecture question about micro-frontends, an answer, the interviewer's feedback, the score card, the time and the level menu">
 
 ## Project goals
 
@@ -28,18 +28,20 @@ An interview practice chat for frontend developers who prepare for senior roles.
 - **Tests don't call a real AI.** A [fake model](lib/ai/fake-model.ts) gives the same reply every time. It can't be switched on in a production build.
 - **A separate check scores the real AI.** `npm run eval` sends [20 saved answers](evals/cases.ts) to the model and compares each score with the range that a person would accept. Claude wrote the answers and proposed the ranges, and Boris Sizov checked them. It runs when a pull request changes the scoring, and fails if fewer than 18 are in range or if an answer talks the AI into a good score. On Dec 30, 2026, both models had all 20 in range.
 - **The daily limit only stops accidental overuse.** The database counts requests by a random visitor id in a cookie, [in one SQL statement](lib/daily-limit.ts), so requests at the same time can't pass the limit. A visitor who clears cookies starts again. The hard limit is the free AI quota with billing off.
+- **The chat works without the database.** If the database is down, the user still gets feedback and a score, and a message says that the chat isn't being saved. A slow query stops after 3 seconds.
+- **A deleted chat is hidden first and removed later.** It leaves [the list](components/session-list.tsx) at once, but the cached list changes only after the server confirms. So a failed delete shows the chat again in its place, also with several deletes at the same time.
 
 Each task is one pull request, with checks in CI and a person who reviews and merges it. [AGENTS.md](AGENTS.md) has the rules for AI coding tools.
 
 ## Stack
 
-| Part         | Now                                                       | Planned                                     |
-| ------------ | --------------------------------------------------------- | ------------------------------------------- |
-| App          | Next.js, React, TypeScript, Tailwind CSS                  |                                             |
-| AI           | Gemini through the AI SDK, Zod                            |                                             |
-| Tests and CI | Vitest, React Testing Library, Playwright, GitHub Actions |                                             |
-| Data         | JSON question bank                                        | Postgres, TanStack Query, Zustand, GraphQL  |
-| Hosting      | Vercel                                                    | AWS S3 and CloudFront for the question bank |
+| Part         | Now                                                                        | Planned                                     |
+| ------------ | -------------------------------------------------------------------------- | ------------------------------------------- |
+| App          | Next.js, React, TypeScript, Tailwind CSS                                   |                                             |
+| AI           | Gemini through the AI SDK, Zod                                             |                                             |
+| Tests and CI | Vitest, React Testing Library, Playwright, GitHub Actions                  |                                             |
+| Data         | JSON question bank, Postgres on Neon with Drizzle, TanStack Query, Zustand | GraphQL                                     |
+| Hosting      | Vercel                                                                     | AWS S3 and CloudFront for the question bank |
 
 ## Run it locally
 
@@ -53,7 +55,9 @@ npm run dev
 
 Open http://localhost:3000.
 
-`npm test` also needs `TEST_DATABASE_URL`, a Postgres database only for tests. [.env.example](.env.example) explains it. Without a database, run `npx vitest run --project unit --project components`.
+To save chats, also add `DATABASE_URL`, a Postgres database, and run `npm run db:migrate` once. Without it, everything else works.
+
+`npm test` also needs `TEST_DATABASE_URL`, a Postgres database only for tests. [.env.example](.env.example) explains it. Without a database, run `npx vitest run --project unit --project components`. `npm run test:e2e` runs the browser tests without a database, and `npm run test:e2e:db` those that need `TEST_DATABASE_URL`.
 
 ## Docs
 

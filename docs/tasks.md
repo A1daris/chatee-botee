@@ -231,7 +231,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [x] **4.14 Browser tests.** With the fake model, test: a refresh keeps the session, delete works, a failed delete puts the session back, and a second browser can't open the session.
   - Done when: each test fails if its feature is removed, and CI is green.
-- [ ] **4.15 Release check.** Deploy and update the README: status, stack table and screenshot.
+- [x] **4.15 Release check.** Deploy and update the README: status, stack table and screenshot.
   - Done when: at the public URL on a phone, a session survives a refresh and can be deleted, and the privacy notice matches what is saved.
 
 ## Release 5: progress page
