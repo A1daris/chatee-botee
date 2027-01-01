@@ -44,6 +44,7 @@ app/
   page.tsx                   topic list
   practice/[topic]/page.tsx  question and chat
   sessions/page.tsx          saved sessions (release 4)
+  progress/page.tsx          scores by topic (release 5)
   api/chat/route.ts          streamed feedback
   api/score/route.ts         score (release 2)
   api/sessions/route.ts      session list (release 4)
@@ -87,6 +88,52 @@ A restored chat follows these rules:
 - "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question", and a message next to the choice says so. A topic always opens with its first question, whatever its level is.
 - The timer is only in the browser. The time isn't saved, so a restored chat with a reply has none.
 - The timer is for the answer that gets the score, not for follow-up messages. It starts with the first typed character, stops at Send and stays visible. "Next question" and "Try again" reset it. If the answer has to be sent again after an error, the timer continues when the user types.
+
+### Progress page (release 5)
+
+`/progress` shows the visitor's scores by topic and marks the weak topics. The home page links to it, next to "Your sessions". The server renders the scores, so they are in the HTML.
+
+From top to bottom:
+
+1. The heading "Your progress" and a short text. It says that the scores are from sessions of the last 90 days, and when a topic is weak.
+2. A list of all five topics. The lowest average comes first. Topics with the same average are in the order of the home page. Topics without a score come last, also in that order.
+
+Each topic shows:
+
+- its name
+- its average as a number, for example "3.8 of 5", and as a bar
+- the number of scored sessions
+- for a weak topic, the words "Weak topic" and a link to its practice page
+
+A topic without a score shows "No scores yet" and no bar.
+
+The numbers follow these rules:
+
+- **Sessions that count:** every session with a score that isn't expired, not only the 50 in the session list. Each attempt at the same question is its own session, so it counts too. Deleting a session removes its score from the average.
+- **Average:** the mean of all `correctness` and `clarity` ratings of the topic, rounded to one decimal, with a half rounded up. Only this rounded number is used, also for the order and for weak topics, so the page never shows 3.5 for a weak topic.
+- **Weak topic:** at least 2 scored sessions and an average below 3.5. One bad answer isn't enough to call a topic weak.
+
+An example with five sessions:
+
+| Session | Topic      | Correctness | Clarity |
+| ------- | ---------- | ----------- | ------- |
+| 1       | JavaScript | 5           | 4       |
+| 2       | React      | 3           | 4       |
+| 3       | Browser    | 2           | 2       |
+| 4       | JavaScript | 3           | 3       |
+| 5       | React      | 2           | 3       |
+
+The page shows them in this order:
+
+| Topic        | Average                          | Scored sessions | Weak                    |
+| ------------ | -------------------------------- | --------------- | ----------------------- |
+| Browser      | (2 + 2) / 2 = 2.0                | 1               | No, only one session    |
+| React        | (3 + 4 + 2 + 3) / 4 = 3.0        | 2               | Yes                     |
+| JavaScript   | (5 + 4 + 3 + 3) / 4 = 3.75 → 3.8 | 2               | No, 3.8 isn't below 3.5 |
+| TypeScript   | No scores yet                    | 0               | No                      |
+| Architecture | No scores yet                    | 0               | No                      |
+
+Without any scored session, or without a visitor cookie, the page shows "You have no scores yet." with a link to the topic list, and no topics.
 
 ### Requirements
 
@@ -290,7 +337,7 @@ The database is down if a query fails or has no answer in 3 seconds. The log has
 
 - Feedback and scores still work. The daily limit is skipped, and `saved` is `false`.
 - After `saved: false`, the UI shows "This session isn't being saved. A refresh will lose new messages." It sends no `sessionId` for the rest of this chat, so the user doesn't get a wrong 404 when the database is back. The next new chat tries to save again.
-- The list, deleting and restoring need the database. They show the `INTERNAL_ERROR` message. The list and the practice page have a Retry button. A failed restore never shows the 404 page.
+- The list, deleting, restoring and the progress page need the database. They show the `INTERNAL_ERROR` message. The list, the practice page and the progress page have a Retry button. A failed restore never shows the 404 page.
 
 ### Builds and migrations (release 4)
 
