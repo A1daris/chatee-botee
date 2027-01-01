@@ -1,0 +1,49 @@
+import type { TopicProgress } from "@/lib/db/progress";
+import { listTopics } from "@/lib/progress";
+import { MAX_RATING } from "@/lib/schemas/score";
+import { topicNames } from "@/lib/topics";
+
+export function ProgressList({ progress }: { progress: TopicProgress[] }) {
+  return (
+    <ul className="mt-6 space-y-3">
+      {listTopics(progress).map(({ topic, progress }) => (
+        <li
+          key={topic}
+          className="rounded-2xl border border-slate-300 bg-white p-4 shadow-sm"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 className="font-semibold">{topicNames[topic]}</h2>
+            {progress ? (
+              <p>
+                <span className="font-semibold">
+                  {progress.average.toFixed(1)}
+                </span>{" "}
+                of {MAX_RATING}
+              </p>
+            ) : (
+              <p className="text-slate-600">No scores yet</p>
+            )}
+          </div>
+          {progress && (
+            <>
+              {/* Repeats the number above, so screen readers can skip it. */}
+              <div
+                aria-hidden="true"
+                className="mt-2 h-3 overflow-hidden rounded-full border border-slate-500"
+              >
+                <div
+                  className="h-full bg-indigo-600"
+                  style={{ width: `${(progress.average / MAX_RATING) * 100}%` }}
+                />
+              </div>
+              <p className="mt-2 text-sm text-slate-600">
+                {progress.scoredSessions} scored{" "}
+                {progress.scoredSessions === 1 ? "session" : "sessions"}
+              </p>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
