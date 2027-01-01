@@ -21,3 +21,18 @@ test("each topic shows its average and the number of scored sessions", () => {
     "ArchitectureNo scores yet",
   ]);
 });
+
+test("the bar shows the average as a part of 5", () => {
+  render(
+    <ProgressList
+      progress={[{ topic: "react", average: 3, scoredSessions: 2 }]}
+    />,
+  );
+
+  // The bar is hidden from screen readers, so it has no role to search for.
+  const widths = screen
+    .getAllByRole("listitem")
+    .map((item) => item.querySelector<HTMLElement>("[style]")?.style.width);
+  // A topic without a score has no bar.
+  expect(widths).toEqual(["60%", undefined, undefined, undefined, undefined]);
+});
