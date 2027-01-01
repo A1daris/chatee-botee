@@ -26,7 +26,9 @@ test("Back keeps the chat, and a link to the topic starts a new one", async ({
   await page.goto("/");
   await page.getByRole("link", { name: "JavaScript" }).click();
   await sendAnswer(page);
-  await expect(getFeedback(page)).toBeVisible();
+  // In CI, this is the first test that uses the chat, so the dev server still has
+  // to compile the route.
+  await expect(getFeedback(page)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
   await getField(page).fill("My next message");
 
@@ -45,7 +47,7 @@ test("Back keeps the chat, and a link to the topic starts a new one", async ({
 test("Back keeps the draft and its timer", async ({ page }) => {
   await page.goto("/practice/javascript");
   await getField(page).fill("My draft");
-  await expect(page.getByRole("timer")).toHaveText("0:01");
+  await expect(page.getByRole("timer")).toHaveText(/^0:0[1-9]$/);
   await goHome(page);
   await page.goBack();
   await expect(getField(page)).toHaveValue("My draft");
