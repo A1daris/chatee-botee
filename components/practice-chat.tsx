@@ -51,7 +51,7 @@ export function PracticeChat({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isLeavingRef = useIsLeaving();
   const { time, startTimer, stopTimer, resetTimer } = useAnswerTimer();
-  useReloadForOtherSession(savedChat?.sessionId);
+  useReloadForOtherSession(savedChat?.sessionId, sessionId);
   const cardRef = useRef<HTMLElement>(null);
   const {
     getScoring,
@@ -337,15 +337,19 @@ function replaceQuery(query: Record<string, string>) {
 }
 
 /**
- * After Back, Next.js shows the page as the server first sent it, but
+ * After Back, Next.js can show the page as the server first sent it, but
  * replaceQuery() can have changed the URL since then. Loads the page for the
- * URL if they don't match.
+ * URL if they don't match. If Next.js kept the chat, it has the session already.
  */
-function useReloadForOtherSession(loadedSessionId: string | undefined) {
+function useReloadForOtherSession(
+  loadedSessionId: string | undefined,
+  currentSessionId: string | undefined,
+) {
   const router = useRouter();
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
-    if ((query.get("session") ?? undefined) !== loadedSessionId) {
+    const session = query.get("session") ?? undefined;
+    if (session !== loadedSessionId && session !== currentSessionId) {
       router.refresh();
     }
     // Only when the page appears. Later, this component changes the URL itself.
@@ -360,6 +364,8 @@ function useReloadForOtherSession(loadedSessionId: string | undefined) {
 function useIsLeaving() {
   const isLeavingRef = useRef(false);
   useEffect(() => {
+    // Next.js keeps the chat, so this also runs when the user comes back.
+    isLeavingRef.current = false;
     // On the window, so Next.js has already handled the click. It prevents the
     // default only if it opens the page itself, so not for a new tab.
     function handleClick(event: MouseEvent) {

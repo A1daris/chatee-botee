@@ -92,7 +92,8 @@ test("a deleted chat is gone, and the other one stays", async ({
   await page.reload();
   await expect(getSessions(page)).toHaveCount(1);
   await expect(getSessions(page)).toContainText("JavaScript");
-  expect((await page.goto(deletedUrl))?.status()).toBe(404);
+  await page.goto(deletedUrl);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
   await page.goto(keptUrl);
   await expect(page.getByText("Keep this")).toBeVisible();
 });
@@ -142,7 +143,7 @@ test("a second browser can't open the chat", async ({ openBrowser }) => {
   // With a visitor id, because without one there is no database query.
   await saveChat(other, "react", "Another answer");
   const response = await other.goto(url);
-  expect(response?.status()).toBe(404);
+  await expect(other.getByText("This page could not be found.")).toBeVisible();
   expect(await response?.text()).not.toContain("My private answer");
   await other.goto("/sessions");
   await expect(getSessions(other)).toHaveCount(1);
@@ -150,4 +151,31 @@ test("a second browser can't open the chat", async ({ openBrowser }) => {
 
   await page.reload();
   await expect(page.getByText("My private answer")).toBeVisible();
+});
+
+test("a chat that is kept for Back still gets its session URL", async ({
+  openBrowser,
+}) => {
+  const page = await openBrowser();
+  await page.goto("/practice/javascript");
+  await page.getByRole("textbox").fill("My draft");
+  await page.getByRole("link", { name: "ChateeBotee" }).click();
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page).toHaveURL(/session=/);
+  await waitForReplies(page, 1);
+
+  // The server sent this page before it had a session. Back must not load it
+  // again, because that would lose the draft.
+  await page.getByRole("textbox").fill("My next draft");
+  await page.getByRole("link", { name: "ChateeBotee" }).click();
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("textbox")).toHaveValue("My next draft");
+
+  await page.reload();
+  await expect(page.getByText("My draft")).toBeVisible();
 });

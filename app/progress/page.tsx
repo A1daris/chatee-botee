@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ProgressErrorBoundary } from "@/components/progress-error";
 import { ProgressList } from "@/components/progress-list";
 import { ProgressLoading } from "@/components/progress-loading";
+import { RefreshOnReturn } from "@/components/refresh-on-return";
 import { readProgress } from "@/lib/db/progress";
 import { MIN_SESSIONS_FOR_WEAK, WEAK_BELOW } from "@/lib/progress";
 import { readVisitorId } from "@/lib/visitor";
@@ -19,6 +20,7 @@ export default function ProgressPage() {
         and an average below {WEAK_BELOW}.
       </p>
       <section aria-label="Scores by topic" tabIndex={-1} className="mt-6">
+        <RefreshOnReturn />
         <ProgressErrorBoundary>
           <Suspense fallback={<ProgressLoading />}>
             <Progress />

@@ -26,6 +26,10 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Pages are static, except the parts inside <Suspense> that need the request.
+  cacheComponents: true,
+  // Links prefetch only the static parts.
+  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {
