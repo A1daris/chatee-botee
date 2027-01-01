@@ -254,7 +254,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Page
 
-- [ ] **5.2 Progress query.** Add `lib/db/progress.ts`: one SQL query that gives the average and the number of scored sessions for each topic of one visitor. Group in SQL, not in JavaScript. If the sessions table has no topic column, add it with a migration.
+- [x] **5.2 Progress query.** Add `lib/db/progress.ts`: one SQL query that gives the average and the number of scored sessions for each topic of one visitor. Group in SQL, not in JavaScript. If the sessions table has no topic column, add it with a migration.
   - Done when: a test with sessions of two visitors gives the right averages for one of them, and sessions without a score don't count.
 - [ ] **5.3 Progress page (F14).** Add `/progress` as a Server Component with the scores by topic, and link to it from the home page. Show each score as a number and a bar.
   - Done when: `curl` with the visitor cookie shows the scores in the HTML, the page has no client component of its own, and it is readable without colour at 360 px wide.

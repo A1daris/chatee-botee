@@ -7,7 +7,7 @@ import { topicSchema, type Question, type Topic } from "@/lib/schemas/question";
 import type { Score } from "@/lib/schemas/score";
 
 // "Retention" in section 6 of docs/spec.md: 90 days after the last message.
-const expiryTime = sql`now() - interval '90 days'`;
+export const expiryTime = sql`now() - interval '90 days'`;
 
 // From `GET /api/sessions` in section 6 of docs/spec.md.
 const MAX_LISTED_SESSIONS = 50;
