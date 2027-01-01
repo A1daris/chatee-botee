@@ -246,7 +246,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 ### Design
 
-- [ ] **5.1 Design in the spec.** Add the page `/progress` to `docs/spec.md`: what it shows, and in which order. Also decide these:
+- [x] **5.1 Design in the spec.** Add the page `/progress` to `docs/spec.md`: what it shows, and in which order. Also decide these:
   - How the average is calculated. Suggestion: the mean of correctness and clarity, over all scored sessions of the topic.
   - When a topic is weak. Suggestion: at least 2 scored sessions and an average below 3.5.
   - What a new visitor sees. Suggestion: a short text with a link to the topic list.
