@@ -1,16 +1,15 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { ProgressErrorBoundary } from "@/components/progress-error";
 import { ProgressList } from "@/components/progress-list";
+import { ProgressLoading } from "@/components/progress-loading";
 import { readProgress } from "@/lib/db/progress";
 import { MIN_SESSIONS_FOR_WEAK, WEAK_BELOW } from "@/lib/progress";
 import { readVisitorId } from "@/lib/visitor";
 
 export const metadata: Metadata = { title: "Your progress" };
 
-export default async function ProgressPage() {
-  const visitorId = await readVisitorId();
-  const progress = visitorId ? await readProgress(visitorId) : [];
-  if (progress === "unavailable") throw new Error("The database is down");
-
+export default function ProgressPage() {
   return (
     <div className="py-8 sm:py-12">
       <h1 className="text-3xl font-semibold tracking-tight">Your progress</h1>
@@ -19,7 +18,20 @@ export default async function ProgressPage() {
         topic is weak if it has at least {MIN_SESSIONS_FOR_WEAK} scored sessions
         and an average below {WEAK_BELOW}.
       </p>
-      <ProgressList progress={progress} />
+      <section aria-label="Scores by topic" tabIndex={-1} className="mt-6">
+        <ProgressErrorBoundary>
+          <Suspense fallback={<ProgressLoading />}>
+            <Progress />
+          </Suspense>
+        </ProgressErrorBoundary>
+      </section>
     </div>
   );
+}
+
+async function Progress() {
+  const visitorId = await readVisitorId();
+  const progress = visitorId ? await readProgress(visitorId) : [];
+  if (progress === "unavailable") throw new Error("The database is down");
+  return <ProgressList progress={progress} />;
 }

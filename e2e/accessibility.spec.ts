@@ -51,7 +51,23 @@ for (const [name, viewport] of [
 
     test("progress page", async ({ page }) => {
       await page.goto("/progress");
-      await expect(page.getByRole("listitem")).toHaveCount(5);
+      await expect(page.getByText("You have no scores yet.")).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("progress page error", async ({ page, context }) => {
+      // Without a database, the scores of a visitor can't be read.
+      await context.addCookies([
+        {
+          name: "visitor-id",
+          value: "5b0c1b0e-6a4e-4f0e-9d55-0d6a3c1f7a01",
+          url: "http://localhost:3000",
+        },
+      ]);
+      await page.goto("/progress");
+      await expect(
+        page.getByText(apiErrors.INTERNAL_ERROR.message),
+      ).toBeVisible();
       await expectNoViolations(page);
     });
 
