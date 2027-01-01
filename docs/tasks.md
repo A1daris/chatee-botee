@@ -271,6 +271,8 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: each test fails if its feature is removed, and CI is green.
 - [x] **5.8 Release check.** Deploy and update the README.
   - Done when: the progress page works at the public URL on a phone.
+- [x] **5.9 Bug: pages with a visitor's data are marked as public.** Found in the release check. Since 5.6, Vercel sends `Cache-Control: public` for the progress and practice pages, because the header comes from their static part. Send `private, no-store`, and keep the static part in Vercel's cache.
+  - Done when: a unit test checks the setting for both pages, and a Vercel preview sends it and still serves the static part from its cache.
 
 ## Release 6: smart next question and Web Vitals
 
