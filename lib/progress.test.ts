@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { listTopics } from "@/lib/progress";
+import { isWeakTopic, listTopics } from "@/lib/progress";
 
 const names = (progress: Parameters<typeof listTopics>[0]) =>
   listTopics(progress).map(({ topic }) => topic);
@@ -30,4 +30,14 @@ test("equal topics are in the order of the home page", () => {
       { topic: "typescript", average: 5, scoredSessions: 3 },
     ]),
   ).toEqual(["typescript", "browser", "javascript", "react", "architecture"]);
+});
+
+test.each([
+  ["just under the limit", 3.4, 2, true],
+  ["at the limit", 3.5, 2, false],
+  ["just over the limit", 3.6, 2, false],
+  ["too few sessions", 1, 1, false],
+  ["many sessions", 3.4, 60, true],
+])("weak topic: %s", (_name, average, scoredSessions, expected) => {
+  expect(isWeakTopic({ average, scoredSessions })).toBe(expected);
 });

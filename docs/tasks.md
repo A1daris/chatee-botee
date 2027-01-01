@@ -258,7 +258,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: a test with sessions of two visitors gives the right averages for one of them, and sessions without a score don't count.
 - [x] **5.3 Progress page (F14).** Add `/progress` as a Server Component with the scores by topic, and link to it from the home page. Show each score as a number and a bar.
   - Done when: `curl` with the visitor cookie shows the scores in the HTML, the page has no client component of its own, and it is readable without colour at 360 px wide.
-- [ ] **5.4 Weak topics (F14).** Mark the weak topics and link each one to its practice page. Put the rule from the spec in one function, because release 6 uses it too.
+- [x] **5.4 Weak topics (F14).** Mark the weak topics and link each one to its practice page. Put the rule from the spec in one function, because release 6 uses it too.
   - Done when: unit tests cover a topic just under the limit, just over it, and with too few sessions.
 - [ ] **5.5 Loading, empty and error states.** Load the scores inside `Suspense`, so the heading shows first. Add the empty state and an error state with a Retry button.
   - Done when: a slow query shows the loading state without a layout shift, a new visitor sees the empty state, and a wrong `DATABASE_URL` shows the error state.
