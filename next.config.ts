@@ -53,6 +53,12 @@ const nextConfig: NextConfig = {
         },
       ],
     },
+    // These pages have a visitor's data in the HTML. Without this, Vercel sends
+    // the "public" of their static part.
+    ...["/progress", "/practice/:topic"].map((source) => ({
+      source,
+      headers: [{ key: "Cache-Control", value: "private, no-store" }],
+    })),
   ],
 };
 
