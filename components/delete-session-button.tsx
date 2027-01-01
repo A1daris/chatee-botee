@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 /** Asks for a confirmation first. */
 export function DeleteSessionButton({
@@ -13,6 +13,12 @@ export function DeleteSessionButton({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   const textId = useId();
+
+  // Next.js keeps the page after Back, and then the dialog would still be open.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog?.close();
+  }, []);
 
   function confirm() {
     // Closing moves the focus back to the button.

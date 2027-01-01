@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import { useId, type Ref } from "react";
 import { useIsHydrated } from "@/components/use-is-hydrated";
 import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/chat";
 
@@ -24,6 +24,8 @@ export function AnswerForm({
   onStop: () => void;
 }) {
   const isReady = useIsHydrated();
+  const inputId = useId();
+  const hintId = useId();
   return (
     <form
       className="flex items-end gap-2 rounded-3xl border border-slate-400 bg-white p-1.5 sm:block sm:p-2 shadow-sm focus-within:border-indigo-600 focus-within:ring-1 focus-within:ring-indigo-600"
@@ -32,18 +34,18 @@ export function AnswerForm({
         onSend();
       }}
     >
-      <label htmlFor="message" className="sr-only">
+      <label htmlFor={inputId} className="sr-only">
         {label}
       </label>
       <textarea
         ref={inputRef}
-        id="message"
+        id={inputId}
         // The field grows with its text. The form's border shows the focus.
         className="block field-sizing-content max-h-40 w-full min-w-0 flex-1 resize-none px-3 py-2 sm:min-h-12 outline-none placeholder:text-slate-500"
         rows={1}
         maxLength={MAX_MESSAGE_LENGTH}
         placeholder={label}
-        aria-describedby="message-hint"
+        aria-describedby={hintId}
         value={value}
         // Before the scripts have loaded, only a restored message is here. React
         // would undo a change to it.
@@ -60,7 +62,7 @@ export function AnswerForm({
       />
       <div className="flex shrink-0 items-center justify-between gap-4 sm:pl-3">
         {/* Little use on a phone keyboard, so the chat gets the space. */}
-        <p id="message-hint" className="hidden text-xs text-slate-600 sm:block">
+        <p id={hintId} className="hidden text-xs text-slate-600 sm:block">
           Enter sends, Shift+Enter adds a line.
         </p>
         {isBusy ? (

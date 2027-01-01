@@ -73,7 +73,7 @@ A session is one visitor's chat about one question: the messages and the score.
 1. The first message of a chat creates a session. "Next question" and "Try again" start a new chat, so the next message creates a new session. The old one stays in the list.
 2. When the server confirms the save, the URL becomes `/practice/[topic]?session=<id>`, without a page load. "Try again" changes it back to `?question=<id>`.
 3. A refresh or a link from `/sessions` restores the question, the messages and the score, without an AI request. The session decides the question, so `question` in the URL is ignored.
-4. A session that doesn't exist, belongs to another visitor or has a different topic than the URL shows the 404 page.
+4. A session that doesn't exist, belongs to another visitor or has a different topic than the URL shows the 404 page. Its HTTP status is 200, because the page has already started to stream by then. `noindex` keeps it out of search engines.
 5. `/sessions` lists the sessions. Each one can be opened or deleted.
 
 A restored chat follows these rules:
@@ -88,6 +88,15 @@ A restored chat follows these rules:
 - "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question", and a message next to the choice says so. A topic always opens with its first question, whatever its level is.
 - The timer is only in the browser. The time isn't saved, so a restored chat with a reply has none.
 - The timer is for the answer that gets the score, not for follow-up messages. It starts with the first typed character, stops at Send and stays visible. "Next question" and "Try again" reset it. If the answer has to be sent again after an error, the timer continues when the user types.
+
+### Leaving a page and coming back (release 5)
+
+Next.js keeps the last pages that the user left, so Back can show them as they were.
+
+- Back to a practice page shows the same chat, with the draft and the timer. The timer goes on while the user is on another page, like in a hidden browser tab. A reply that was still being written stops when the user leaves.
+- A link to a topic always starts a new chat.
+- The progress page loads the scores again after Back.
+- An open delete dialog is closed when the user leaves.
 
 ### Progress page (release 5)
 
@@ -367,6 +376,7 @@ The database is down if a query fails or has no answer in 3 seconds. The log has
 - **Headers:** every response has a Content-Security-Policy that allows only the app's own files and requests, and no other site can show the app in a frame. Inline scripts are allowed, because Next.js needs them on static pages. Previews also allow the Vercel toolbar.
 - **Privacy:** logs hold the time, status, error code and duration. They never hold answer text. From release 4, the database holds the messages and scores with a random visitor id. A session expires 90 days after its last message, and the visitor can delete it earlier. The privacy notice says this. It also says that expired sessions can't be opened and are deleted at the next cleanup, and that clearing cookies removes access to the sessions, so they should be deleted first. On the practice page, the notice is one line that opens the full text.
 - **Performance:** Largest Contentful Paint under 2.5 s, Interaction to Next Paint under 200 ms, Cumulative Layout Shift under 0.1. Lighthouse checks LCP and CLS on each pull request, with a phone profile and the limits in `lighthouserc.json`. INP needs real use, so release 6 measures it.
+- **Caching:** the static parts of a page are built in advance and are the same for everyone. A visitor's data is read for each request and never goes into a shared cache.
 - **Accessibility:** WCAG 2.2 AA. Labels and keyboard use from release 1. axe checks each page and state on each pull request. It finds only a part of the problems, so release 9 adds a full audit with a screen reader.
 - **Devices:** works from 360 px wide.
 - **Cost:** $0.
