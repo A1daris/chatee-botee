@@ -26,6 +26,12 @@ function distanceToEnd(page: Page) {
   });
 }
 
+/** After the reply, because the chat follows new text to its end. */
+async function scrollToStart(page: Page) {
+  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 test("the chat follows new text to its end", async ({ page }) => {
   await sendLongAnswer(page);
 
@@ -61,4 +67,27 @@ test("Question and Score move between the two", async ({ page }) => {
   await page.getByRole("button", { name: "Show the score" }).click();
   await expect(getScore(page)).toBeInViewport();
   await expect(page.getByRole("region", { name: "Score" })).toBeFocused();
+});
+
+test("the form stays in view while the user reads", async ({ page }) => {
+  await sendLongAnswer(page);
+  await expect(getScore(page)).toBeInViewport();
+  await scrollToStart(page);
+
+  await expect(page.getByRole("heading", { level: 2 })).toBeInViewport();
+  await expect(page.getByRole("textbox")).toBeInViewport();
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  // Safari on iOS draws the text cursor in the wrong place in a sticky form.
+  test("the form is at the end of the chat", async ({ page }) => {
+    await sendLongAnswer(page);
+    await expect(getScore(page)).toBeInViewport();
+    await expect(page.getByRole("textbox")).toBeInViewport();
+
+    await scrollToStart(page);
+    await expect(page.getByRole("textbox")).not.toBeInViewport();
+  });
 });

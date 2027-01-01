@@ -62,6 +62,20 @@ test("a refresh keeps the messages and the score", async ({ openBrowser }) => {
   expect(aiRequests).toEqual([]);
 });
 
+test("a refresh at the end of a chat keeps the Question button", async ({
+  openBrowser,
+}) => {
+  const page = await openBrowser();
+  await page.setViewportSize({ width: 390, height: 640 });
+  await saveChat(page, "javascript", "One more line.\n".repeat(30));
+  const button = page.getByRole("button", { name: "Show the question" });
+  await expect(button).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2 })).not.toBeInViewport();
+  await expect(button).toBeVisible();
+});
+
 test("a deleted chat is gone, and the other one stays", async ({
   openBrowser,
 }) => {

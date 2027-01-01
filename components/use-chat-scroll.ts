@@ -35,7 +35,10 @@ export function useChatScroll({
       if (isAtEnd) followRef.current = true;
       else if (window.scrollY < lastScrollY) followRef.current = false;
       lastScrollY = window.scrollY;
+      checkQuestion();
+    }
 
+    function checkQuestion() {
       const bar = barRef.current;
       const question = questionRef.current;
       if (!bar || !question) return;
@@ -45,6 +48,8 @@ export function useChatScroll({
       );
     }
 
+    // After a refresh, the browser can scroll before this listener exists.
+    checkQuestion();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
