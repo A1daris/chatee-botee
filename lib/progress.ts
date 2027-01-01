@@ -1,6 +1,18 @@
 import type { TopicProgress } from "@/lib/db/progress";
 import { topicSchema, type Topic } from "@/lib/schemas/question";
 
+// From "Progress page" in section 5 of docs/spec.md.
+export const WEAK_BELOW = 3.5;
+export const MIN_SESSIONS_FOR_WEAK = 2;
+
+/** One bad answer isn't enough to call a topic weak. */
+export function isWeakTopic({
+  average,
+  scoredSessions,
+}: Pick<TopicProgress, "average" | "scoredSessions">): boolean {
+  return scoredSessions >= MIN_SESSIONS_FOR_WEAK && average < WEAK_BELOW;
+}
+
 export interface ListedTopic {
   topic: Topic;
   /** Undefined if the topic has no score yet. */

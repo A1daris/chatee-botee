@@ -1,5 +1,6 @@
+import Link from "next/link";
 import type { TopicProgress } from "@/lib/db/progress";
-import { listTopics } from "@/lib/progress";
+import { isWeakTopic, listTopics } from "@/lib/progress";
 import { MAX_RATING } from "@/lib/schemas/score";
 import { topicNames } from "@/lib/topics";
 
@@ -40,6 +41,19 @@ export function ProgressList({ progress }: { progress: TopicProgress[] }) {
                 {progress.scoredSessions} scored{" "}
                 {progress.scoredSessions === 1 ? "session" : "sessions"}
               </p>
+              {isWeakTopic(progress) && (
+                <p className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <span className="rounded-full border border-amber-700 bg-amber-50 px-3 py-0.5 text-sm font-medium text-amber-900">
+                    Weak topic
+                  </span>
+                  <Link
+                    href={`/practice/${topic}`}
+                    className="py-1 font-medium text-indigo-700 underline-offset-4 hover:underline"
+                  >
+                    Practise {topicNames[topic]}
+                  </Link>
+                </p>
+              )}
             </>
           )}
         </li>
