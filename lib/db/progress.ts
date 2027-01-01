@@ -1,0 +1,53 @@
+import "server-only";
+import { and, count, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { logDatabaseError } from "@/lib/db/errors";
+import { sessions } from "@/lib/db/schema";
+import { topicSchema, type Topic } from "@/lib/schemas/question";
+import { expiryTime } from "@/lib/sessions";
+
+export interface TopicProgress {
+  topic: Topic;
+  /** From 1 to 5, already rounded to one decimal. */
+  average: number;
+  scoredSessions: number;
+}
+
+/**
+ * This visitor's average for each topic that has a score, in no fixed order. The
+ * rules are in "Progress page" in section 5 of docs/spec.md.
+ */
+export async function readProgress(
+  visitorId: string,
+): Promise<TopicProgress[] | "unavailable"> {
+  try {
+    const rows = await getDb()
+      .select({
+        topic: sessions.topic,
+        // Postgres calculates with decimals here, so a half always rounds up.
+        average:
+          sql`round(avg((${sessions.correctness} + ${sessions.clarity}) / 2.0), 1)`.mapWith(
+            Number,
+          ),
+        scoredSessions: count(),
+      })
+      .from(sessions)
+      .where(
+        and(
+          eq(sessions.visitorId, visitorId),
+          gt(sessions.updatedAt, expiryTime),
+          // The database makes sure that the other ratings are set too.
+          isNotNull(sessions.correctness),
+        ),
+      )
+      .groupBy(sessions.topic);
+    return rows.flatMap((row) => {
+      // The app no longer has this topic, so there is nothing to practise.
+      const topic = topicSchema.safeParse(row.topic).data;
+      return topic ? [{ ...row, topic }] : [];
+    });
+  } catch (error) {
+    logDatabaseError("readProgress", error);
+    return "unavailable";
+  }
+}
