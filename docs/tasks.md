@@ -269,7 +269,7 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 - [x] **5.7 Browser tests.** With the fake model and the test database, test: a finished session changes the average, a weak topic links to its practice page, and the scores are in the HTML response from the server. Also run axe on the list with a weak topic, because the tests without a database see only the empty state and the error.
   - Done when: each test fails if its feature is removed, and CI is green.
-- [ ] **5.8 Release check.** Deploy and update the README.
+- [x] **5.8 Release check.** Deploy and update the README.
   - Done when: the progress page works at the public URL on a phone.
 
 ## Release 6: smart next question and Web Vitals

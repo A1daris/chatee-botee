@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A1daris/chatee-botee/actions/workflows/ci.yml?query=branch%3Amain)
 
-An interview practice chat for frontend developers who prepare for senior roles. Pick a topic, answer a question about a problem from real work, get feedback as it is written, and see a score with one thing to fix.
+An interview practice chat for frontend developers who prepare for senior roles. Pick a topic, answer a question about a problem from real work, get feedback as it is written, and see a score with one thing to fix. The progress page shows your average for each topic and marks the weak ones.
 
 **Try it:** https://chatee-botee.vercel.app
 
-**Status:** releases 1 to 4 of 9 are done. Release 5, the progress page, is next. See [docs/tasks.md](docs/tasks.md).
+**Status:** releases 1 to 5 of 9 are done. Release 6, the smart next question and Web Vitals, is next. See [docs/tasks.md](docs/tasks.md).
 
 <img src="docs/screenshot.png" width="560" alt="The practice page: an architecture question about micro-frontends, an answer, the interviewer's feedback, the score card, the time and the level menu">
 
@@ -30,6 +30,8 @@ An interview practice chat for frontend developers who prepare for senior roles.
 - **The daily limit only stops accidental overuse.** The database counts requests by a random visitor id in a cookie, [in one SQL statement](lib/daily-limit.ts), so requests at the same time can't pass the limit. A visitor who clears cookies starts again. The hard limit is the free AI quota with billing off.
 - **The chat works without the database.** If the database is down, the user still gets feedback and a score, and a message says that the chat isn't being saved. A slow query stops after 3 seconds.
 - **A deleted chat is hidden first and removed later.** It leaves [the list](components/session-list.tsx) at once, but the cached list changes only after the server confirms. So a failed delete shows the chat again in its place, also with several deletes at the same time.
+- **The progress page shows its heading at once, and the scores stream in.** The static part is built in advance, and [the scores](app/progress/page.tsx) are read for each request. They come as HTML from the server, with [the averages from one SQL query](lib/db/progress.ts).
+- **One bad answer doesn't make a topic weak.** [The rule](lib/progress.ts) needs at least 2 scored sessions and an average below 3.5.
 
 Each task is one pull request, with checks in CI and a person who reviews and merges it. [AGENTS.md](AGENTS.md) has the rules for AI coding tools.
 
