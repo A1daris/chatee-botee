@@ -135,6 +135,8 @@ The page shows them in this order:
 
 Without any scored session, or without a visitor cookie, the page shows "You have no scores yet." with a link to the topic list, and no topics.
 
+The heading and the text show at once, and the list shows a loading state until the scores are ready. If the scores can't be read, the error and its Retry button replace only the list.
+
 ### Requirements
 
 | #   | Release | Requirement                                                      | Done when                                                                     |

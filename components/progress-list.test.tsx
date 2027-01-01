@@ -54,3 +54,11 @@ test("only a weak topic links to its practice page", () => {
   ]);
   expect(screen.getAllByText("Weak topic")).toHaveLength(1);
 });
+
+test("without any score, there is only a link to the topics", () => {
+  render(<ProgressList progress={[]} />);
+
+  expect(screen.getByText("You have no scores yet.")).toBeDefined();
+  expect(screen.getByRole("link").getAttribute("href")).toBe("/");
+  expect(screen.queryByRole("list")).toBeNull();
+});

@@ -5,8 +5,18 @@ import { MAX_RATING } from "@/lib/schemas/score";
 import { topicNames } from "@/lib/topics";
 
 export function ProgressList({ progress }: { progress: TopicProgress[] }) {
+  if (progress.length === 0) {
+    return (
+      <p className="text-slate-600">
+        You have no scores yet.{" "}
+        <Link href="/" className="font-medium text-indigo-700 underline">
+          Pick a topic to start
+        </Link>
+      </p>
+    );
+  }
   return (
-    <ul className="mt-6 space-y-3">
+    <ul className="space-y-3">
       {listTopics(progress).map(({ topic, progress }) => (
         <li
           key={topic}
