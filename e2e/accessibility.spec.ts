@@ -1,24 +1,7 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
 import { apiErrors } from "@/lib/api-error";
-
-const WCAG_22_AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
-async function expectNoViolations(page: Page) {
-  // A colour that is still changing can have too little contrast for a moment.
-  await page.addStyleTag({ content: "* { transition: none !important; }" });
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(WCAG_22_AA)
-    .analyze();
-  // Only the rule and the elements, so a failed test is easy to read.
-  const found = violations.map(({ id, help, nodes }) => ({
-    id,
-    help,
-    elements: nodes.map(({ html }) => html),
-  }));
-  expect(found).toEqual([]);
-}
+import { expectNoViolations, viewports } from "./testing/accessibility";
 
 async function sendAnswer(page: Page) {
   await page.goto("/practice/javascript");
@@ -37,10 +20,7 @@ async function failRequests(page: Page, path: string) {
   return message;
 }
 
-for (const [name, viewport] of [
-  ["desktop", { width: 1280, height: 800 }],
-  ["phone", { width: 360, height: 740 }],
-] as const) {
+for (const [name, viewport] of viewports) {
   test.describe(name, () => {
     test.use({ viewport });
 

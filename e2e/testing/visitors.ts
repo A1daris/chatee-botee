@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { test as base, type BrowserContext, type Page } from "@playwright/test";
 import { inArray } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-postgres";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { dailyRequests, sessions } from "@/lib/db/schema";
 import { readTestDatabaseUrl } from "@/lib/db/testing/database";
+import type { Topic } from "@/lib/schemas/question";
 
 /**
  * `openBrowser()` gives a page in a new browser, so with another visitor. The
@@ -29,16 +31,52 @@ export const test = base.extend<{ openBrowser: () => Promise<Page> }>({
   },
 });
 
+interface SavedScore {
+  topic: Topic;
+  correctness: number;
+  clarity: number;
+}
+
+/**
+ * Makes the page's browser a new visitor with one session for each score. The
+ * fake model gives fixed scores, so a test can't choose which topic is weak.
+ */
+export async function saveScores(page: Page, scores: SavedScore[]) {
+  const visitorId = randomUUID();
+  // First the cookie, because openBrowser() uses it to delete the rows.
+  await page
+    .context()
+    .addCookies([
+      { name: "visitor-id", value: visitorId, url: "http://localhost:3000" },
+    ]);
+  await withTestDatabase((db) =>
+    db.insert(sessions).values(
+      scores.map((score) => ({
+        ...score,
+        id: randomUUID(),
+        visitorId,
+        questionId: "test-question",
+        fix: "Add an example.",
+      })),
+    ),
+  );
+}
+
 /** Deletes the rows of these visitors only, never a whole table. */
 async function deleteVisitors(ids: string[]) {
   if (ids.length === 0) return;
-  // Not getDb() from the app, because "server-only" works only in Next.js.
-  const pool = new Pool({ connectionString: readTestDatabaseUrl() });
-  try {
-    const db = drizzle({ client: pool });
+  await withTestDatabase(async (db) => {
     // The messages go with their session.
     await db.delete(sessions).where(inArray(sessions.visitorId, ids));
     await db.delete(dailyRequests).where(inArray(dailyRequests.visitorId, ids));
+  });
+}
+
+async function withTestDatabase(run: (db: NodePgDatabase) => Promise<unknown>) {
+  // Not getDb() from the app, because "server-only" works only in Next.js.
+  const pool = new Pool({ connectionString: readTestDatabaseUrl() });
+  try {
+    await run(drizzle({ client: pool }));
   } finally {
     await pool.end();
   }
