@@ -25,12 +25,20 @@ export default function HomePage() {
         <h2 className="text-2xl font-semibold tracking-tight">
           Pick a topic to start
         </h2>
-        <Link
-          href="/sessions"
-          className="py-1 font-medium text-indigo-700 underline-offset-4 hover:underline"
-        >
-          Your sessions
-        </Link>
+        <div className="flex gap-x-4">
+          <Link
+            href="/progress"
+            className="py-1 font-medium text-indigo-700 underline-offset-4 hover:underline"
+          >
+            Your progress
+          </Link>
+          <Link
+            href="/sessions"
+            className="py-1 font-medium text-indigo-700 underline-offset-4 hover:underline"
+          >
+            Your sessions
+          </Link>
+        </div>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
         {topicSchema.options.map((topic) => {

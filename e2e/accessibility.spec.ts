@@ -49,6 +49,12 @@ for (const [name, viewport] of [
       await expectNoViolations(page);
     });
 
+    test("progress page", async ({ page }) => {
+      await page.goto("/progress");
+      await expect(page.getByRole("listitem")).toHaveCount(5);
+      await expectNoViolations(page);
+    });
+
     test("session list", async ({ page }) => {
       const session = {
         id: "5b0c1b0e-6a4e-4f0e-9d55-0d6a3c1f7a01",
