@@ -144,6 +144,8 @@ A small chat for trying different LLM APIs: one message, one reply. No history, 
   - Done when: in the eval report, the "You could say" answer covers each missing point and correction that the same feedback names and sounds like a person in an interview, and the eval passes for both models.
 - [x] **2.17 A hang in the judgment.** Since task 2.15, the first text of a first answer is JSON that the user doesn't see. If the first model hangs inside it, the 12-second limit is already off, so the user waits 25 seconds and gets an error. Keep the limit until the first text that the user can read. Do the same for a model that fails there with an error.
   - Done when: a model that hangs in the judgment goes to the second model after 12 seconds, one that fails there goes to it after the second try, and the user gets only that reply; a unit test fails without the fix; and a measurement with the real AI shows that the judgment fits in the 12 seconds.
+- [x] **2.18 A busy error before the first text.** The provider can open a reply and then send a 503 inside it before any text. The server doesn't ask the second model for that, so the user gets an error. Treat it like any other busy error, for first answers and follow-ups.
+  - Done when: such an error gets a second try and then the second model, for a first answer and for a follow-up; after the first text that the user can read, the server still doesn't switch; and a unit test fails without the fix.
 
 ## Release 3: tests and CI
 

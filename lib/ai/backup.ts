@@ -110,10 +110,10 @@ async function waitForReply(
   let text = "";
   while (true) {
     const { done, value } = await reader.read();
-    // The provider failed inside a judgment, so the user has read nothing yet.
-    if (value?.type === "error" && text !== "") throw value.error;
-    // Nothing more to wait for. The caller handles an error or an empty reply.
-    if (done || value.type === "error" || value.type === "finish") break;
+    // Nothing more to wait for. The caller handles an empty reply.
+    if (done || value.type === "finish") break;
+    // A provider can also fail in an open stream. The user has read nothing yet.
+    if (value.type === "error") throw value.error;
     if (value.type !== "text-delta") continue;
     text += value.delta;
     if (await isReadable(text)) break;
