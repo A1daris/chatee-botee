@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
-import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { FAKE_REPLY } from "@/lib/ai/fake-model";
 
 /** Sends an answer in a new tab. Returns the visitor cookie after the reply. */
 async function sendAnswer(context: BrowserContext) {
@@ -7,7 +7,7 @@ async function sendAnswer(context: BrowserContext) {
   await page.goto("/practice/javascript");
   await page.getByRole("textbox", { name: "Your answer" }).fill("My answer");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
 
   expect(await page.evaluate(() => document.cookie)).not.toContain(
     "visitor-id",

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
+import { FAKE_REPLY, getFakeQuestion } from "@/lib/ai/fake-model";
 
 test("pages and API responses have the security headers", async ({
   request,
@@ -42,9 +42,9 @@ test("the policy blocks nothing that the app needs", async ({ page }) => {
   const send = page.getByRole("button", { name: "Send" });
   await expect(send).toHaveCSS("border-radius", /[1-9]/);
   await send.click();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
   await expect(page.getByRole("region", { name: "Score" })).toContainText(
-    FAKE_SCORE.fix,
+    getFakeQuestion(0),
   );
   expect(violations).toEqual([]);
 });

@@ -1,19 +1,10 @@
 import type { SavedSession } from "@/lib/sessions";
 import type { ChatMessage } from "@/lib/ui-message";
 
-/** The first saved reply, if its score is missing. */
-export interface UnscoredReply {
-  messageId: string;
-  /** The user message that the reply belongs to. */
-  answer: string;
-  canRetry: boolean;
-}
-
 export interface RestoredChat {
   messages: ChatMessage[];
   /** The last user message, if it has no reply. Its text goes into the form. */
   unanswered?: { id: string; text: string };
-  unscored?: UnscoredReply;
 }
 
 /**
@@ -34,18 +25,15 @@ export function restoreChat(
   const unanswered = canAnswer && last?.role === "user" ? last : undefined;
   const shown = unanswered ? saved.slice(0, -1) : saved;
 
-  const replyIndex = shown.findIndex(({ role }) => role === "assistant");
-  const reply = shown[replyIndex];
-  // Only user messages come before the first reply.
-  const answer = shown[replyIndex - 1];
+  const firstReply = shown.find(({ role }) => role === "assistant");
 
   return {
     messages: shown.map(({ id, role, text, question, guide }) => ({
       id,
       role,
       parts: [
-        // The same part that comes with a new reply.
-        ...(score && id === reply?.id
+        // In a chat from before release 6, it belongs to the first answer.
+        ...(score && id === firstReply?.id
           ? [{ type: "data-score" as const, data: score }]
           : []),
         ...(guide ? [{ type: "data-guide" as const, data: guide }] : []),
@@ -54,9 +42,5 @@ export function restoreChat(
       ],
     })),
     unanswered: unanswered && { id: unanswered.id, text: unanswered.text },
-    unscored:
-      !score && !isGuided && reply && answer
-        ? { messageId: reply.id, answer: answer.text, canRetry: canAnswer }
-        : undefined,
   };
 }

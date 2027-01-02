@@ -1,23 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { AnswerForm } from "@/components/answer-form";
 import { AnswerTimer } from "@/components/answer-timer";
+import { NextQuestionLink } from "@/components/next-question-link";
 import { ScoreCard } from "@/components/score-card";
-import { useAnswerScore } from "@/components/use-answer-score";
 import { useAnswerTimer } from "@/components/use-answer-timer";
 import { useChatScroll } from "@/components/use-chat-scroll";
 import { getChatErrorText } from "@/lib/chat-error";
 import type { RestoredChat } from "@/lib/restore-chat";
 import { MAX_MESSAGES, sessionStatusSchema } from "@/lib/schemas/chat";
 import { guideSchema } from "@/lib/schemas/guide";
+import type { Question } from "@/lib/schemas/question";
 import { scoreSchema } from "@/lib/schemas/score";
+import { SHOW_ANSWER_MESSAGE } from "@/lib/show-answer";
+import { findLastReply, getScoreCard } from "@/lib/talk";
 import { isTouchScreen } from "@/lib/touch-screen";
-import { getMessageText, type ChatMessage } from "@/lib/ui-message";
+import {
+  getMessageGuide,
+  getMessageText,
+  getReplyText,
+  hasText,
+  type ChatMessage,
+} from "@/lib/ui-message";
 
 export function PracticeChat({
   questionId,
@@ -25,7 +41,7 @@ export function PracticeChat({
   isReadOnly = false,
   heading,
   questionInfo,
-  nextLink,
+  nextQuestion,
   children,
 }: {
   questionId: string;
@@ -36,7 +52,8 @@ export function PracticeChat({
   heading: ReactNode;
   /** The line under the heading. */
   questionInfo: ReactNode;
-  nextLink: ReactNode;
+  /** Only what the link needs. The browser gets nothing else about it. */
+  nextQuestion?: Pick<Question, "id" | "topic">;
   /** The question. It scrolls with the messages. */
   children: ReactNode;
 }) {
@@ -51,61 +68,64 @@ export function PracticeChat({
   );
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isLeavingRef = useIsLeaving();
-  const { time, startTimer, stopTimer, resetTimer } = useAnswerTimer();
+  const { time, startTimer, stopTimer } = useAnswerTimer();
   useReloadForOtherSession(savedChat?.sessionId, sessionId);
   const cardRef = useRef<HTMLElement>(null);
-  const {
-    getScoring,
-    previousScore,
-    scoreFirstAnswer,
-    retryScore,
-    startNewAttempt,
-  } = useAnswerScore({
-    questionId,
-    sessionId,
-    unscored: savedChat?.unscored,
-    onNotSaved: () => setSessionId(undefined),
-  });
-  const {
-    messages,
-    setMessages,
-    sendMessage,
-    stop,
-    status,
-    error,
-    clearError,
-  } = useChat<ChatMessage>({
-    messages: savedChat?.messages,
-    dataPartSchemas: {
-      score: scoreSchema,
-      session: sessionStatusSchema,
-      guide: guideSchema,
-    },
-    transport: new DefaultChatTransport({
-      api: "/api/chat",
-      prepareSendMessagesRequest: ({ messages, body }) => ({
-        body: { ...body, questionId, messages: messages.slice(-MAX_MESSAGES) },
+  const chatRef = useRef<HTMLDivElement>(null);
+  const isShowingAnswerRef = useRef(false);
+  const { messages, setMessages, sendMessage, stop, status, error } =
+    useChat<ChatMessage>({
+      messages: savedChat?.messages,
+      dataPartSchemas: {
+        score: scoreSchema,
+        session: sessionStatusSchema,
+        guide: guideSchema,
+      },
+      transport: new DefaultChatTransport({
+        api: "/api/chat",
+        prepareSendMessagesRequest: ({ messages, body }) => ({
+          body: {
+            ...body,
+            questionId,
+            messages: messages.slice(-MAX_MESSAGES),
+            guided: true,
+            // The talk goes on from the last reply before this message.
+            guide: getLastGuide(messages),
+          },
+        }),
       }),
-    }),
-    onData: (part) => {
-      if (part.type !== "data-session") return;
-      if (!part.data.saved) setSessionId(undefined);
-      else if (sessionId && !isLeavingRef.current) {
-        replaceQuery({ session: sessionId });
-      }
-    },
-    onFinish: ({ isError, message, messages }) => {
-      if (!isError) scoreFirstAnswer(message, messages);
-      // Don't overwrite text that was typed while waiting for the reply.
-      if (!isError || input.trim() !== "") return;
-      const failed = messages.findLast((message) => message.role === "user");
-      if (!failed) return;
-      setInput(getMessageText(failed));
-      setFailedId(failed.id);
-    },
-  });
+      onData: (part) => {
+        if (part.type !== "data-session") return;
+        if (!part.data.saved) setSessionId(undefined);
+        else if (sessionId && !isLeavingRef.current) {
+          replaceQuery({ session: sessionId });
+        }
+      },
+      onFinish: ({ isError, message, messages }) => {
+        const isShowingAnswer = isShowingAnswerRef.current;
+        isShowingAnswerRef.current = false;
+        const failed = messages.findLast((message) => message.role === "user");
+        if (isShowingAnswer) {
+          // Without any text, the click leaves nothing behind, and the button is
+          // there again.
+          if (hasText(message)) return;
+          setMessages(
+            messages.slice(
+              0,
+              messages.findIndex((m) => m === failed),
+            ),
+          );
+          return;
+        }
+        // Don't overwrite text that was typed while waiting for the reply.
+        if (!isError || !failed || input.trim() !== "") return;
+        setInput(getMessageText(failed));
+        setFailedId(failed.id);
+      },
+    });
 
-  const scoring = getScoring(messages);
+  const card = getScoreCard(messages);
+  const cardFocus = useCardFocus(cardRef, card?.messageId);
   const isBusy = status === "submitted" || status === "streaming";
   const canSend = !isBusy && input.trim() !== "";
   // The timer is only for the first answer, also if it has to be sent again.
@@ -137,28 +157,19 @@ export function PracticeChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function retry() {
-    // The button disappears, so move the focus to the card.
-    cardRef.current?.focus({ preventScroll: true });
-    retryScore();
-  }
-
-  // Starts a new attempt at the same question. The chat gets empty, so the user
-  // can't read the stronger answer while writing. Typed text stays in the form.
-  function tryAgain() {
-    if (isBusy || scoring?.state.status !== "done") return;
-    startNewAttempt(scoring.state.score);
-    resetTimer();
-    setSessionId(crypto.randomUUID());
-    replaceQuery({ question: questionId });
-    setMessages([]);
-    clearError();
+  function showAnswer() {
+    if (isBusy) return;
+    isShowingAnswerRef.current = true;
+    // The next message can't replace a failed one that is before the answer.
     setFailedId(undefined);
     followEnd();
-    window.scrollTo(0, 0);
-    // The button disappears, so move the focus. On touch screens, the text field
-    // would open the keyboard before the user can read the question.
-    const target = isTouchScreen() ? questionRef.current : inputRef.current;
+    void sendMessage(
+      { text: SHOW_ANSWER_MESSAGE },
+      { body: { sessionId, showAnswer: true } },
+    );
+    // The button gets disabled and then disappears. On touch screens, the text
+    // field would open the keyboard.
+    const target = isTouchScreen() ? chatRef.current : inputRef.current;
     target?.focus({ preventScroll: true });
   }
 
@@ -209,7 +220,7 @@ export function PracticeChat({
               Question
             </BarButton>
           )}
-          {scoring?.state.status === "done" && (
+          {card && (
             <BarButton
               label="Show the score"
               onClick={() => showElement(cardRef.current)}
@@ -217,7 +228,7 @@ export function PracticeChat({
               Score
             </BarButton>
           )}
-          {nextLink}
+          {nextQuestion && <NextQuestionLink question={nextQuestion} />}
         </div>
       </div>
       <div className="flex-1 py-4">
@@ -230,10 +241,21 @@ export function PracticeChat({
           </p>
         )}
         {/* With aria-busy, screen readers can wait for the complete feedback. */}
-        <div aria-live="polite" aria-busy={isBusy}>
+        <div
+          ref={chatRef}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-busy={isBusy}
+          className="outline-none"
+        >
           <ol className="space-y-6">
             {messages.map((message) => {
-              const text = getMessageText(message);
+              const hasCard = card?.messageId === message.id;
+              // The question is on the card, until the next reply comes.
+              const text =
+                hasCard && card.question
+                  ? getReplyText(message)
+                  : getMessageText(message);
               if (!text) return null;
               const isUser = message.role === "user";
               return (
@@ -257,14 +279,14 @@ export function PracticeChat({
                   <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
                     {text}
                   </p>
-                  {scoring?.messageId === message.id && (
+                  {hasCard && (
                     <ScoreCard
                       ref={cardRef}
-                      state={scoring.state}
-                      previousScore={previousScore}
+                      state={card}
+                      nextQuestion={nextQuestion}
                       isBusy={isBusy}
-                      onRetry={retry}
-                      onTryAgain={isReadOnly ? undefined : tryAgain}
+                      onShowAnswer={isReadOnly ? undefined : showAnswer}
+                      {...cardFocus}
                     />
                   )}
                 </li>
@@ -273,7 +295,7 @@ export function PracticeChat({
           </ol>
           {status === "submitted" && (
             <p className="mt-6 animate-pulse text-slate-600 motion-reduce:animate-none">
-              Waiting for feedback…
+              Waiting for a reply…
             </p>
           )}
         </div>
@@ -334,6 +356,33 @@ export function PracticeChat({
       </div>
     </>
   );
+}
+
+/** The guide of the last reply. A first answer has none, and an older chat too. */
+function getLastGuide(messages: ChatMessage[]) {
+  const reply = findLastReply(messages);
+  return reply && getMessageGuide(reply);
+}
+
+/**
+ * The card moves to each new reply. In the document, that is a new element, so the
+ * focus has to move with it.
+ */
+function useCardFocus(
+  cardRef: RefObject<HTMLElement | null>,
+  messageId: string | undefined,
+) {
+  const hasFocusRef = useRef(false);
+  useLayoutEffect(() => {
+    const isLost = document.activeElement === document.body;
+    if (hasFocusRef.current && isLost) {
+      cardRef.current?.focus({ preventScroll: true });
+    }
+  }, [cardRef, messageId]);
+  return {
+    onFocus: () => void (hasFocusRef.current = true),
+    onBlur: () => void (hasFocusRef.current = false),
+  };
 }
 
 /** Changes the URL without a page load, so a running reply continues. */

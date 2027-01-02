@@ -1,5 +1,5 @@
-import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
 import { expect, test } from "@playwright/test";
+import { FAKE_REPLY, getFakeQuestion } from "@/lib/ai/fake-model";
 
 test("a user gets feedback and a score for an answer", async ({ page }) => {
   await page.goto("/");
@@ -21,13 +21,13 @@ test("a user gets feedback and a score for an answer", async ({ page }) => {
   await expect(page.getByText("My test answer")).toBeVisible();
 
   // 4. Check that the whole feedback arrived.
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
 
   // 5. Check the score card.
   const scoreCard = page.getByRole("region", { name: "Score" });
-  await expect(scoreCard).toContainText(`${FAKE_SCORE.correctness} out of 5`);
-  await expect(scoreCard).toContainText(`${FAKE_SCORE.clarity} out of 5`);
-  await expect(scoreCard).toContainText(FAKE_SCORE.fix);
+  await expect(scoreCard).toContainText("2 out of 5");
+  await expect(scoreCard).toContainText("3 out of 5");
+  await expect(scoreCard).toContainText(getFakeQuestion(0));
 });
 
 test("without a database, the user still gets feedback and sees that it isn't saved", async ({
@@ -48,50 +48,24 @@ test("without a database, the user still gets feedback and sees that it isn't sa
   await field.fill("My test answer");
   await send.click();
   await expect(notice).toBeVisible();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
 
   // The rest of this chat has no session id, and a new chat tries again.
   await field.fill("A follow-up");
   await send.click();
-  await expect(page.getByText(FAKE_FEEDBACK)).toHaveCount(2);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText(FAKE_REPLY)).toHaveCount(2);
+  await page.getByRole("link", { name: "Next question" }).click();
+  await expect(page).toHaveURL(/question=/);
   await expect(notice).toBeHidden();
-  await field.fill("My second answer");
-  await send.click();
-  await expect(notice).toBeVisible();
+  await field.filter({ visible: true }).fill("My second answer");
+  await send.filter({ visible: true }).click();
+  await expect(notice.filter({ visible: true })).toBeVisible();
 
   const [first, followUp, second] = requests.map((r) => r.sessionId);
   expect(first).toBeTruthy();
   expect(followUp).toBeUndefined();
   expect(second).toBeTruthy();
   expect(second).not.toBe(first);
-});
-
-test("Try again clears the chat and scores the new answer", async ({
-  page,
-}) => {
-  await page.goto("/practice/javascript");
-  const answerField = page.getByRole("textbox", { name: "Your answer" });
-  const scoreCard = page.getByRole("region", { name: "Score" });
-
-  await answerField.fill("My first answer");
-  await page.getByRole("button", { name: "Send" }).click();
-  await scoreCard.getByRole("button", { name: "Try again" }).click();
-
-  // The old answer and feedback are gone, and the user can type at once.
-  await expect(page.getByText("My first answer")).toBeHidden();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
-  await expect(scoreCard).toBeHidden();
-  await expect(answerField).toBeFocused();
-
-  await answerField.fill("My second answer");
-  await page.getByRole("button", { name: "Send" }).click();
-
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
-  await expect(scoreCard).toContainText(FAKE_SCORE.fix);
-  await expect(scoreCard).toContainText(
-    `Your last try: correctness ${FAKE_SCORE.correctness}, clarity ${FAKE_SCORE.clarity}.`,
-  );
 });
 
 test("text from before the scripts have loaded can be sent", async ({
@@ -114,5 +88,5 @@ test("text from before the scripts have loaded can be sent", async ({
   await expect(page.getByRole("timer")).toBeVisible();
   await send.click();
   await expect(page.getByText("My early answer")).toBeVisible();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
 });

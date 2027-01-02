@@ -18,6 +18,7 @@ import {
   type MessageJudgment,
 } from "@/lib/schemas/guide";
 import type { Question } from "@/lib/schemas/question";
+import { SHOW_ANSWER_LABEL } from "@/lib/show-answer";
 
 // The second call of a guided message, from section 7 of docs/spec.md.
 
@@ -25,8 +26,6 @@ const MAX_REPLY_TOKENS = 500;
 const MAX_ANSWER_TOKENS = 800;
 // Enough for a 5, but not each detail, because the answer stays short.
 const FULL_ANSWER_SHARE = 0.8;
-
-export const SHOW_ANSWER_LABEL = "Show the answer";
 
 /** The fake model knows the request by this line. */
 export const FULL_ANSWER_TASK = "Write the full answer now.";

@@ -28,8 +28,6 @@ vi.mock("@/components/answer-form", async (importOriginal) => {
   };
 });
 
-const score = { correctness: 4, clarity: 3, fix: "Add an example." };
-
 function useReply(chunks: object[]) {
   const body = chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("");
   vi.mocked(fetch).mockImplementation(
@@ -41,7 +39,6 @@ function useReply(chunks: object[]) {
 const useGoodReply = () =>
   useReply([
     { type: "start", messageId: "a1" },
-    { type: "data-score", data: score },
     { type: "text-start", id: "1" },
     { type: "text-delta", id: "1", delta: "Good answer" },
     { type: "text-end", id: "1" },
@@ -73,7 +70,6 @@ function getChat(questionId: string, props: ChatProps = {}) {
         questionId={questionId}
         heading={<h1>React</h1>}
         questionInfo={<p>1 of 12</p>}
-        nextLink={null}
         {...props}
       >
         <p>The question</p>
@@ -119,20 +115,13 @@ test("the timer starts with typing, stops at Send and ignores a follow-up", asyn
   expect(queryTime()).toBe("1:07");
 });
 
-test("Try again and another question reset the timer", async () => {
+test("another question resets the timer", async () => {
   useGoodReply();
   const { rerender } = render(getChat("q1"));
   type("My answer");
   await wait(4);
   await send();
-  type("Text for later");
-  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-  await wait(5);
-  // The old text is still there, but the user hasn't typed yet.
-  expect(queryTime()).toBeUndefined();
-  type("Text for later!");
-  await wait(2);
-  expect(queryTime()).toBe("0:02");
+  expect(queryTime()).toBe("0:04");
 
   rerender(getChat("q2"));
   expect(queryTime()).toBeUndefined();

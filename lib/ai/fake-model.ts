@@ -42,7 +42,9 @@ const FAKE_VERDICT = JSON.stringify({
   feedback: FAKE_FEEDBACK,
 });
 
-export const FAKE_REPLY = "Good, that is one more point.";
+// As long as the feedback, so a test can press Stop.
+export const FAKE_REPLY =
+  "Good, that is one more point. You said it clearly and in your own words, so there is not much more to add here.";
 export const FAKE_ANSWER =
   "You could say: The rule comes first, and then a short example shows it.";
 

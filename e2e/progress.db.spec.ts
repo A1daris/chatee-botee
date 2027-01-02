@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { FAKE_REPLY } from "@/lib/ai/fake-model";
 import { expectNoViolations, viewports } from "./testing/accessibility";
 import { saveScores, test } from "./testing/visitors";
 
@@ -17,7 +17,7 @@ async function finishSession(page: Page) {
   await page.getByRole("textbox").fill("My test answer");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(
-    page.getByText(FAKE_FEEDBACK).filter({ visible: true }),
+    page.getByText(FAKE_REPLY).filter({ visible: true }),
   ).toBeVisible();
   // The stream ends only after the score is saved.
   await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
@@ -89,8 +89,8 @@ test("a finished session changes the average", async ({ openBrowser }) => {
   await page.goto("/practice/javascript");
   await finishSession(page);
   await page.goto("/progress");
-  // FAKE_SCORE is 4 and 3, so 3.5 for this session.
-  await expect(getTopic(page, "JavaScript")).toContainText("2.5 of 5");
+  // A first answer to the fake model gets 2 and 3, so 2.5 for this session.
+  await expect(getTopic(page, "JavaScript")).toContainText("2.0 of 5");
 });
 
 test("a weak topic links to its practice page", async ({ openBrowser }) => {

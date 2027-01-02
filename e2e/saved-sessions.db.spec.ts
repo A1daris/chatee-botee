@@ -1,7 +1,11 @@
 import { expect, type Page } from "@playwright/test";
-import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
+import {
+  FAKE_FEEDBACK,
+  FAKE_REPLY,
+  getFakeQuestion,
+} from "@/lib/ai/fake-model";
 import { apiErrors } from "@/lib/api-error";
-import { test } from "./testing/visitors";
+import { saveOldChat, test } from "./testing/visitors";
 
 // The whole way: browser, server, database and back. e2e/sessions.spec.ts has
 // the details of the list, with fixed API responses.
@@ -18,7 +22,7 @@ async function saveChat(page: Page, topic: string, answer: string) {
 
 /** The stream ends only after the reply is saved, and then Stop disappears. */
 async function waitForReplies(page: Page, count: number) {
-  await expect(page.getByText(FAKE_FEEDBACK)).toHaveCount(count);
+  await expect(page.getByText(FAKE_REPLY)).toHaveCount(count);
   await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
 }
 
@@ -35,10 +39,13 @@ async function deleteChat(page: Page, topic: string) {
 
 const isDelete = (method: string) => method === "DELETE";
 
-test("a refresh keeps the messages and the score", async ({ openBrowser }) => {
+test("a refresh in the middle of a talk shows the same card, and the talk goes on", async ({
+  openBrowser,
+}) => {
   const page = await openBrowser();
   await saveChat(page, "javascript", "My saved answer");
-  await page.getByRole("textbox").fill("My follow-up");
+  const field = page.getByRole("textbox");
+  await field.fill("My second answer");
   await page.getByRole("button", { name: "Send" }).click();
   await waitForReplies(page, 2);
 
@@ -48,18 +55,51 @@ test("a refresh keeps the messages and the score", async ({ openBrowser }) => {
       aiRequests.push(request.url());
     }
   });
+  const card = page.getByRole("region", { name: "Score" });
+  const before = await card.innerText();
+  expect(before).toContain(getFakeQuestion(1));
   await page.reload();
 
   await expect(page.getByRole("main").getByRole("listitem")).toContainText([
     "My saved answer",
-    FAKE_FEEDBACK,
-    "My follow-up",
-    FAKE_FEEDBACK,
+    // Only the last question is on the card.
+    `${FAKE_REPLY} ${getFakeQuestion(0)}`,
+    "My second answer",
+    FAKE_REPLY,
   ]);
-  const card = page.getByRole("region", { name: "Score" });
-  await expect(card).toContainText(`${FAKE_SCORE.correctness} out of 5`);
-  await expect(card).toContainText(FAKE_SCORE.fix);
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("3 out of 5");
+  expect(await card.innerText()).toBe(before);
   expect(aiRequests).toEqual([]);
+
+  await field.fill("My third answer");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(card).toContainText("4 out of 5");
+});
+
+test("a chat from before the guided talk opens with its score", async ({
+  openBrowser,
+}) => {
+  const page = await openBrowser();
+  const sessionId = await saveOldChat(page);
+  await page.goto(`/practice/javascript?session=${sessionId}`);
+  await expect(page.getByText("My old answer")).toBeVisible();
+  const card = page.getByRole("region", { name: "Score" });
+  await expect(card).toContainText("5 out of 5");
+  await expect(card).toContainText("4 out of 5");
+  await expect(card.getByRole("link", { name: "Next question" })).toBeVisible();
+  // The reply has the whole answer already.
+  await expect(card.getByRole("button")).toHaveCount(0);
+
+  // The chat still works, and the score stays.
+  await page.getByRole("textbox").fill("Tell me more");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
+  await expect(card).toContainText("5 out of 5");
+  await page.reload();
+  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(card).toContainText("5 out of 5");
 });
 
 test("a refresh at the end of a chat keeps the Question button", async ({

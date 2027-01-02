@@ -308,14 +308,14 @@ Each pull request goes live after its merge. Until task 6.8, the browser doesn't
 
 - [ ] **6.7 Guided chat endpoint (F4, F19, F20).** With `guided` in the request, `POST /api/chat` judges the message, picks the next point and streams the reply with its guide, as in section 6 of the spec. `showAnswer` streams the full answer. Save the question and the guide with each reply, and restore them. Raise the daily limit from 30 to 60 messages, because a talk takes several (F8). Teach the fake model to judge and to ask.
   - Done when: tests cover a whole talk, Show the answer, a failed Show the answer that leaves nothing in the session, Stop, a busy model in each of the two calls, a judgment in the wrong format, a wrong guide in the request, message 60 and message 61 of a day, a talk that is restored and continued, and a later message that is sent again and takes the score in the list back, also in an older chat, where it stays; a request without `guided` still works as before; and a measurement with the real AI shows that both calls fit in the timeout.
-- [ ] **6.8 Guided chat in the browser (F10, F19, F20, F21, F22).** Send `guided`, and show one score card under the last reply with the ratings, the bot's question, "Show the answer" and the bright "Next question". Remove "Try again".
+- [x] **6.8 Guided chat in the browser (F10, F19, F20, F21, F22).** Send `guided`, and show one score card under the last reply with the ratings, the bot's question, "Show the answer" and the bright "Next question". Remove "Try again".
   - Done when: a browser test goes from a weak first answer to 4 of 5 and opens the next question; another one shows the answer and sees that the score no longer changes; a refresh in the middle of a talk shows the same card; a chat from before this release opens with its score; the focus is never lost; and axe finds no problem.
 - [ ] **6.9 Phone layout.** Make the card two lines on phones. In the topic bar, the score itself replaces the "Score" button, and "Next" turns bright when the talk is finished.
   - Done when: at 360 px, the ratings and "Show the answer" fit on one line, nothing scrolls sideways, the topic bar stays as tall as before, and the whole card, the form and the end of the last reply are visible together on a screen of 360 by 640 px.
 
 ### Finish
 
-- [ ] **6.10 Remove the old way.** Remove the chat without `guided`, `POST /api/score`, the joint call for the judgment and the feedback, and the loading and Retry states of the score card. Remove the notes about the old way from the spec.
+- [ ] **6.10 Remove the old way.** Remove the chat without `guided`, `POST /api/score` and the joint call for the judgment and the feedback. Remove the notes about the old way from the spec.
   - Done when: nothing in the code or the docs mentions them, and all checks and both evals pass.
 - [ ] **6.11 Release check (F18).** Deploy. Update the example on the home page with a real answer and its new card. Update the README: status, screenshot, technical decisions and eval results.
   - Done when: at the public URL on a phone, a talk goes from a weak first answer to "Next question" without "Show the answer", and each claim in the README matches the code.
