@@ -4,7 +4,6 @@ import {
   chatPrompt,
   escapeTags,
   interviewContext,
-  questionContext,
   STRONGER_ANSWER_START,
   type TalkMessage,
 } from "@/lib/ai/prompts";
@@ -65,7 +64,7 @@ export function guidedReplyRequest(question: Question, context: ReplyContext) {
     ...(turn.explain ? [describeExplanation(question, turn.explain)] : []),
     ...(ask ? [describeQuestion(question, ask, turn.guide.step)] : []),
   ];
-  const instructions = `${questionContext(question)}
+  const instructions = `${interviewContext(question)}
 
 You talk with the user about this question. The user should find the answer alone, so you ask leading questions and never give the answer away. About the topic, say only what the user has already said, and what your task tells you to explain. Apart from that, never name a cause, a solution, a tool or a term that is part of a good answer, also not as an example or as a question with the answer inside. Never say how many points are missing or what they are.
 
