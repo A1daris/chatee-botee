@@ -22,16 +22,16 @@ export async function readProgress(
   visitorId: string,
 ): Promise<TopicProgress[] | "unavailable"> {
   // Sessions from before release 6 have only the last ratings, which are also
-  // the first ones.
-  const correctness = sql`coalesce(${sessions.firstCorrectness}, ${sessions.correctness})`;
-  const clarity = sql`coalesce(${sessions.firstClarity}, ${sessions.clarity})`;
+  // the first ones. A sum with a null is null, so the two pairs never mix.
+  const firstSum = sql`(${sessions.firstCorrectness} + ${sessions.firstClarity})`;
+  const lastSum = sql`(${sessions.correctness} + ${sessions.clarity})`;
   try {
     const rows = await getDb()
       .select({
         topic: sessions.topic,
         // Postgres calculates with decimals here, so a half always rounds up.
         average:
-          sql`round(avg((${correctness} + ${clarity}) / 2.0), 1)`.mapWith(
+          sql`round(avg(coalesce(${firstSum}, ${lastSum}) / 2.0), 1)`.mapWith(
             Number,
           ),
         scoredSessions: count(),

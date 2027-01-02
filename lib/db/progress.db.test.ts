@@ -17,7 +17,7 @@ async function addSession(
   topic: string,
   ratings?: Ratings,
   age = "0 days",
-  firstRatings?: Ratings,
+  firstRatings?: [correctness: number, clarity: number | null],
 ) {
   await getDb()
     .insert(sessions)
@@ -83,6 +83,14 @@ test("a better score later in the chat doesn't change the average", async () => 
   ]);
   expect(await readProgress(otherVisitorId)).toEqual([
     { topic: "react", average: 1, scoredSessions: 1 },
+  ]);
+});
+
+test("first ratings count only as a pair", async () => {
+  const visitorId = createTestVisitor();
+  await addSession(visitorId, "react", [4, 4], "0 days", [1, null]);
+  expect(await readProgress(visitorId)).toEqual([
+    { topic: "react", average: 4, scoredSessions: 1 },
   ]);
 });
 
