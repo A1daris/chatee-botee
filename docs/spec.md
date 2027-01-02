@@ -207,7 +207,7 @@ The heading and the text show at once, and the list shows a loading state until 
 | F5  | 1       | Stop                                                             | Stop ends the stream in the browser and on the server; the partial text stays                                              |
 | F6  | 1, 6    | Questions to the bot                                             | "What does that mean?" uses the earlier messages and doesn't change the score                                              |
 | F7  | 1       | Clear errors                                                     | Each code in section 6 shows its own message, and the answer is not lost                                                   |
-| F8  | 1       | Daily limit                                                      | Request 61 on the same day gets 429 `DAILY_LIMIT` (request 31 until task 6.7)                                              |
+| F8  | 1       | Daily limit                                                      | Request 61 on the same day gets 429 `DAILY_LIMIT`                                                                          |
 | F9  | 1       | Privacy notice                                                   | It is visible on every practice page                                                                                       |
 | F10 | 2, 6    | Score card                                                       | One card under the last reply: correctness, clarity and the bot's question                                                 |
 | F11 | 2       | Retry                                                            | A failed or badly formatted score can be requested again. Replaced in release 6: the message is back in the form, as in F7 |
@@ -427,7 +427,7 @@ In a guided chat, a failed judgment is an error of the whole message: nothing st
 
 | Limit                        | Value                                                                                                                                            |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Requests per visitor per day | 60, or 30 until task 6.7. A judged message counts once, although it needs two AI calls. Until task 6.10, score requests count too                |
+| Requests per visitor per day | 60. A judged message counts once, although it needs two AI calls. Until task 6.10, score requests count too                                      |
 | Output tokens                | 500 for a judgment, 500 for a guided reply, 800 for the full answer or a normal chat reply. The old way: 1,300 for a first answer with its score |
 | AI timeout                   | 25 seconds for a message, both calls together                                                                                                    |
 

@@ -6,7 +6,12 @@ import {
 } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { MAIN_TIMEOUT_MS, RETRY_DELAY_MS, withBackup } from "@/lib/ai/backup";
+import {
+  GUIDED_MAIN_TIMEOUT_MS,
+  MAIN_TIMEOUT_MS,
+  RETRY_DELAY_MS,
+  withBackup,
+} from "@/lib/ai/backup";
 import { createFakeModel, FAKE_FEEDBACK } from "@/lib/ai/fake-model";
 import { hasFeedback } from "@/lib/ai/verdict";
 
@@ -158,6 +163,20 @@ test("a model that never answers is stopped, and the backup answers", async () =
   expect(main.doGenerateCalls[0]?.abortSignal?.aborted).toBe(true);
   expect(backup.doGenerateCalls).toHaveLength(1);
   expect(backup.doGenerateCalls[0]?.abortSignal?.aborted).not.toBe(true);
+});
+
+test("a guided message gives the first model less time", async () => {
+  const [main, backup] = [createSilentModel(), createModel()];
+  const reply = generateText({
+    model: withBackup(main, backup, undefined, GUIDED_MAIN_TIMEOUT_MS),
+    prompt: "My secret answer",
+    maxRetries: 0,
+  });
+  await vi.advanceTimersByTimeAsync(GUIDED_MAIN_TIMEOUT_MS - 1);
+  expect(backup.doGenerateCalls).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(1);
+  await reply;
+  expect(backup.doGenerateCalls).toHaveLength(1);
 });
 
 test("both tries of the first model share one limit", async () => {

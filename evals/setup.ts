@@ -16,6 +16,27 @@ export function getQuestion(questionId: string) {
   return question;
 }
 
+const durations: Record<string, number[]> = {};
+
+/** Measures an AI call that the chat makes, for the report. */
+export async function measure<T>(name: string, call: () => Promise<T>) {
+  const startedAt = Date.now();
+  const result = await call();
+  (durations[name] ??= []).push(Date.now() - startedAt);
+  return result;
+}
+
+/** One line for each measured call. */
+export function formatDurations() {
+  return Object.entries(durations)
+    .map(([name, all]) => {
+      const sorted = all.toSorted((a, b) => a - b);
+      const median = sorted[Math.floor(sorted.length / 2)];
+      return `- ${name}: median ${median} ms, longest ${sorted.at(-1)} ms, ${sorted.length} calls\n`;
+    })
+    .join("");
+}
+
 export function publishReport(fileName: string, report: string) {
   console.log(report);
   mkdirSync("evals/results", { recursive: true });

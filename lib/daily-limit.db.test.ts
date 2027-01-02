@@ -24,11 +24,11 @@ function readDays(visitorId: string) {
     .orderBy(dailyRequests.day);
 }
 
-test("a visitor has 30 requests per day", async () => {
+test("a visitor has 60 requests per day", async () => {
   const visitorId = createTestVisitor();
   await getDb()
     .insert(dailyRequests)
-    .values({ visitorId, day: "2126-12-26", count: 29 });
+    .values({ visitorId, day: "2126-12-26", count: 59 });
   expect(await countRequest(visitorId)).toBe(true);
   expect(await countRequest(visitorId)).toBe(false);
 });

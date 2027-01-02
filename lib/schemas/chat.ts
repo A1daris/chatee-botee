@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { guideSchema } from "@/lib/schemas/guide";
+import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/limits";
 
 export const MAX_MESSAGES = 10;
-export const MAX_MESSAGE_LENGTH = 4000;
 // Above any reply of 1,300 tokens, so it only stops made-up assistant messages.
 export const MAX_REPLY_LENGTH = 8000;
 
@@ -21,23 +22,38 @@ const chatMessageSchema = z.object({
 
 type ChatMessage = z.infer<typeof chatMessageSchema>;
 
-export const chatRequestSchema = z.object({
-  questionId: z.string().min(1),
-  // The browser creates it for each new chat. Without it, nothing is saved.
-  sessionId: z.uuid().optional(),
-  messages: z
-    .array(chatMessageSchema)
-    .min(1)
-    .max(MAX_MESSAGES)
-    .refine((messages) => messages.at(-1)?.role === "user", {
-      error: "The last message must be from the user",
-    })
-    .refine((messages) => messages.every(hasValidLength), {
-      error: "A message is empty or too long",
-    })
-    // A reply that was stopped early can be empty, and the model rejects it.
-    .transform((messages) => messages.filter((m) => getText(m) !== "")),
-});
+export const chatRequestSchema = z
+  .object({
+    questionId: z.string().min(1),
+    // The browser creates it for each new chat. Without it, nothing is saved.
+    sessionId: z.uuid().optional(),
+    // Asks for a guided reply. Until task 6.10, the old browser code sends none.
+    guided: z.boolean().default(false),
+    // It came with the last reply. A first answer has none.
+    guide: guideSchema.optional(),
+    // For "Show the answer".
+    showAnswer: z.boolean().default(false),
+    messages: z
+      .array(chatMessageSchema)
+      .min(1)
+      .max(MAX_MESSAGES)
+      .refine((messages) => messages.at(-1)?.role === "user", {
+        error: "The last message must be from the user",
+      })
+      .refine((messages) => messages.every(hasValidLength), {
+        error: "A message is empty or too long",
+      })
+      // A reply that was stopped early can be empty, and the model rejects it.
+      .transform((messages) => messages.filter((m) => getText(m) !== "")),
+  })
+  .refine(
+    ({ guided, guide, showAnswer, messages }) =>
+      !showAnswer ||
+      (guided && guide && messages.some(({ role }) => role === "assistant")),
+    { error: "There is no talk whose answer could be shown" },
+  );
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 /** Tells the browser if the chat is being saved. */
 export const sessionStatusSchema = z.object({ saved: z.boolean() });

@@ -67,7 +67,7 @@ test("chat and score share the limit, also at the same time", async () => {
   const visitorId = createTestVisitor();
   cookieJar.set("visitor-id", visitorId);
   const day = new Date().toISOString().slice(0, 10);
-  await getDb().insert(dailyRequests).values({ visitorId, day, count: 28 });
+  await getDb().insert(dailyRequests).values({ visitorId, day, count: 58 });
 
   const responses = await Promise.all([sendChat(), sendScore(), sendChat()]);
 

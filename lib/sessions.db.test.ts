@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { afterEach, expect, test, vi } from "vitest";
 import { getDb, runTransaction } from "@/lib/db/client";
 import { readProgress } from "@/lib/db/progress";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
+import type { Guide } from "@/lib/schemas/guide";
 import { createTestVisitor } from "@/lib/db/testing/visitors";
 import {
   deleteExpiredRows,
@@ -14,6 +15,7 @@ import {
   saveReply,
   saveScore,
   saveUserMessage,
+  saveWithReply,
   type SavedMessage,
 } from "@/lib/sessions";
 
@@ -526,4 +528,118 @@ test("a failed transaction closes its connection, a good one keeps it", async ()
     }),
   ).rejects.toThrow("Query read timeout");
   expect(pool.totalCount).toBe(before - 1);
+});
+
+const createGuide = (correctness: number): Guide => ({
+  covered: [1],
+  explained: [],
+  mistakes: [],
+  step: 1,
+  correctness,
+  clarity: 3,
+  isFinished: false,
+  isAnswerShown: false,
+});
+
+test("a reply that is saved late doesn't change the ratings, but the first ones", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId, first } = await createSession(visitorId);
+  const second = expectSaved(await save(visitorId, sessionId, "u2", "More"));
+
+  const late = { id: "a1", text: "Reply 1", guide: createGuide(2) };
+  const newer = { id: "a2", text: "Reply 2", guide: createGuide(4) };
+  expect(await saveReply(visitorId, second, newer)).toBe(true);
+  expect(await readFirstRatings(sessionId)).toEqual({
+    correctness: null,
+    clarity: null,
+  });
+  expect(await saveReply(visitorId, first, late)).toBe(true);
+
+  expect(await readTexts(sessionId)).toEqual([
+    "Answer",
+    "Reply 1",
+    "More",
+    "Reply 2",
+  ]);
+  expect((await readScore(visitorId, sessionId))?.correctness).toBe(4);
+  expect(await readFirstRatings(sessionId)).toEqual({
+    correctness: 2,
+    clarity: 3,
+  });
+});
+
+test("a saved guide with another shape counts as no guide", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId, first } = await createSession(visitorId);
+  const guide = createGuide(2);
+  await saveReply(visitorId, first, { id: "a1", text: "Reply 1", guide });
+  const second = expectSaved(await save(visitorId, sessionId, "u2", "More"));
+  await saveReply(visitorId, second, {
+    id: "a2",
+    text: "Reply 2",
+    question: "And then?",
+    guide: createGuide(4),
+  });
+  await getDb()
+    .update(messages)
+    .set({ guide: { covered: "all", correctness: 1, clarity: 1 } })
+    .where(and(eq(messages.sessionId, sessionId), eq(messages.id, "a1")));
+
+  const session = await readSession(visitorId, sessionId);
+  if (typeof session === "string") throw new Error(session);
+  expect(session.messages.map((message) => message.guide)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    createGuide(4),
+  ]);
+  expect(session.messages.map((message) => message.question)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    "And then?",
+  ]);
+  // Without a good guide, the ratings stay, and the message is still saved.
+  expectSaved(await save(visitorId, sessionId, "u2", "Again"));
+  expect((await readScore(visitorId, sessionId))?.correctness).toBe(4);
+});
+
+test("a message is saved with its reply or not at all, and only in an own session", async () => {
+  const [visitorId, otherId] = [createTestVisitor(), createTestVisitor()];
+  const { sessionId, first } = await createSession(visitorId);
+  const guide = createGuide(2);
+  await saveReply(visitorId, first, { id: "a1", text: "Reply", guide });
+  const newMessage = {
+    sessionId,
+    question,
+    message: { id: "u2", text: "Show me the answer." },
+  };
+  const reply = { id: "a2", text: "Full answer", guide };
+
+  expect(await saveWithReply(otherId, newMessage, reply)).toBe(false);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  // The id of the reply is taken, so the second insert fails.
+  expect(
+    await saveWithReply(visitorId, newMessage, { ...reply, id: "a1" }),
+  ).toBe(false);
+  expect(await readTexts(sessionId)).toEqual(["Answer", "Reply"]);
+
+  expect(await saveWithReply(visitorId, newMessage, reply)).toBe(true);
+  expect(await readTexts(sessionId)).toEqual([
+    "Answer",
+    "Reply",
+    "Show me the answer.",
+    "Full answer",
+  ]);
+  await deleteSession(visitorId, sessionId);
+  expect(await saveWithReply(visitorId, newMessage, reply)).toBe(false);
+});
+
+test("a visitor's reply can't change the ratings of another visitor", async () => {
+  const [visitorId, otherId] = [createTestVisitor(), createTestVisitor()];
+  const { sessionId, first } = await createSession(visitorId);
+  const reply = { id: "a1", text: "Reply", guide: createGuide(5) };
+  expect(await saveReply(otherId, first, reply)).toBe(false);
+  expect(await readScore(visitorId, sessionId)).toBeNull();
+  expect(await readTexts(sessionId)).toEqual(["Answer"]);
 });

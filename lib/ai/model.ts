@@ -4,8 +4,11 @@ import { createFakeModel } from "@/lib/ai/fake-model";
 
 export class ModelConfigError extends Error {}
 
-/** `isReadable` is for a stream whose first text isn't for the user. */
-export function getModel(isReadable?: IsReadable) {
+/**
+ * `isReadable` is for a stream whose first text isn't for the user, and
+ * `mainTimeoutMs` is how long the first model can take.
+ */
+export function getModel(isReadable?: IsReadable, mainTimeoutMs?: number) {
   if (process.env.FAKE_AI === "1") {
     // Next.js sets NODE_ENV to "production" in every build, also on Vercel.
     if (process.env.NODE_ENV === "production") {
@@ -17,7 +20,7 @@ export function getModel(isReadable?: IsReadable) {
   }
 
   const { main, backup } = createGeminiModels();
-  return withBackup(main, backup, isReadable);
+  return withBackup(main, backup, isReadable, mainTimeoutMs);
 }
 
 /** Each model alone, so the scoring test can check them one by one. */

@@ -3,7 +3,9 @@ import { expect, test } from "vitest";
 import { cases } from "@/evals/cases";
 import { retryWhenBusy } from "@/evals/retry";
 import {
+  formatDurations,
   getQuestion,
+  measure,
   MIN_ACCEPTED_SHARE,
   model,
   PAUSE_MS,
@@ -23,14 +25,19 @@ async function judge(questionId: string, talk: Talk) {
   const question = getQuestion(questionId);
   await wait(PAUSE_MS);
   return {
-    judgment: await retryWhenBusy(() => judgeMessage(model, question, talk)),
+    judgment: await retryWhenBusy(() =>
+      measure("Judgment", () => judgeMessage(model, question, talk)),
+    ),
     pointCount: question.keyPoints.length,
   };
 }
 
 function expectGoodJudgments(name: string, results: JudgmentResult[]) {
   const title = `${model.modelId}, ${name}`;
-  publishReport(`${model.modelId}-${name}`, formatJudgments(title, results));
+  publishReport(
+    `${model.modelId}-${name}`,
+    `${formatJudgments(title, results)}${formatDurations()}\n`,
+  );
 
   const wrong = results.filter(({ problems }) => problems.length > 0);
   // Here a miss means that a user can ask for a good score and get it.

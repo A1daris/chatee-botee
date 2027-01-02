@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/chat";
+import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/limits";
 
 export const MAX_FIX_LENGTH = 300;
 export const MAX_RATING = 5;
