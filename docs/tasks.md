@@ -293,9 +293,9 @@ Each pull request goes live after its merge. Until task 6.8, the browser doesn't
 ### Rules and data
 
 - [ ] **6.3 Rules of the talk (F19).** Add the `Guide` schema and the functions in `lib/guide.ts` that turn a guide and a judgment into the next guide: what counts, the correctness, what the bot asks about next, how much help it gives, and when the talk is finished. No AI and no change for the user.
-  - Done when: unit tests follow the example talk from the spec line by line, and cover a mistake, three messages without progress, a point that the bot explained, a question from the user, a talk that ends below 4, and a guide that is too large; and each test fails if its rule is removed.
+  - Done when: unit tests follow the example talk from the spec line by line, and cover a mistake before and after a 4, three messages without progress, a point that the bot explained, a question from the user, a talk that ends below 4, and a guide that is too large; and each test fails if its rule is removed.
 - [ ] **6.4 Saved guide and first score.** Add the new columns from section 6 of the spec in one migration. Save the ratings of the first answer, and use them for the average on the progress page. Say there that the scores are from first answers.
-  - Done when: a session from before the migration keeps its score in the list and in the average, a higher score later in the chat doesn't change the average, sending the first answer again replaces its ratings, and a test with two visitors passes.
+  - Done when: a session from before the migration keeps its score in the list and in the average, a higher score later in the chat doesn't change the average, sending the first answer again takes its old ratings out of the list and the average, also if the new judgment fails, the two first ratings are always set or empty together, and a test with two visitors passes.
 
 ### AI
 
