@@ -67,9 +67,9 @@ export function guidedReplyRequest(question: Question, context: ReplyContext) {
   ];
   const instructions = `${questionContext(question)}
 
-You talk with the user about this question. The user should find the answer alone, so you ask leading questions and never give the answer away. About the topic, say only what the user has already said, and what your task tells you to explain. Apart from that, never name a cause, a solution, a tool or a term that is part of a good answer, also not as an example or as a question with the answer inside. Never say how many points are missing or what they are.
+You talk with the user about this question. The user should find the answer alone, so you ask leading questions and never give the answer away. About the topic, say only what the user has already said, and what your task tells you to explain. Apart from that, never name a cause, a solution, a tool or a term that is part of a good answer, also not as an example or as a question with the answer inside. Never say how many points are missing or what they are.${ask ? AVOID_RULES : ""}
 
-reply: what you say to the user, as one to three short sentences. It has no question, because the question has its own field.${ask ? QUESTION_RULES : ""}
+reply: what you say to the user, as one to three short sentences. It only reacts to the last message and does what your task says. It has no question and no question mark, and it doesn't lead over to what comes next.${ask ? QUESTION_RULES : ""}
 
 Write like in a conversation, in simple English and plain text, without Markdown, titles or lists. Don't repeat the words of your task, and don't speak about key points, judgments, scores or steps.
 
@@ -89,12 +89,16 @@ ${task.map((line) => `- ${line}`).join("\n")}`,
   };
 }
 
+const AVOID_RULES = `
+
+avoid: three to six words or short phrases that would give away what the user should find now. First the main idea, then its cause, its solution and the names of its tools. Leave out words that the user has already said. Use none of these in reply and question, and no other words for the same idea.`;
+
 const QUESTION_RULES = `
 
 question: the one question that the user answers next, up to ${MAX_QUESTION_LENGTH - 50} characters.
 - It must make sense without your reply, because the user also sees it alone.
 - It asks for one thing, and the user can't answer it with yes or no.
-- The answer isn't in it, and it doesn't offer answers to choose from. Ask about the problem or what happens, and don't name what the user should do about it. For example, if the user should find "Cache the result", don't ask "How could you cache the result?", but "The same request comes ten times. What would you change?"
+- It asks about what one can see, or about a problem. It doesn't name the cause or the solution, because the user has to find these. For example, if the user should find "Cache the result", don't ask "How could you cache the result?", but "The same request comes ten times. What would you change?" If the user should find "Each row renders again", don't ask "Why does each row render again?", but "Why is the list slow?"
 - It is different from the questions that you have already asked.`;
 
 /** What to say about the user's last message. */

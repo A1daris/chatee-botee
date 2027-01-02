@@ -63,7 +63,11 @@ export const writtenJudgmentSchema = messageJudgmentSchema.extend({
 // What the AI model writes in a talk. The question is apart, for the score card.
 export const replySchema = z.object({ reply: z.string().trim().min(1) });
 
-export const replyWithQuestionSchema = replySchema.extend({
+// The model writes the fields in this order, so it first names what it must not say.
+export const replyWithQuestionSchema = z.object({
+  /** Words that would give the answer away. The user never sees them. */
+  avoid: z.array(z.string()),
+  ...replySchema.shape,
   question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH),
 });
 

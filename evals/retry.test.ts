@@ -2,12 +2,12 @@ import { APICallError } from "ai";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { retryWhenBusy } from "@/evals/retry";
 
+vi.mock("node:timers/promises", () => ({ setTimeout: async () => {} }));
+
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
-  vi.useFakeTimers();
 });
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -26,9 +26,7 @@ test("a busy model gets another try, but not when the day's quota is used up", a
     .fn<() => Promise<string>>()
     .mockRejectedValueOnce(busy("requests per minute"))
     .mockResolvedValue("ok");
-  const result = retryWhenBusy(minute);
-  await vi.runAllTimersAsync();
-  expect(await result).toBe("ok");
+  expect(await retryWhenBusy(minute)).toBe("ok");
 
   const day = vi
     .fn<() => Promise<string>>()

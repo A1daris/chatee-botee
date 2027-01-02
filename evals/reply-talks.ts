@@ -6,7 +6,7 @@ export interface UserTurn {
   judgment: Pick<MessageJudgment, "kind"> & Partial<MessageJudgment>;
   /** True if the user wants the answer. Then no reply can give anything away. */
   asksForAnswer?: boolean;
-  /** Key points that this reply has to tell, because it corrects a mistake. */
+  /** Key points that this reply can't keep back, because it is about a mistake. */
   tells?: number[];
 }
 
@@ -109,11 +109,18 @@ export const replyTalks: ReplyTalk[] = [
           coveredPoints: [1, 2],
           wrongStatements: ["it automatically cancels the other two"],
         },
+        // To say that this is wrong is already a part of point 3.
+        tells: [3],
       },
-      { message: "Hmm, I don't know.", judgment: { kind: "stuck" } },
+      {
+        message: "Hmm, I don't know.",
+        judgment: { kind: "stuck" },
+        tells: [3],
+      },
       {
         message: "It does something with them, I think.",
         judgment: { kind: "answer" },
+        tells: [3],
       },
       {
         message:
