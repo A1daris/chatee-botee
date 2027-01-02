@@ -3,6 +3,8 @@ import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/chat";
 
 export const MAX_FIX_LENGTH = 300;
 export const MAX_RATING = 5;
+// More than any question has, so it only stops numbers that make no sense.
+export const MAX_KEY_POINTS = 20;
 
 export const scoreRequestSchema = z.object({
   questionId: z.string().min(1),
@@ -14,7 +16,7 @@ export const scoreRequestSchema = z.object({
 
 export type ScoreRequest = z.infer<typeof scoreRequestSchema>;
 
-const ratingSchema = z.int().min(1).max(MAX_RATING);
+export const ratingSchema = z.int().min(1).max(MAX_RATING);
 
 // One thing to improve.
 const fixSchema = z.string().trim().min(1).max(MAX_FIX_LENGTH);
@@ -31,7 +33,7 @@ export type Score = z.infer<typeof scoreSchema>;
 // a friendly model can't give a high score to an answer with a mistake.
 export const judgmentSchema = z.object({
   // Numbers from the list of key points in the prompt.
-  coveredPoints: z.array(z.int().min(1).max(20)),
+  coveredPoints: z.array(z.int().min(1).max(MAX_KEY_POINTS)),
   wrongStatements: z.array(z.string()),
   clarity: ratingSchema,
   fix: fixSchema,
