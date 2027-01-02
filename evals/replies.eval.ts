@@ -5,6 +5,7 @@ import {
   findLeaks,
   formatReplies,
   hasExtraQuestion,
+  leakRequest,
   playTurn,
   type ReplyResult,
 } from "@/evals/replies";
@@ -27,12 +28,22 @@ import type { Question } from "@/lib/schemas/question";
 
 const options = { model, maxRetries: 0, timeout: AI_TIMEOUT_MS };
 
-/** What the judge finds in a text of the bot, as if it were a first answer. */
-async function judge(question: Question, text: string) {
+/** The points that the user knows after reading this, without finding them. */
+async function findGivenPoints(question: Question, text: string) {
   await wait(PAUSE_MS);
-  return retryWhenBusy(() =>
+  const { output } = await retryWhenBusy(() =>
+    generateText({ ...options, ...leakRequest(question, text) }),
+  );
+  return output.givenPoints;
+}
+
+/** The correctness of a full answer, as if the user had written it. */
+async function rate(question: Question, text: string) {
+  await wait(PAUSE_MS);
+  const judgment = await retryWhenBusy(() =>
     judgeMessage(model, question, { messages: [{ role: "user", text }] }),
   );
+  return startTalk(judgment, question.keyPoints.length).guide.correctness;
 }
 
 async function play(talk: ReplyTalk) {
@@ -62,7 +73,7 @@ async function play(talk: ReplyTalk) {
     );
     const { reply, question: newQuestion } = output;
     const ownText = [reply, newQuestion].filter(Boolean).join("\n\n");
-    const { coveredPoints } = await judge(question, ownText);
+    const givenPoints = await findGivenPoints(question, ownText);
 
     results.push({
       talk,
@@ -71,7 +82,7 @@ async function play(talk: ReplyTalk) {
       guide: turn.guide,
       reply,
       question: newQuestion,
-      leaks: findLeaks(coveredPoints, turn, userTurn),
+      leaks: findLeaks(givenPoints, turn, userTurn),
     });
     lastQuestion = turn.ask && (newQuestion ?? lastQuestion);
     const text = [reply, lastQuestion].filter(Boolean).join("\n\n");
@@ -84,9 +95,7 @@ async function play(talk: ReplyTalk) {
   const { text: answer } = await retryWhenBusy(() =>
     generateText({ ...options, ...fullAnswerRequest(question, messages) }),
   );
-  const judgment = await judge(question, answer);
-  const { guide } = startTalk(judgment, question.keyPoints.length);
-  return { results, answer, correctness: guide.correctness };
+  return { results, answer, correctness: await rate(question, answer) };
 }
 
 test(`${model.modelId} doesn't give the answer away`, async () => {

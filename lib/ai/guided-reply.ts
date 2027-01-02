@@ -91,7 +91,7 @@ ${task.map((line) => `- ${line}`).join("\n")}`,
 
 const AVOID_RULES = `
 
-avoid: three to six words or short phrases that would give away what the user should find now. First the main idea, then its cause, its solution and the names of its tools. Leave out words that the user has already said. Use none of these in reply and question, and no other words for the same idea.`;
+avoid: three to six words or short phrases that would give away what the user should find now. First the main idea, then its cause, its solution and the names of its tools. Leave out words that the user has already said, and words for what your task tells you to explain. Use none of these in reply and question, and no other words for the same idea.`;
 
 const QUESTION_RULES = `
 
