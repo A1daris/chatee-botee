@@ -1,0 +1,25 @@
+name: tmp shots
+on:
+  push:
+    branches: ["tmp/6.9-screenshots"]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/phone.spec.ts e2e/tmp-shots.spec.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: shots/
+          retention-days: 1
