@@ -3,24 +3,26 @@ import type { Question } from "@/lib/schemas/question";
 
 export function NextQuestionLink({
   question,
-  isMainAction = false,
+  isBright = false,
+  isLong = false,
 }: {
   question: Pick<Question, "id" | "topic">;
-  /** True on the card of a finished talk. There it is bright. */
-  isMainAction?: boolean;
+  /** True when the talk is finished, and this is the next thing to do. */
+  isBright?: boolean;
+  /** True if there is space for the full text on phones too. */
+  isLong?: boolean;
 }) {
-  const textClass = isMainAction ? undefined : "sr-only sm:not-sr-only";
+  const textClass = isLong ? undefined : "sr-only sm:not-sr-only";
   return (
     <Link
       href={`/practice/${question.topic}?question=${encodeURIComponent(question.id)}`}
-      className={`shrink-0 rounded-full border text-sm font-medium transition-colors ${
-        isMainAction
-          ? "border-transparent bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700"
-          : "border-slate-300 bg-white px-3 py-2 hover:bg-slate-100 sm:px-4"
+      className={`inline-block shrink-0 rounded-full border px-3 py-2 text-sm font-medium transition-colors sm:px-4 ${
+        isBright
+          ? "border-transparent bg-indigo-600 text-white hover:bg-indigo-700"
+          : "border-slate-300 bg-white hover:bg-slate-100"
       }`}
     >
       Next
-      {/* On phones, the topic bar has no space for the full text. */}
       <span className={textClass}> question</span>
     </Link>
   );
