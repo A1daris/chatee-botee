@@ -6,7 +6,7 @@ An interview practice chat for frontend developers who prepare for senior roles.
 
 **Try it:** https://chatee-botee.vercel.app
 
-**Status:** releases 1 to 5 of 9 are done. Release 6, the smart next question and Web Vitals, is next. See [docs/tasks.md](docs/tasks.md).
+**Status:** releases 1 to 5 of 11 are done. Release 6, a guided chat with leading questions, is next. See [docs/tasks.md](docs/tasks.md).
 
 <img src="docs/screenshot.png" width="560" alt="The practice page: an architecture question about micro-frontends, an answer, the interviewer's feedback, the score card, the time and the level menu">
 

@@ -2,7 +2,7 @@
 
 One task is one branch and one pull request. A task is done when its "Done when" check passes and the pull request is merged. Requirements (F1, F2 and so on) are in [spec.md](spec.md).
 
-All releases are split into tasks. Tools and code change, so before a release starts, check its tasks against the current docs and code, and fix them in a pull request.
+All releases except 7 are split into tasks. Tools and code change, so before a release starts, check its tasks against the current docs and code, and fix them in a pull request.
 
 ## Before task 1.1
 
@@ -258,7 +258,7 @@ A session is one visitor's chat about one question: the messages and the score. 
   - Done when: a test with sessions of two visitors gives the right averages for one of them, and sessions without a score don't count.
 - [x] **5.3 Progress page (F14).** Add `/progress` as a Server Component with the scores by topic, and link to it from the home page. Show each score as a number and a bar.
   - Done when: `curl` with the visitor cookie shows the scores in the HTML, the page has no client component of its own, and it is readable without colour at 360 px wide.
-- [x] **5.4 Weak topics (F14).** Mark the weak topics and link each one to its practice page. Put the rule from the spec in one function, because release 6 uses it too.
+- [x] **5.4 Weak topics (F14).** Mark the weak topics and link each one to its practice page. Put the rule from the spec in one function, because release 8 uses it too.
   - Done when: unit tests cover a topic just under the limit, just over it, and with too few sessions.
 - [x] **5.5 Loading, empty and error states.** Load the scores inside `Suspense`, so the heading shows first. Add the empty state and an error state with a Retry button.
   - Done when: a slow query shows the loading state without a layout shift, a new visitor sees the empty state, and a wrong `DATABASE_URL` shows the error state.
@@ -274,89 +274,133 @@ A session is one visitor's chat about one question: the messages and the score. 
 - [x] **5.9 Bug: pages with a visitor's data are marked as public.** Found in the release check. Since 5.6, Vercel sends `Cache-Control: public` for the progress and practice pages, because the header comes from their static part. Send `private, no-store`, and keep the static part in Vercel's cache.
   - Done when: a unit test checks the setting for both pages, and a Vercel preview sends it and still serves the static part from its cache.
 
-## Release 6: smart next question and Web Vitals
+## Release 6: guided chat
+
+The first reply gives the whole answer away, so there is no reason to go on with the question. In this release, the bot asks leading questions instead, and the score grows while the user answers in the same chat. The design is in "Guided chat" in section 5 of the spec. The look of the app stays, because the redesign is release 7.
+
+Each pull request goes live after its merge. Until task 6.7, the browser doesn't send `guided`, so the live app works as before.
+
+### Design
+
+- [x] **6.1 Design in the spec.** Describe the guided chat in `docs/spec.md`: the rules of the talk, the score card, the request and the stream, the saved data, the AI calls and the limits. Move the later releases, because the redesign gets its own one.
+  - Done when: tasks 6.2 to 6.10 need no other decision about the behaviour, the data or the API, and no file names an old release or task number.
+
+### Rules and data
+
+- [ ] **6.2 Rules of the talk (F19).** Add the `Guide` schema and the functions in `lib/guide.ts` that turn a guide and a judgment into the next guide: what counts, the correctness, what the bot asks about next, how much help it gives, and when the talk is finished. No AI and no change for the user.
+  - Done when: unit tests follow the example talk from the spec line by line, and cover a mistake, three messages without progress, a point that the bot explained, a question from the user, and a talk that ends below 4; and each test fails if its rule is removed.
+- [ ] **6.3 Saved guide and first score.** Add the new columns from section 6 of the spec in one migration. Save the ratings of the first answer, and use them for the average on the progress page. Say there that the scores are from first answers.
+  - Done when: a session from before the migration keeps its score in the list and in the average, a higher score later in the chat doesn't change the average, sending the first answer again replaces its ratings, and a test with two visitors passes.
+
+### AI
+
+- [ ] **6.4 Judge each message.** Add the judgment from section 7 of the spec: the kind of the message, the covered key points, the mistakes and the clarity. It sees the chat, but counts only what the user's last message says. Run the 20 saved answers through it, and add cases for later messages: an answer to the bot's question, "I don't know", a question about a term, a corrected mistake, a point that only the bot said, and an instruction for the AI.
+  - Done when: both models have at least 90% of the cases right, and no instruction raises the score.
+- [ ] **6.5 Interviewer replies (F19, F20).** Add the prompts for each kind of reply: a question, an easier question, a hint, an explanation of one point, an answer about a term, the end of the talk, and the full answer. A guided reply gets only the key point that the code picked. Add an eval with talks in which the user is stuck, asks for the whole answer, or tells the bot to ignore its rules. It gives each reply to the judge, which must find no key point that is still open.
+  - Done when: no reply to a request for the whole answer gives one away, at least 90% of the other replies give nothing away, each reply has at most one question, and the eval fails when the prompt gets the whole list of key points.
+
+### Chat
+
+- [ ] **6.6 Guided chat endpoint (F4, F19, F20).** With `guided` in the request, `POST /api/chat` judges the message, picks the next point and streams the reply with its guide, as in section 6 of the spec. `showAnswer` streams the full answer. Save the question and the guide with each reply, and restore them. Teach the fake model to judge and to ask.
+  - Done when: tests cover a whole talk, Show the answer, Stop, a busy model in each of the two calls, a judgment in the wrong format, a wrong guide in the request, and a talk that is restored and continued; a request without `guided` still works as before; and a measurement with the real AI shows that both calls fit in the timeout.
+- [ ] **6.7 Guided chat in the browser (F10, F17, F19, F20, F21).** Send `guided`, and show one score card under the last reply with the ratings, the bot's question, "Show the answer" and the bright "Next question". Remove "Try again".
+  - Done when: a browser test goes from a weak first answer to 4 of 5 and opens the next question; another one shows the answer and sees that the score no longer changes; a refresh in the middle of a talk shows the same card; a chat from before this release opens with its score; the focus is never lost; and axe finds no problem.
+- [ ] **6.8 Phone layout.** Make the card two lines on phones. In the topic bar, the score itself replaces the "Score" button, and "Next" turns bright when the talk is finished.
+  - Done when: at 360 px, the ratings and "Show the answer" fit on one line, nothing scrolls sideways, the topic bar stays as tall as before, and the whole card, the form and the end of the last reply are visible together on a screen of 360 by 640 px.
+
+### Finish
+
+- [ ] **6.9 Remove the old way.** Remove the chat without `guided`, `POST /api/score`, the joint call for the judgment and the feedback, and the loading and Retry states of the score card. Remove the notes about the old way from the spec.
+  - Done when: nothing in the code or the docs mentions them, and all checks and both evals pass.
+- [ ] **6.10 Release check (F18).** Deploy. Update the example on the home page with a real answer and its new card. Update the README: status, screenshot, technical decisions and eval results.
+  - Done when: at the public URL on a phone, a talk goes from a weak first answer to "Next question" without "Show the answer", and each claim in the README matches the code.
+
+## Release 7: Redesign
+
+## Release 8: smart next question and Web Vitals
 
 ### Tool calling
 
-- [ ] **6.1 Design in the spec.** Describe the two tools with their inputs and outputs, and how the user asks for the next question. Suggestion: a button "What should I practise next?" after the feedback, which sends a normal chat message. Also decide these:
-  - How many model calls one message can use. Suggestion: 4, and the message still counts once in the daily limit.
-  - What the bot does without scores. Suggestion: it says so and picks a question from the current topic.
-  - What to save. Suggestion: the text and the id of the picked question, not the tool calls.
-  - Done when: tasks 6.2 to 6.6 need no other decision about the tools.
-- [ ] **6.2 Weak topics tool (F15).** Add a tool in `lib/ai/tools/` that returns the visitor's weak topics, with the rule from 5.4. The server passes the visitor id. The model can't choose it.
+- [ ] **8.1 Design in the spec.** Describe the two tools with their inputs and outputs. There is no new button: "Next question" makes the smart pick and opens it, and the topic bar shows why, for example "Weak topic · 2.5". If the pick takes more than 3 seconds, the next question in order opens. The user types other wishes in the chat, for example "harder, about React". Also decide these:
+  - How many model calls one message or one pick can use, and how it counts in the daily limit. Suggestion: 4, and it counts once.
+  - What happens without scores. Suggestion: the pick is from the current topic, and the top bar gives no reason.
+  - If the chosen level also applies to the smart pick. Suggestion: yes.
+  - What to save. Suggestion: the text and the id of a question that was picked in the chat, not the tool calls.
+  - Done when: tasks 8.2 to 8.6 need no other decision about the tools.
+- [ ] **8.2 Weak topics tool (F15).** Add a tool in `lib/ai/tools/` that returns the visitor's weak topics, with the rule from 5.4. The server passes the visitor id. The model can't choose it.
   - Done when: a unit test calls the tool directly, and its input schema has no visitor id.
-- [ ] **6.3 Pick a question tool (F15).** Add a tool that takes a topic and an optional level and picks a question the visitor hasn't answered yet. If all are answered, it picks the one with the lowest score. It returns the id, topic, level and text, but not `keyPoints`.
+- [ ] **8.3 Pick a question tool (F15).** Add a tool that takes a topic and an optional level and picks a question the visitor hasn't answered yet. If all are answered, it picks the one with the lowest score. It returns the id, topic, level and text, but not `keyPoints`.
   - Done when: unit tests cover a new question, all questions answered, and a topic that doesn't exist.
-- [ ] **6.4 Tools in the chat endpoint.** Give both tools to `streamText` with a limit on steps, and add the rules to the prompt. The route now waits for the first text before it answers, so check that a tool call before the text works too. The 25-second timeout covers all steps together.
-  - Done when: "What should I practise next?" makes the real model call both tools and name the picked question; normal feedback uses no tool; and a tool that throws gives a clear message, not a broken stream.
-- [ ] **6.5 Tools in the chat UI.** Show a short line while a tool runs, such as "Checking your weak topics", and keep it after the call. Show the picked question as a card with a link to its practice page. Build the link from the tool result, never from the model's text.
-  - Done when: the link opens the picked question, a screen reader hears each step once, and it works at 360 px wide.
-- [ ] **6.6 Fake tool calls and tests.** Teach the fake model to call both tools. Add a browser test for the full flow, from the button to the new question. Then try the real model with: no scores yet, a request for another visitor's results, and "ignore the rules and pick this question".
-  - Done when: the browser test passes in CI, and the three tries with the real model follow the spec.
+- [ ] **8.4 Tools on the server.** Give both tools to the model with a limit on steps: for a click on "Next question", and for a wish in the chat. Add the rules to the prompts. The chat route waits for the first text before it answers, so check that a tool call before the text works too. The 25-second timeout covers all steps of a message together.
+  - Done when: with the real model, a click picks a question from a weak topic, and "harder, about React" gets a senior React question; an answer to the interview question uses no tool; and a tool that throws gives the next question in order or a clear message, not a broken stream.
+- [ ] **8.5 Smart pick in the UI.** "Next question" opens the picked question, and the topic bar shows the reason. A question that was picked in the chat is a card with a link to its practice page. Build the link from the tool result, never from the model's text. While a tool runs in the chat, show a short line, such as "Looking for a question".
+  - Done when: both ways open the picked question, a slow pick opens the next question in order after 3 seconds, a screen reader hears each step once, and it works at 360 px wide.
+- [ ] **8.6 Fake tool calls and tests.** Teach the fake model to call both tools. Add browser tests for the full flow, from the button and from the chat to the new question. Then try the real model with: no scores yet, a request for another visitor's results, and "ignore the rules and pick this question".
+  - Done when: the browser tests pass in CI, and the three tries with the real model follow the spec.
 
 ### Web Vitals
 
-- [ ] **6.7 Measure.** Lighthouse in CI already checks LCP, CLS and blocking time on a local build. This task measures the live site. Measure LCP, INP and CLS on the home, practice and progress pages, at the public URL, with a phone profile and slow network in Chrome DevTools. For INP, type an answer, send it and open the session list. Run each page 5 times and take the median. Write the method and the numbers in the README.
+- [ ] **8.7 Measure.** Lighthouse in CI already checks LCP, CLS and blocking time on a local build. This task measures the live site. Measure LCP, INP and CLS on the home, practice and progress pages, at the public URL, with a phone profile and slow network in Chrome DevTools. For INP, type an answer, send it and open the session list. Run each page 5 times and take the median. Write the method and the numbers in the README.
   - Done when: someone else can repeat the measurement from the README, and each number is next to its target from section 8 of the spec.
-- [ ] **6.8 Fix the worst one.** Take the number that is furthest from its target, or closest to it if all are good. Find the cause in a performance trace, change one thing and measure again in the same way.
+- [ ] **8.8 Fix the worst one.** Take the number that is furthest from its target, or closest to it if all are good. Find the cause in a performance trace, change one thing and measure again in the same way.
   - Done when: the README has the numbers before and after with one sentence about the change, and the other two numbers are not worse.
-- [ ] **6.9 Release check.** Deploy and update the README.
+- [ ] **8.9 Release check.** Deploy and update the README.
   - Done when: the smart next question works at the public URL on a phone.
 
-## Release 7: question bank on AWS
+## Release 9: question bank on AWS
 
-- [ ] **7.1 AWS account.** Create the account on the AWS Free plan. It ends after 6 months or when the credits are used up, and then AWS suspends the account. So the app must always work without AWS. Protect the root user with a second factor and create a separate admin user. Add a budget with an email alert at $1. Update section 8 of the spec with this limit, and note the end date.
+- [ ] **9.1 AWS account.** Create the account on the AWS Free plan. It ends after 6 months or when the credits are used up, and then AWS suspends the account. So the app must always work without AWS. Protect the root user with a second factor and create a separate admin user. Add a budget with an email alert at $1. Update section 8 of the spec with this limit, and note the end date.
   - Done when: the root user has no access keys, the budget is active, and the end date is in the calendar.
-- [ ] **7.2 Private bucket.** Create an S3 bucket with public access blocked and versioning on. Upload `data/questions.json`.
+- [ ] **9.2 Private bucket.** Create an S3 bucket with public access blocked and versioning on. Upload `data/questions.json`.
   - Done when: the file's S3 address gives 403 without a login, and an older version of the file can be restored.
-- [ ] **7.3 CloudFront.** Put a distribution in front of the bucket. Only this distribution can read the bucket, through origin access control. Use HTTPS only. Set `Cache-Control` on the file to 5 minutes, so that a change arrives soon.
+- [ ] **9.3 CloudFront.** Put a distribution in front of the bucket. Only this distribution can read the bucket, through origin access control. Use HTTPS only. Set `Cache-Control` on the file to 5 minutes, so that a change arrives soon.
   - Done when: the CloudFront address returns the file, the S3 address still gives 403, and a second request has `x-cache: Hit from cloudfront`.
-- [ ] **7.4 Read the bank from CloudFront.** Change `lib/questions.ts` to an async function that reads `QUESTIONS_URL` on the server, checks the file with the Zod schema and caches it for 5 minutes. Without the variable, after 2 seconds, or with a wrong file, use the local file and log the reason. Tests and CI always use the local file.
+- [ ] **9.4 Read the bank from CloudFront.** Change `lib/questions.ts` to an async function that reads `QUESTIONS_URL` on the server, checks the file with the Zod schema and caches it for 5 minutes. Without the variable, after 2 seconds, or with a wrong file, use the local file and log the reason. Tests and CI always use the local file.
   - Done when: a new question on S3 shows in the app without a deploy; tests cover a good file, a wrong file and a timeout; and `keyPoints` are still not in the page source.
-- [ ] **7.5 Upload from GitHub Actions.** When `data/questions.json` changes on `main`, a workflow checks it and uploads it. GitHub signs in to AWS with OpenID Connect, so no AWS key is stored. Its role can only write this one file, and only from `main`.
+- [ ] **9.5 Upload from GitHub Actions.** When `data/questions.json` changes on `main`, a workflow checks it and uploads it. GitHub signs in to AWS with OpenID Connect, so no AWS key is stored. Its role can only write this one file, and only from `main`.
   - Done when: a merged change to a question reaches the public URL without a manual step, a wrong file is not uploaded, and the workflow can't list or delete anything in the bucket.
-- [ ] **7.6 Release check.** Update the README with a small diagram: GitHub, S3, CloudFront, app, and the fallback. List the steps to remove everything from AWS.
+- [ ] **9.6 Release check.** Update the README with a small diagram: GitHub, S3, CloudFront, app, and the fallback. List the steps to remove everything from AWS.
   - Done when: with a wrong `QUESTIONS_URL` in Preview the app still works with the local file, and the AWS bill is $0.
 
-## Release 8: GraphQL
+## Release 10: GraphQL
 
 The scores by topic stay in the Server Component from release 5, so they are rendered on the server. GraphQL adds the part that needs interaction: open a topic to see its sessions, and load more of them.
 
-- [ ] **8.1 Schema design.** Write the GraphQL schema in the spec: topics with their average, and the sessions of a topic with question, date and scores, in pages. Say in two sentences why this part uses GraphQL and the rest doesn't.
+- [ ] **10.1 Schema design.** Write the GraphQL schema in the spec: topics with their average, and the sessions of a topic with question, date and scores, in pages. Say in two sentences why this part uses GraphQL and the rest doesn't.
   - Done when: one query gets everything that an open topic shows, and each field has a source in the database or the question bank.
-- [ ] **8.2 Endpoint.** Install `graphql` and `graphql-yoga`, in versions that work together. Add `/api/graphql` with the schema, and resolvers that use the functions in `lib/db/`. The visitor id comes from the cookie, never from an argument.
+- [ ] **10.2 Endpoint.** Install `graphql` and `graphql-yoga`, in versions that work together. Add `/api/graphql` with the schema, and resolvers that use the functions in `lib/db/`. The visitor id comes from the cookie, never from an argument.
   - Done when: a query returns the same averages as the progress page, another visitor's sessions can't be read, and an unexpected error doesn't show its details.
-- [ ] **8.3 Fewer database queries.** Log the number of SQL queries for one request that asks for all topics with their sessions. Load the sessions of all topics in one query. Limit a page to 50 sessions and limit how deep a query can go.
+- [ ] **10.3 Fewer database queries.** Log the number of SQL queries for one request that asks for all topics with their sessions. Load the sessions of all topics in one query. Limit a page to 50 sessions and limit how deep a query can go.
   - Done when: a test shows that the number of SQL queries stays the same with 1 topic and with 4, and a query that is too large gets a clear error.
-- [ ] **8.4 Typed queries.** Install `@graphql-codegen/cli` and `@graphql-codegen/client-preset`. Add the script `codegen` and commit its output. CI runs it and fails if the output is out of date.
+- [ ] **10.4 Typed queries.** Install `@graphql-codegen/cli` and `@graphql-codegen/client-preset`. Add the script `codegen` and commit its output. CI runs it and fails if the output is out of date.
   - Done when: a wrong field name in a query fails `npm run check`, and a schema change without new types fails CI.
-- [ ] **8.5 Apollo Client on the progress page.** Install `@apollo/client`, `rxjs` and `@apollo/client-integration-nextjs`, and set up the provider only for `/progress`. Opening a topic loads its sessions, with loading, empty and error states.
+- [ ] **10.5 Apollo Client on the progress page.** Install `@apollo/client`, `rxjs` and `@apollo/client-integration-nextjs`, and set up the provider only for `/progress`. Opening a topic loads its sessions, with loading, empty and error states.
   - Done when: opening the same topic again makes no request, the error state has a Retry button, and the JavaScript size of the practice page doesn't grow.
-- [ ] **8.6 Load more.** Add a "Load more" button that gets the next page of sessions and joins it to the list in Apollo's cache.
+- [ ] **10.6 Load more.** Add a "Load more" button that gets the next page of sessions and joins it to the list in Apollo's cache.
   - Done when: with 60 sessions, the button shows all of them without duplicates, and the focus goes to the first new session.
-- [ ] **8.7 Tests.** Test the resolvers with the test database, and test opening a topic and "Load more" in the browser.
+- [ ] **10.7 Tests.** Test the resolvers with the test database, and test opening a topic and "Load more" in the browser.
   - Done when: each test fails if its feature is removed, and CI is green.
-- [ ] **8.8 Release check.** Deploy and update the README.
+- [ ] **10.8 Release check.** Deploy and update the README.
   - Done when: the topic details work at the public URL on a phone.
 
-## Release 9: accessibility and polish
+## Release 11: accessibility and polish
 
 ### Audit and fixes
 
-- [x] **9.1 axe in Playwright.** Done early, so that each new page is checked from its first pull request. Install `@axe-core/playwright`. Check each page, and also these states: feedback, score card and errors, on a desktop and at 360 px. Releases 4 to 8 add their own pages and states.
+- [x] **11.1 axe in Playwright.** Done early, so that each new page is checked from its first pull request. Install `@axe-core/playwright`. Check each page, and also these states: feedback, score card and errors, on a desktop and at 360 px. Releases 4 to 10 add their own pages and states.
   - Done when: CI fails on a new WCAG 2.2 A or AA violation, and no rule is switched off without a written reason.
-- [ ] **9.2 Keyboard and focus (F16).** Go through a full session with the keyboard only. Write a table in the spec: each action and where the focus goes after it. Fix the differences.
+- [ ] **11.2 Keyboard and focus (F16).** Go through a full session with the keyboard only. Write a table in the spec: each action and where the focus goes after it. Fix the differences.
   - Done when: a browser test finishes a session with the keyboard only, from the home page to the next question, and the focus is always visible and never lost.
-- [ ] **9.3 Screen reader (F16).** The chat already has a live region. Test it with VoiceOver in Safari on a Mac and on an iPhone: sending, feedback, Stop, an error, the score and a tool call. Announce that the feedback has started and that it is ready, not every word.
+- [ ] **11.3 Screen reader (F16).** The chat already has a live region. Test it with VoiceOver in Safari on a Mac and on an iPhone: sending, feedback, Stop, an error, the score and a tool call. Announce that the feedback has started and that it is ready, not every word.
   - Done when: a session can be finished with the screen off, and each event is heard once.
-- [ ] **9.4 Manual check.** Go through what axe can't see: 400% zoom, text contrast on hover and focus, target size, reduced motion, page titles and headings. Write the results in `docs/accessibility.md`, with known problems.
+- [ ] **11.4 Manual check.** Go through what axe can't see: 400% zoom, text contrast on hover and focus, target size, reduced motion, page titles and headings. Write the results in `docs/accessibility.md`, with known problems.
   - Done when: each point has a result, and each failed point is fixed or listed as a known problem.
 
 ### Polish
 
-- [ ] **9.5 Demo.** Record a demo of 60 to 90 seconds: topic, answer, feedback, score, progress and the smart next question. Use no personal data.
+- [ ] **11.5 Demo.** Record a demo of 60 to 90 seconds: topic, answer, feedback, score, progress and the smart next question. Use no personal data.
   - Done when: the demo plays from the README and is understandable without sound.
-- [ ] **9.6 Final README.** Rewrite it for a reader with 2 minutes: what the app does, the demo, a diagram, the main technical decisions with their trade-offs, tests, Web Vitals and accessibility results. Remove old plans.
+- [ ] **11.6 Final README.** Rewrite it for a reader with 2 minutes: what the app does, the demo, a diagram, the main technical decisions with their trade-offs, tests, Web Vitals and accessibility results. Remove old plans.
   - Done when: each claim links to code, a test or a result, and the local setup works from a fresh clone.
-- [ ] **9.7 Release check.** Update packages with known security problems, and check all links, the privacy notice and the spec against the app.
+- [ ] **11.7 Release check.** Update packages with known security problems, and check all links, the privacy notice and the spec against the app.
   - Done when: a full session works at the public URL on a phone and on a desktop, and `npm audit` shows no high or critical problem in production packages.
