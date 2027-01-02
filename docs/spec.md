@@ -91,7 +91,7 @@ Until task 6.9 is merged, the code also has the old way, described in section 6 
 
 7. **A question from the user:** the bot explains the term in one or two sentences, but doesn't say how it answers the interview question. Then the same question is on the card again. For "give me the answer", the bot points to "Show the answer".
 8. **End:** the talk is finished when correctness is 4 or 5, or when no mistake or point is left to ask about. The bot says so and stops asking. The user can still add a point and get a 5. After a 4, a new mistake is corrected in the reply, but it doesn't lower the score.
-9. **Show the answer:** it sends the message "Show me the answer." The bot streams a full strong answer, and the score no longer changes. This also finishes the talk. After it, the chat is a normal one: the user can ask about the answer, and no message is judged. If the request fails, the error shows as usual, the button stays, and its message doesn't go into the form.
+9. **Show the answer:** it sends the message "Show me the answer." The bot streams a full strong answer, and the score no longer changes. This also finishes the talk. After it, the chat is a normal one: the user can ask about the answer, and no message is judged. If the request fails, the error shows as usual, the button stays, and its message leaves the chat and doesn't go into the form.
 
 Correctness never goes down in a talk. Clarity is the rating of the user's last answer, so it can go down. It has no effect on the end of the talk.
 
@@ -199,29 +199,30 @@ The heading and the text show at once, and the list shows a loading state until 
 
 ### Requirements
 
-| #   | Release | Requirement                                                      | Done when                                                                                       |
-| --- | ------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| F1  | 1       | Topic list: JavaScript, TypeScript, React, Browser, Architecture | Each topic opens its practice page                                                              |
-| F2  | 1       | Show a question for the topic                                    | "Next question" shows another question from the same topic                                      |
-| F3  | 1       | Send an answer                                                   | Enter sends, Shift+Enter adds a line, blank text can't be sent                                  |
-| F4  | 1, 6    | Stream replies                                                   | Text appears while it is written                                                                |
-| F5  | 1       | Stop                                                             | Stop ends the stream in the browser and on the server; the partial text stays                   |
-| F6  | 1, 6    | Questions to the bot                                             | "What does that mean?" uses the earlier messages and doesn't change the score                   |
-| F7  | 1       | Clear errors                                                     | Each code in section 6 shows its own message, and the answer is not lost                        |
-| F8  | 1       | Daily limit                                                      | Request 31 on the same day gets 429 `DAILY_LIMIT`                                               |
-| F9  | 1       | Privacy notice                                                   | It is visible on every practice page                                                            |
-| F10 | 2, 6    | Score card                                                       | One card under the last reply: correctness, clarity and the bot's question                      |
-| F11 | 2, 6    | Retry                                                            | After a failed judgment or a busy AI, the message is back in the form and can be sent again     |
-| F17 | 6       | Better score in the same chat                                    | A new key point in a later answer raises correctness; a question to the bot doesn't change it   |
-| F18 | 1       | Example on the home page                                         | A visitor sees a real answer with its score and can open its question                           |
-| F12 | 4       | Saved sessions                                                   | A refresh keeps the history; a session can be deleted                                           |
-| F13 | 4       | Level and timer                                                  | The user sets a level and sees the time for the current answer                                  |
-| F14 | 5       | Progress page                                                    | Scores by topic and weak topics, rendered on the server                                         |
-| F19 | 6       | Guided chat                                                      | The bot asks one question at a time about a missing point and never gives the whole answer away |
-| F20 | 6       | Show the answer                                                  | A full strong answer comes only after a click, and then the score no longer changes             |
-| F21 | 6       | End of the talk                                                  | At correctness 4, the bot stops asking and a bright "Next question" is on the card              |
-| F15 | 8       | Smart next question                                              | "Next question" uses tools to read weak topics and pick a question                              |
-| F16 | 11      | Full keyboard and screen reader use                              | A session can be finished without a mouse                                                       |
+| #   | Release | Requirement                                                      | Done when                                                                                                                  |
+| --- | ------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| F1  | 1       | Topic list: JavaScript, TypeScript, React, Browser, Architecture | Each topic opens its practice page                                                                                         |
+| F2  | 1       | Show a question for the topic                                    | "Next question" shows another question from the same topic                                                                 |
+| F3  | 1       | Send an answer                                                   | Enter sends, Shift+Enter adds a line, blank text can't be sent                                                             |
+| F4  | 1, 6    | Stream replies                                                   | Text appears while it is written                                                                                           |
+| F5  | 1       | Stop                                                             | Stop ends the stream in the browser and on the server; the partial text stays                                              |
+| F6  | 1, 6    | Questions to the bot                                             | "What does that mean?" uses the earlier messages and doesn't change the score                                              |
+| F7  | 1       | Clear errors                                                     | Each code in section 6 shows its own message, and the answer is not lost                                                   |
+| F8  | 1       | Daily limit                                                      | Request 31 on the same day gets 429 `DAILY_LIMIT`                                                                          |
+| F9  | 1       | Privacy notice                                                   | It is visible on every practice page                                                                                       |
+| F10 | 2, 6    | Score card                                                       | One card under the last reply: correctness, clarity and the bot's question                                                 |
+| F11 | 2       | Retry                                                            | A failed or badly formatted score can be requested again. Replaced in release 6: the message is back in the form, as in F7 |
+| F17 | 2       | Try again                                                        | After a score, the user can answer the question again and see the last score. Replaced by F22 in release 6                 |
+| F18 | 1       | Example on the home page                                         | A visitor sees a real answer with its score and can open its question                                                      |
+| F12 | 4       | Saved sessions                                                   | A refresh keeps the history; a session can be deleted                                                                      |
+| F13 | 4       | Level and timer                                                  | The user sets a level and sees the time for the current answer                                                             |
+| F14 | 5       | Progress page                                                    | Scores by topic and weak topics, rendered on the server                                                                    |
+| F19 | 6       | Guided chat                                                      | The bot asks one question at a time about a missing point and never gives the whole answer away                            |
+| F20 | 6       | Show the answer                                                  | A full strong answer comes only after a click, and then the score no longer changes                                        |
+| F21 | 6       | End of the talk                                                  | At correctness 4, the bot stops asking and a bright "Next question" is on the card                                         |
+| F22 | 6       | Better score in the same chat                                    | A new key point in a later answer raises correctness; a question to the bot doesn't change it                              |
+| F15 | 8       | Smart next question                                              | "Next question" uses tools to read weak topics and pick a question                                                         |
+| F16 | 11      | Full keyboard and screen reader use                              | A session can be finished without a mouse                                                                                  |
 
 ## 6. Data and API
 
@@ -339,7 +340,7 @@ The reply starts with a data part `data-guide`, which holds the new `Guide`. The
 
 From release 4, the request also has an optional `sessionId`, a UUID that the browser creates for each new chat. A message id has 1 to 64 characters.
 
-- The order is: validate the request, check the session, count the request, save the user's message, call the AI.
+- The order is: validate the request, check the session, count the request, save the user's message, call the AI. Only the message of `showAnswer` is saved later, together with its reply. So a failed one leaves nothing in the session, and a refresh can't put its text into the form.
 - An unknown `sessionId` creates a session if the request has no assistant message. Otherwise it is `SESSION_NOT_FOUND`, so a deleted session doesn't come back.
 - Another visitor's `sessionId` is `SESSION_NOT_FOUND`. A `questionId` that differs from the one in the session is `INVALID_REQUEST`.
 - The AI gets the messages from the request, not from the database.
