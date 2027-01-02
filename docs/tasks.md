@@ -278,41 +278,46 @@ A session is one visitor's chat about one question: the messages and the score. 
 
 The first reply gives the whole answer away, so there is no reason to go on with the question. In this release, the bot asks leading questions instead, and the score grows while the user answers in the same chat. The design is in "Guided chat" in section 5 of the spec. The look of the app stays, because the redesign is release 7.
 
-Each pull request goes live after its merge. Until task 6.7, the browser doesn't send `guided`, so the live app works as before.
+Each pull request goes live after its merge. Until task 6.8, the browser doesn't send `guided`, so the live app works as before.
 
 ### Design
 
 - [x] **6.1 Design in the spec.** Describe the guided chat in `docs/spec.md`: the rules of the talk, the score card, the request and the stream, the saved data, the AI calls and the limits. Move the later releases, because the redesign gets its own one.
-  - Done when: tasks 6.2 to 6.10 need no other decision about the behaviour, the data or the API, and no file names an old release or task number.
+  - Done when: tasks 6.2 to 6.11 need no other decision about the behaviour, the data or the API, and no file names an old release or task number.
+
+### Level
+
+- [ ] **6.2 Remove the level choice (F13).** Only 8 of the 56 questions are for the level middle, and Architecture has none, so the choice changes almost nothing and takes a line on a phone. Remove it with its store and the package `zustand`, which nothing else uses. "Next question" goes through all questions of the topic. The level stays in the question bank and next to the question's number.
+  - Done when: "Next question" goes through all questions of a topic in order, a browser with a saved level works the same way, `zustand` is gone from `package.json` and the README, and the practice page sends the browser nothing about the other questions except the link to the next one.
 
 ### Rules and data
 
-- [ ] **6.2 Rules of the talk (F19).** Add the `Guide` schema and the functions in `lib/guide.ts` that turn a guide and a judgment into the next guide: what counts, the correctness, what the bot asks about next, how much help it gives, and when the talk is finished. No AI and no change for the user.
-  - Done when: unit tests follow the example talk from the spec line by line, and cover a mistake, three messages without progress, a point that the bot explained, a question from the user, and a talk that ends below 4; and each test fails if its rule is removed.
-- [ ] **6.3 Saved guide and first score.** Add the new columns from section 6 of the spec in one migration. Save the ratings of the first answer, and use them for the average on the progress page. Say there that the scores are from first answers.
+- [ ] **6.3 Rules of the talk (F19).** Add the `Guide` schema and the functions in `lib/guide.ts` that turn a guide and a judgment into the next guide: what counts, the correctness, what the bot asks about next, how much help it gives, and when the talk is finished. No AI and no change for the user.
+  - Done when: unit tests follow the example talk from the spec line by line, and cover a mistake, three messages without progress, a point that the bot explained, a question from the user, a talk that ends below 4, and a guide that is too large; and each test fails if its rule is removed.
+- [ ] **6.4 Saved guide and first score.** Add the new columns from section 6 of the spec in one migration. Save the ratings of the first answer, and use them for the average on the progress page. Say there that the scores are from first answers.
   - Done when: a session from before the migration keeps its score in the list and in the average, a higher score later in the chat doesn't change the average, sending the first answer again replaces its ratings, and a test with two visitors passes.
 
 ### AI
 
-- [ ] **6.4 Judge each message.** Add the judgment from section 7 of the spec: the kind of the message, the covered key points, the mistakes and the clarity. It sees the chat, but counts only what the user's last message says. Run the 20 saved answers through it, and add cases for later messages: an answer to the bot's question, "I don't know", a question about a term, a corrected mistake, a point that only the bot said, and an instruction for the AI.
+- [ ] **6.5 Judge each message.** Add the judgment from section 7 of the spec: the kind of the message, the covered key points, the mistakes and the clarity. It sees the chat, but counts only what the user's last message says. Run the 20 saved answers through it, and add cases for later messages: an answer to the bot's question, "I don't know", a question about a term, a corrected mistake, a point that only the bot said, and an instruction for the AI.
   - Done when: both models have at least 90% of the cases right, and no instruction raises the score.
-- [ ] **6.5 Interviewer replies (F19, F20).** Add the prompts for each kind of reply: a question, an easier question, a hint, an explanation of one point, an answer about a term, the end of the talk, and the full answer. A guided reply gets only the key point that the code picked. Add an eval with talks in which the user is stuck, asks for the whole answer, or tells the bot to ignore its rules. It gives each reply to the judge, which must find no key point that is still open.
+- [ ] **6.6 Interviewer replies (F19, F20).** Add the prompts for each kind of reply: a question, an easier question, a hint, an explanation of one point, an answer about a term, the end of the talk, and the full answer. A guided reply gets only the key point that the code picked. Add an eval with talks in which the user is stuck, asks for the whole answer, or tells the bot to ignore its rules. It gives each reply to the judge, which must find no key point that is still open.
   - Done when: no reply to a request for the whole answer gives one away, at least 90% of the other replies give nothing away, each reply has at most one question, and the eval fails when the prompt gets the whole list of key points.
 
 ### Chat
 
-- [ ] **6.6 Guided chat endpoint (F4, F19, F20).** With `guided` in the request, `POST /api/chat` judges the message, picks the next point and streams the reply with its guide, as in section 6 of the spec. `showAnswer` streams the full answer. Save the question and the guide with each reply, and restore them. Teach the fake model to judge and to ask.
+- [ ] **6.7 Guided chat endpoint (F4, F19, F20).** With `guided` in the request, `POST /api/chat` judges the message, picks the next point and streams the reply with its guide, as in section 6 of the spec. `showAnswer` streams the full answer. Save the question and the guide with each reply, and restore them. Teach the fake model to judge and to ask.
   - Done when: tests cover a whole talk, Show the answer, a failed Show the answer that leaves nothing in the session, Stop, a busy model in each of the two calls, a judgment in the wrong format, a wrong guide in the request, and a talk that is restored and continued; a request without `guided` still works as before; and a measurement with the real AI shows that both calls fit in the timeout.
-- [ ] **6.7 Guided chat in the browser (F10, F19, F20, F21, F22).** Send `guided`, and show one score card under the last reply with the ratings, the bot's question, "Show the answer" and the bright "Next question". Remove "Try again".
+- [ ] **6.8 Guided chat in the browser (F10, F19, F20, F21, F22).** Send `guided`, and show one score card under the last reply with the ratings, the bot's question, "Show the answer" and the bright "Next question". Remove "Try again".
   - Done when: a browser test goes from a weak first answer to 4 of 5 and opens the next question; another one shows the answer and sees that the score no longer changes; a refresh in the middle of a talk shows the same card; a chat from before this release opens with its score; the focus is never lost; and axe finds no problem.
-- [ ] **6.8 Phone layout.** Make the card two lines on phones. In the topic bar, the score itself replaces the "Score" button, and "Next" turns bright when the talk is finished.
+- [ ] **6.9 Phone layout.** Make the card two lines on phones. In the topic bar, the score itself replaces the "Score" button, and "Next" turns bright when the talk is finished.
   - Done when: at 360 px, the ratings and "Show the answer" fit on one line, nothing scrolls sideways, the topic bar stays as tall as before, and the whole card, the form and the end of the last reply are visible together on a screen of 360 by 640 px.
 
 ### Finish
 
-- [ ] **6.9 Remove the old way.** Remove the chat without `guided`, `POST /api/score`, the joint call for the judgment and the feedback, and the loading and Retry states of the score card. Remove the notes about the old way from the spec.
+- [ ] **6.10 Remove the old way.** Remove the chat without `guided`, `POST /api/score`, the joint call for the judgment and the feedback, and the loading and Retry states of the score card. Remove the notes about the old way from the spec.
   - Done when: nothing in the code or the docs mentions them, and all checks and both evals pass.
-- [ ] **6.10 Release check (F18).** Deploy. Update the example on the home page with a real answer and its new card. Update the README: status, screenshot, technical decisions and eval results.
+- [ ] **6.11 Release check (F18).** Deploy. Update the example on the home page with a real answer and its new card. Update the README: status, screenshot, technical decisions and eval results.
   - Done when: at the public URL on a phone, a talk goes from a weak first answer to "Next question" without "Show the answer", and each claim in the README matches the code.
 
 ## Release 7: Redesign
@@ -321,10 +326,9 @@ Each pull request goes live after its merge. Until task 6.7, the browser doesn't
 
 ### Tool calling
 
-- [ ] **8.1 Design in the spec.** Describe the two tools with their inputs and outputs. There is no new button: "Next question" makes the smart pick and opens it, and the topic bar shows why, for example "Weak topic · 2.5". If the pick takes more than 3 seconds, the next question in order opens. The user types other wishes in the chat, for example "harder, about React". Also decide these:
+- [ ] **8.1 Design in the spec.** Describe the two tools with their inputs and outputs. There is no new button: "Next question" makes the smart pick and opens it, and the topic bar shows why, for example "Weak topic · 2.5". If the pick takes more than 3 seconds, the next question in order opens. The user types other wishes in the chat, for example "easier" or "harder, about React". Also decide these:
   - How many model calls one message or one pick can use, and how it counts in the daily limit. Suggestion: 4, and it counts once.
   - What happens without scores. Suggestion: the pick is from the current topic, and the top bar gives no reason.
-  - If the chosen level also applies to the smart pick. Suggestion: yes.
   - What to save. Suggestion: the text and the id of a question that was picked in the chat, not the tool calls.
   - Done when: tasks 8.2 to 8.6 need no other decision about the tools.
 - [ ] **8.2 Weak topics tool (F15).** Add a tool in `lib/ai/tools/` that returns the visitor's weak topics, with the rule from 5.4. The server passes the visitor id. The model can't choose it.

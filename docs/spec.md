@@ -22,20 +22,20 @@ Login and accounts, voice, file upload, native apps, payments, a choice of AI mo
 
 ## 4. Stack
 
-| Part         | Choice                                                  | Why                                            | From release |
-| ------------ | ------------------------------------------------------- | ---------------------------------------------- | ------------ |
-| Framework    | Next.js 16, App Router                                  | UI and server in one repo; Server Components   | 1            |
-| Language     | TypeScript, strict                                      | Typed contracts                                | 1            |
-| Styling      | Tailwind CSS 4                                          | No separate CSS files to maintain              | 1            |
-| AI           | Gemini through the AI SDK 7                             | Free tier; the provider can change in one file | 1            |
-| Validation   | Zod                                                     | One schema for types, requests and AI output   | 1            |
-| Tests        | Vitest, React Testing Library, Playwright               | Fast unit tests and real browser tests         | 3            |
-| CI           | GitHub Actions                                          | Checks on every pull request                   | 3            |
-| Database     | Postgres on Neon                                        | Free plan; plain SQL database                  | 4            |
-| Client state | TanStack Query (server data), Zustand (current session) | Each tool has one job                          | 4            |
-| Files        | AWS S3 and CloudFront                                   | Question bank can change without a deploy      | 9            |
-| GraphQL      | One endpoint for progress data, Apollo Client, codegen  | Typed queries for nested data                  | 10           |
-| Hosting      | Vercel Hobby                                            | Deploy from GitHub                             | 1            |
+| Part         | Choice                                                 | Why                                            | From release |
+| ------------ | ------------------------------------------------------ | ---------------------------------------------- | ------------ |
+| Framework    | Next.js 16, App Router                                 | UI and server in one repo; Server Components   | 1            |
+| Language     | TypeScript, strict                                     | Typed contracts                                | 1            |
+| Styling      | Tailwind CSS 4                                         | No separate CSS files to maintain              | 1            |
+| AI           | Gemini through the AI SDK 7                            | Free tier; the provider can change in one file | 1            |
+| Validation   | Zod                                                    | One schema for types, requests and AI output   | 1            |
+| Tests        | Vitest, React Testing Library, Playwright              | Fast unit tests and real browser tests         | 3            |
+| CI           | GitHub Actions                                         | Checks on every pull request                   | 3            |
+| Database     | Postgres on Neon                                       | Free plan; plain SQL database                  | 4            |
+| Client state | TanStack Query                                         | Loading, caching and errors of server data     | 4            |
+| Files        | AWS S3 and CloudFront                                  | Question bank can change without a deploy      | 9            |
+| GraphQL      | One endpoint for progress data, Apollo Client, codegen | Typed queries for nested data                  | 10           |
+| Hosting      | Vercel Hobby                                           | Deploy from GitHub                             | 1            |
 
 Target folders:
 
@@ -46,7 +46,7 @@ app/
   sessions/page.tsx          saved sessions (release 4)
   progress/page.tsx          scores by topic (release 5)
   api/chat/route.ts          judgment and streamed replies
-  api/score/route.ts         score (release 2, removed in task 6.9)
+  api/score/route.ts         score (release 2, removed in task 6.10)
   api/sessions/route.ts      session list (release 4)
   api/sessions/[id]/route.ts delete a session (release 4)
 components/                  UI components
@@ -71,7 +71,7 @@ Topic list and an example → question → answer → score and a leading questi
 
 After each answer, the bot reacts to it and asks one question about something that the answer doesn't have yet. The user answers in the same chat, and the score grows. The full answer comes only when the user asks for it.
 
-Until task 6.9 is merged, the code also has the old way, described in section 6 under "The old way".
+Until task 6.10 is merged, the code also has the old way, described in section 6 under "The old way".
 
 **The talk**
 
@@ -110,7 +110,7 @@ An example with the question `ts-api-boundary-1`, which has 5 key points:
 - There is one card in a chat, always under the bot's last reply. While the next reply is on its way, the card stays where it is.
 - It shows correctness and clarity, and the bot's question. The question isn't also in the text of that reply. When a newer reply comes, the card moves on and the question stays in the chat as the last paragraph of its reply. What counted, or what is wrong, is in the text of the reply, so the card doesn't repeat it.
 - "Show the answer" is a quiet text button on the card, until the answer is shown. If the question is no longer in the bank, it isn't there.
-- When the talk is finished, the bright "Next question" is on the card in place of the bot's question. It opens the same question as "Next question" in the topic bar. If there is no other question of the chosen level, it isn't there.
+- When the talk is finished, the bright "Next question" is on the card in place of the bot's question. It opens the same question as "Next question" in the topic bar.
 - There is no "Try again". A new chat about the same question starts from its link.
 - On phones, the card is two lines without bars and labels: first "3/5", the clarity and "Show the answer", then the question. Screen readers get the full words. Wider screens show the words "Correctness" and "Clarity".
 
@@ -132,10 +132,10 @@ A restored chat follows these rules:
 - **Chats from before release 6:** their replies have no guide. The user has already read the full answer, so the talk counts as finished and the answer as shown. The card shows the saved ratings. The old "one thing to fix" is no longer shown, because the feedback in the chat has it too. Without a saved score, there is no card.
 - **Message without a reply:** if the last saved message is from the user, its text goes back into the form and the message isn't shown in the chat. Sending it again keeps its message id. If the question is no longer in the bank, there is no form, so the message stays in the chat.
 
-### Level and timer (release 4)
+### Next question and timer (release 4)
 
-- The level is `all`, `middle` or `senior`, and `all` is the default. It is only in `localStorage`. The practice page gives the browser `{ id, level }` for each question of the topic, and nothing else about the other questions.
-- "Next question" goes to the next question of that level, in the order of the question bank, and starts again after the last one. If the topic has no other question of that level, there is no "Next question", and a message next to the choice says so. A topic always opens with its first question, whatever its level is.
+- "Next question" goes through all questions of the topic, in the order of the question bank, and starts again after the last one. A topic always opens with its first question. The browser gets only the link to the next question.
+- Until task 6.2 is merged, the user can also choose a level, and "Next question" skips the other questions. The choice is in `localStorage`.
 - The timer is only in the browser. The time isn't saved, so a restored chat with a reply has none.
 - The timer is for the first answer, not for the messages after it. It starts with the first typed character, stops at Send and stays visible. "Next question" resets it. If the answer has to be sent again after an error, the timer continues when the user types.
 
@@ -215,7 +215,7 @@ The heading and the text show at once, and the list shows a loading state until 
 | F17 | 2       | Try again                                                        | After a score, the user can answer the question again and see the last score. Replaced by F22 in release 6                 |
 | F18 | 1       | Example on the home page                                         | A visitor sees a real answer with its score and can open its question                                                      |
 | F12 | 4       | Saved sessions                                                   | A refresh keeps the history; a session can be deleted                                                                      |
-| F13 | 4       | Level and timer                                                  | The user sets a level and sees the time for the current answer                                                             |
+| F13 | 4       | Level and timer                                                  | The user sees the level of each question and the time for the current answer                                               |
 | F14 | 5       | Progress page                                                    | Scores by topic and weak topics, rendered on the server                                                                    |
 | F19 | 6       | Guided chat                                                      | The bot asks one question at a time about a missing point and never gives the whole answer away                            |
 | F20 | 6       | Show the answer                                                  | A full strong answer comes only after a click, and then the score no longer changes                                        |
@@ -305,7 +305,7 @@ Response: an AI SDK UI message stream, sent as server-sent events.
 
 **Guided replies (release 6)**
 
-- `guided: true` asks for a guided reply. It is there only until task 6.9, so that the live app keeps working between the pull requests.
+- `guided: true` asks for a guided reply. It is there only until task 6.10, so that the live app keeps working between the pull requests.
 - `guide` is the `Guide` that came with the last reply. The browser sends it back, so the chat also works without the database.
 - `showAnswer: true` is for "Show the answer".
 
@@ -313,7 +313,7 @@ Response: an AI SDK UI message stream, sent as server-sent events.
 interface Guide {
   covered: number[]; // key points that count, by their number in the question bank
   explained: number[]; // key points that the bot explained
-  mistakes: string[]; // open mistakes as short quotes, up to 3
+  mistakes: string[]; // open mistakes as short quotes, up to 3 of up to 200 characters
   step: 1 | 2 | 3; // how much help the open question gives
   correctness: number; // whole number, 1 to 5
   clarity: number; // whole number, 1 to 5
@@ -331,7 +331,7 @@ The server handles the message in one of these ways:
 | The same, with `showAnswer`                                        | The full answer. `isAnswerShown` and `isFinished` are true in the new guide |
 | A `guide` with `isAnswerShown: true`, or a reply without a `guide` | A normal chat reply without a judgment. A `guide` comes back unchanged      |
 
-- `showAnswer` without a `guide` is `INVALID_REQUEST`. So is a `guide` that doesn't match the schema.
+- `showAnswer` without a `guide` is `INVALID_REQUEST`. So is a `guide` that doesn't match the schema. `covered` and `explained` hold up to 20 different whole numbers from 1 to 20, the same limit as in the judgment. The code cuts a longer quote before it goes into `mistakes`.
 - A judged message needs two AI calls: first the judgment, then the reply (section 7). Between them, `lib/guide.ts` calculates the new guide and chooses what the bot asks about. The server ignores point numbers that the question doesn't have, and calculates correctness itself. It never takes it from the request, unless the answer is shown.
 - If the user pressed Stop before a reply had text, all their messages since the last reply are judged together.
 - The numbers in a guide don't say what the key points are. A visitor who changes their guide changes only their own score, and not the average, because the first answer has no guide.
@@ -361,7 +361,7 @@ The AI doesn't choose `correctness` itself, because models tend to be too kind. 
 
 A good answer doesn't need every point, because many questions have six or seven. With a clear technical mistake that isn't corrected, `correctness` is never above 3.
 
-### The old way (until task 6.9)
+### The old way (until task 6.10)
 
 A request to `POST /api/chat` without `guided` works as in release 5. The reply to a first answer starts with a data part `data-score`, and the feedback with a full "You could say:" answer follows. The model writes both in one call, first the judgment. Later messages get only text and no score.
 
@@ -421,7 +421,7 @@ Before a stream starts, every error has the body `{ "error": { "code": string, "
 
 If the stream fails after it starts, the status is already 200. The partial text stays, and the UI shows the `AI_TIMEOUT` message under it after a timeout, or the `AI_UNAVAILABLE` message after any other failure. If the browser is offline, the UI shows "No connection. Check your internet and send again."
 
-In a guided chat, a failed judgment is an error of the whole message: nothing streams, the card stays as it was, and the text is back in the form. Until task 6.9, a failed score shows its message in the score card, with a Retry button. After `DAILY_LIMIT` or `SESSION_NOT_FOUND` there is no Retry.
+In a guided chat, a failed judgment is an error of the whole message: nothing streams, the card stays as it was, and the text is back in the form. Until task 6.10, a failed score shows its message in the score card, with a Retry button. After `DAILY_LIMIT` or `SESSION_NOT_FOUND` there is no Retry.
 
 ### Limits
 
@@ -484,7 +484,7 @@ The database is down if a query fails or has no answer in 3 seconds. The log has
 | 1   | Practice chat with streamed feedback | Next.js, AI SDK, Zod               |
 | 2   | Score card                           | Structured output                  |
 | 3   | Tests and CI                         | Vitest, Playwright, GitHub Actions |
-| 4   | Saved sessions                       | Postgres, TanStack Query, Zustand  |
+| 4   | Saved sessions                       | Postgres, TanStack Query           |
 | 5   | Progress page                        | Server Components                  |
 | 6   | Guided chat                          | Structured output, evals           |
 | 7   | Redesign                             | Not planned yet                    |
