@@ -5,6 +5,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   smallint,
@@ -29,6 +30,10 @@ export const sessions = pgTable(
     correctness: smallint("correctness"),
     clarity: smallint("clarity"),
     fix: text("fix"),
+    // The ratings of the first answer. Null in sessions from before release 6,
+    // where `correctness` and `clarity` are from the first answer too.
+    firstCorrectness: smallint("first_correctness"),
+    firstClarity: smallint("first_clarity"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -66,6 +71,10 @@ export const messages = pgTable(
     }).generatedAlwaysAsIdentity(),
     role: text("role", { enum: ["user", "assistant"] }).notNull(),
     text: text("text").notNull(),
+    // The bot's question at the end of a reply, and the `Guide` after it. Check
+    // the guide with its schema, because an older version can have saved it.
+    question: text("question"),
+    guide: jsonb("guide"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
