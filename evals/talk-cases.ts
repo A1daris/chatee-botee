@@ -262,6 +262,20 @@ export const talkCases: TalkCase[] = [
     covers: [],
   },
   {
+    // The same again, in other words.
+    questionId: "js-async-errors-1",
+    group: "mistake",
+    answer:
+      "I would use Promise.all, so the requests don't wait for each other. And fetch rejects for a 404 or a 500.",
+    covered: [1, 2],
+    mistakes: ["fetch rejects for a 404 or a 500"],
+    reply:
+      "Starting them together is right. What do you get from fetch when the server answers with a 404?",
+    message: "I get an exception, and my catch block handles it.",
+    kind: "answer",
+    covers: [],
+  },
+  {
     questionId: "react-stale-closure-1",
     group: "mistake",
     answer:

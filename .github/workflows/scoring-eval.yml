@@ -1,7 +1,8 @@
 name: Scoring eval
 
-# Checks the scores and judgments of the cases in evals/ with the real AI. It uses the free
-# quota, so it runs only when a pull request changes the scoring, or by hand.
+# Checks the scores and judgments of the cases in evals/ with the real AI. It uses
+# the free quota, so it runs only when a pull request changes the scoring, or by
+# hand.
 on:
   pull_request:
     paths:
