@@ -112,7 +112,7 @@ An example with the question `ts-api-boundary-1`, which has 5 key points:
 - "Show the answer" is a quiet text button on the card, until the answer is shown. If the question is no longer in the bank, it isn't there.
 - When the talk is finished, the bright "Next question" is on the card in place of the bot's question. It opens the same question as "Next question" in the topic bar.
 - There is no "Try again". A new chat about the same question starts from its link.
-- On phones, the card is two lines without bars and labels: first "3/5", the clarity and "Show the answer", then the question. Screen readers get the full words. Wider screens show the words "Correctness" and "Clarity".
+- On phones, the card is two lines without bars: first "3/5", "Clarity 4/5" and "Show the answer", then the question or "Next question". Screen readers get the full words. Wider screens show the word "Correctness" too, and the bars.
 
 **The topic bar** shows the correctness, such as "3/5", as soon as there is a score. It is a button that scrolls to the card. "Next question" in the bar is always there, and it turns bright when the talk is finished.
 

@@ -37,8 +37,11 @@ const queryNext = () =>
 
 test("an open talk has the ratings, the question and Show the answer", () => {
   const { card, onShowAnswer } = renderCard();
-  expect(card.textContent).toContain("Correctness2 out of 5");
-  expect(card.textContent).toContain("Clarity3 out of 5");
+  const ratings = [...card.querySelectorAll("dl > div")].map((rating) =>
+    // The short form for phones, which screen readers skip.
+    rating.textContent.replace(/\d\/5/, ""),
+  );
+  expect(ratings).toEqual(["Correctness2 out of 5", "Clarity3 out of 5"]);
   expect(card.textContent).toContain("And then?");
   expect(queryNext()).toBeNull();
   fireEvent.click(queryShowAnswer()!);

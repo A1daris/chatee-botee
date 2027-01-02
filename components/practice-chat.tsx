@@ -23,7 +23,7 @@ import type { RestoredChat } from "@/lib/restore-chat";
 import { MAX_MESSAGES, sessionStatusSchema } from "@/lib/schemas/chat";
 import { guideSchema } from "@/lib/schemas/guide";
 import type { Question } from "@/lib/schemas/question";
-import { scoreSchema } from "@/lib/schemas/score";
+import { MAX_RATING, scoreSchema } from "@/lib/schemas/score";
 import { SHOW_ANSWER_MESSAGE } from "@/lib/show-answer";
 import { findLastReply, getScoreCard } from "@/lib/talk";
 import { isTouchScreen } from "@/lib/touch-screen";
@@ -222,13 +222,19 @@ export function PracticeChat({
           )}
           {card && (
             <BarButton
-              label="Show the score"
+              // It starts with the visible text, for users who speak commands.
+              label={`${card.ratings.correctness}/${MAX_RATING}, show the score`}
               onClick={() => showElement(cardRef.current)}
             >
-              Score
+              {card.ratings.correctness}/{MAX_RATING}
             </BarButton>
           )}
-          {nextQuestion && <NextQuestionLink question={nextQuestion} />}
+          {nextQuestion && (
+            <NextQuestionLink
+              question={nextQuestion}
+              isBright={card?.isFinished}
+            />
+          )}
         </div>
       </div>
       <div className="flex-1 py-4">
