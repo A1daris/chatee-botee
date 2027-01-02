@@ -100,17 +100,6 @@ for (const [name, viewport] of viewports) {
       await expectNoViolations(page);
     });
 
-    test("no other question of the level", async ({ page }) => {
-      await page.goto("/practice/architecture");
-      await page
-        .getByRole("combobox", { name: "Next questions" })
-        .selectOption("Middle");
-      await expect(
-        page.getByText("No middle questions in this topic."),
-      ).toBeVisible();
-      await expectNoViolations(page);
-    });
-
     test("running timer", async ({ page }) => {
       await page.goto("/practice/architecture");
       await page.getByRole("textbox").fill("My draft");

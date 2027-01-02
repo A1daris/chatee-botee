@@ -1,23 +1,16 @@
-import type { LevelChoice } from "@/lib/level-store";
 import type { Question } from "@/lib/schemas/question";
 
-/** All that the browser gets about the other questions of a topic. */
-export type QuestionSummary = Pick<Question, "id" | "level">;
-
 /**
- * The next question of the level, in the order of the bank. It starts again
- * after the last one. Undefined if there is no other question of the level.
+ * The next question, in the order of the bank. It starts again after the last
+ * one. Undefined if there is no other question.
  */
 export function findNextQuestion(
-  questions: QuestionSummary[],
+  /** All questions of the topic. */
+  questions: Question[],
   /** Not in the list if the question left the bank. */
   currentId: string,
-  level: LevelChoice,
-): QuestionSummary | undefined {
+): Question | undefined {
   const index = questions.findIndex(({ id }) => id === currentId);
-  const others = [
-    ...questions.slice(index + 1),
-    ...questions.slice(0, Math.max(index, 0)),
-  ];
-  return others.find((q) => level === "all" || q.level === level);
+  const next = questions[index + 1] ?? questions[0];
+  return next?.id === currentId ? undefined : next;
 }

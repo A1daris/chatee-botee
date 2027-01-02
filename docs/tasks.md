@@ -287,7 +287,7 @@ Each pull request goes live after its merge. Until task 6.8, the browser doesn't
 
 ### Level
 
-- [ ] **6.2 Remove the level choice (F13).** Only 8 of the 56 questions are for the level middle, and Architecture has none, so the choice changes almost nothing and takes a line on a phone. Remove it with its store and the package `zustand`, which nothing else uses. "Next question" goes through all questions of the topic. The level stays in the question bank and next to the question's number.
+- [x] **6.2 Remove the level choice (F13).** Only 8 of the 56 questions are for the level middle, and Architecture has none, so the choice changes almost nothing and takes a line on a phone. Remove it with its store and the package `zustand`, which nothing else uses. "Next question" goes through all questions of the topic. The level stays in the question bank and next to the question's number.
   - Done when: "Next question" goes through all questions of a topic in order, a browser with a saved level works the same way, `zustand` is gone from `package.json` and the README, and the practice page sends the browser nothing about the other questions except the link to the next one.
 
 ### Rules and data

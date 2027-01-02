@@ -135,7 +135,6 @@ A restored chat follows these rules:
 ### Next question and timer (release 4)
 
 - "Next question" goes through all questions of the topic, in the order of the question bank, and starts again after the last one. A topic always opens with its first question. The browser gets only the link to the next question.
-- Until task 6.2 is merged, the user can also choose a level, and "Next question" skips the other questions. The choice is in `localStorage`, in a store of the package Zustand.
 - The timer is only in the browser. The time isn't saved, so a restored chat with a reply has none.
 - The timer is for the first answer, not for the messages after it. It starts with the first typed character, stops at Send and stays visible. "Next question" resets it, and so does "Try again" until task 6.8. If the answer has to be sent again after an error, the timer continues when the user types.
 

@@ -37,13 +37,13 @@ Each task is one pull request, with checks in CI and a person who reviews and me
 
 ## Stack
 
-| Part         | Now                                                                        | Planned                                     |
-| ------------ | -------------------------------------------------------------------------- | ------------------------------------------- |
-| App          | Next.js, React, TypeScript, Tailwind CSS                                   |                                             |
-| AI           | Gemini through the AI SDK, Zod                                             |                                             |
-| Tests and CI | Vitest, React Testing Library, Playwright, GitHub Actions                  |                                             |
-| Data         | JSON question bank, Postgres on Neon with Drizzle, TanStack Query, Zustand | GraphQL                                     |
-| Hosting      | Vercel                                                                     | AWS S3 and CloudFront for the question bank |
+| Part         | Now                                                               | Planned                                     |
+| ------------ | ----------------------------------------------------------------- | ------------------------------------------- |
+| App          | Next.js, React, TypeScript, Tailwind CSS                          |                                             |
+| AI           | Gemini through the AI SDK, Zod                                    |                                             |
+| Tests and CI | Vitest, React Testing Library, Playwright, GitHub Actions         |                                             |
+| Data         | JSON question bank, Postgres on Neon with Drizzle, TanStack Query | GraphQL                                     |
+| Hosting      | Vercel                                                            | AWS S3 and CloudFront for the question bank |
 
 ## Run it locally
 

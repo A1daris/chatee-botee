@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { LevelSelect } from "@/components/level-select";
 import { NextQuestionLink } from "@/components/next-question-link";
 import { PracticeChat } from "@/components/practice-chat";
 import { ResetOnVisit } from "@/components/reset-on-visit";
+import { findNextQuestion } from "@/lib/next-question";
 import { questions } from "@/lib/questions";
 import { restoreChat } from "@/lib/restore-chat";
 import { topicSchema, type Topic } from "@/lib/schemas/question";
@@ -48,8 +48,7 @@ export default async function PracticePage({
   const currentId = saved?.session.questionId ?? question?.id ?? "";
   // Next.js can keep another practice page in the document.
   const headingId = `question-${currentId}`;
-  // The browser gets nothing else about the other questions.
-  const summaries = topicQuestions.map(({ id, level }) => ({ id, level }));
+  const next = findNextQuestion(topicQuestions, currentId);
 
   return (
     // The page itself scrolls, so the browser can handle the on-screen
@@ -81,15 +80,8 @@ export default async function PracticePage({
               </p>
             )
           }
-          nextLink={
-            <NextQuestionLink
-              topic={topic.data}
-              questions={summaries}
-              currentId={currentId}
-            />
-          }
+          nextLink={next && <NextQuestionLink question={next} />}
         >
-          <LevelSelect questions={summaries} currentId={currentId} />
           <section
             aria-labelledby={headingId}
             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
