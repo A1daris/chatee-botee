@@ -36,7 +36,18 @@ const firstScore = ({ correctness, clarity, fix }: Score) => ({
   correctness: sql`coalesce(${sessions.correctness}, ${correctness})`,
   clarity: sql`coalesce(${sessions.clarity}, ${clarity})`,
   fix: sql`coalesce(${sessions.fix}, ${fix})`,
+  // An older session can have a score without these.
+  firstCorrectness: sql`coalesce(${sessions.firstCorrectness}, ${sessions.correctness}, ${correctness})`,
+  firstClarity: sql`coalesce(${sessions.firstClarity}, ${sessions.clarity}, ${clarity})`,
 });
+
+const noScore = {
+  correctness: null,
+  clarity: null,
+  fix: null,
+  firstCorrectness: null,
+  firstClarity: null,
+};
 
 /** The database makes sure that the columns are all set or all null. */
 function toSavedScore({
@@ -182,7 +193,7 @@ export async function listSessions(
 /**
  * Saves a user message. If its id is already saved in the session, the new text
  * replaces the old one and the later messages are deleted. For a first answer,
- * the score is deleted too, because it belongs to the old text.
+ * all its ratings are deleted too, because they belong to the old text.
  */
 export async function saveUserMessage(
   visitorId: string,
@@ -249,7 +260,7 @@ export async function saveUserMessage(
         if (isFirstAnswer) {
           await tx
             .update(sessions)
-            .set({ correctness: null, clarity: null, fix: null })
+            .set(noScore)
             .where(
               and(
                 eq(sessions.id, sessionId),

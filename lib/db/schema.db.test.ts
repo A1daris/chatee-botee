@@ -32,6 +32,8 @@ test("a saved session can be read", async () => {
       correctness: null,
       clarity: null,
       fix: null,
+      firstCorrectness: null,
+      firstClarity: null,
       createdAt: expect.any(Date),
       updatedAt: expect.any(Date),
     },

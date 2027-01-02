@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { asc, eq, sql } from "drizzle-orm";
 import { afterEach, expect, test, vi } from "vitest";
 import { getDb, runTransaction } from "@/lib/db/client";
+import { readProgress } from "@/lib/db/progress";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
 import { createTestVisitor } from "@/lib/db/testing/visitors";
 import {
@@ -70,6 +71,27 @@ async function readScore(visitorId: string, sessionId: string) {
   const session = await findSession(visitorId, sessionId);
   if (session.status !== "found") throw new Error("No session");
   return session.score;
+}
+
+async function readFirstRatings(sessionId: string) {
+  const [session] = await getDb()
+    .select({
+      correctness: sessions.firstCorrectness,
+      clarity: sessions.firstClarity,
+    })
+    .from(sessions)
+    .where(eq(sessions.id, sessionId));
+  return session;
+}
+
+const noRatings = { correctness: null, clarity: null };
+
+/** As in a session from before release 6, which has no first ratings. */
+async function setOldScore(sessionId: string) {
+  await getDb()
+    .update(sessions)
+    .set({ ...score, firstCorrectness: null, firstClarity: null })
+    .where(eq(sessions.id, sessionId));
 }
 
 async function readOwner(sessionId: string) {
@@ -273,6 +295,42 @@ test("a session keeps its first saved score", async () => {
   expect(await readScore(visitorId, sessionId)).toEqual(score);
 });
 
+test("the first score is also saved as the first ratings", async () => {
+  const visitorId = createTestVisitor();
+  const ratings = { correctness: 4, clarity: 3 };
+  const withReply = await createSession(visitorId);
+  await saveReply(
+    visitorId,
+    withReply.first,
+    { id: "a1", text: "Reply" },
+    score,
+  );
+  expect(await readFirstRatings(withReply.sessionId)).toEqual(ratings);
+
+  const requested = await createSession(visitorId);
+  expect(await readFirstRatings(requested.sessionId)).toEqual(noRatings);
+  await saveScore(visitorId, requested.sessionId, score);
+  await saveScore(visitorId, requested.sessionId, otherScore);
+  expect(await readFirstRatings(requested.sessionId)).toEqual(ratings);
+});
+
+test("an older session keeps its score", async () => {
+  const visitorId = createTestVisitor();
+  const { sessionId } = await createSession(visitorId);
+  await setOldScore(sessionId);
+  const average = [{ topic: "javascript", average: 3.5, scoredSessions: 1 }];
+  expect(await readProgress(visitorId)).toEqual(average);
+  expect(await listSessions(visitorId)).toMatchObject([{ score }]);
+
+  // Another score for it changes nothing, also not its first ratings.
+  expect(await saveScore(visitorId, sessionId, otherScore)).toEqual(score);
+  expect(await readFirstRatings(sessionId)).toEqual({
+    correctness: 4,
+    clarity: 3,
+  });
+  expect(await readProgress(visitorId)).toEqual(average);
+});
+
 test("two scores at the same time give the same result", async () => {
   const visitorId = createTestVisitor();
   const { sessionId } = await createSession(visitorId);
@@ -310,6 +368,9 @@ test("a resent first answer gets a new score, a resent follow-up keeps it", asyn
     await save(visitorId, sessionId, "u1", "Better", false, true),
   );
   expect(await readScore(visitorId, sessionId)).toBeNull();
+  // Also if no new score follows, for example after a failed judgment.
+  expect(await readFirstRatings(sessionId)).toEqual(noRatings);
+  expect(await readProgress(visitorId)).toEqual([]);
   // The reply to the old answer ends only now, with its score.
   const late = { id: "a1", text: "Late" };
   expect(await saveReply(visitorId, first, late, score)).toBe(false);
@@ -317,6 +378,10 @@ test("a resent first answer gets a new score, a resent follow-up keeps it", asyn
 
   await saveReply(visitorId, resent, { id: "a3", text: "Good" }, otherScore);
   expect(await readScore(visitorId, sessionId)).toEqual(otherScore);
+  expect(await readFirstRatings(sessionId)).toEqual({
+    correctness: 1,
+    clarity: 1,
+  });
 });
 
 test("a resent message that can't be saved changes nothing, and logs no text", async () => {

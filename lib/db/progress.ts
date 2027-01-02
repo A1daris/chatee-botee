@@ -14,19 +14,24 @@ export interface TopicProgress {
 }
 
 /**
- * This visitor's average for each topic that has a score, in no fixed order. The
+ * This visitor's average for each topic that has a score, in no fixed order. It
+ * uses the ratings of the first answers, without the bot's help. The
  * rules are in "Progress page" in section 5 of docs/spec.md.
  */
 export async function readProgress(
   visitorId: string,
 ): Promise<TopicProgress[] | "unavailable"> {
+  // Sessions from before release 6 have only the last ratings, which are also
+  // the first ones. A sum with a null is null, so the two pairs never mix.
+  const firstSum = sql`(${sessions.firstCorrectness} + ${sessions.firstClarity})`;
+  const lastSum = sql`(${sessions.correctness} + ${sessions.clarity})`;
   try {
     const rows = await getDb()
       .select({
         topic: sessions.topic,
         // Postgres calculates with decimals here, so a half always rounds up.
         average:
-          sql`round(avg((${sessions.correctness} + ${sessions.clarity}) / 2.0), 1)`.mapWith(
+          sql`round(avg(coalesce(${firstSum}, ${lastSum}) / 2.0), 1)`.mapWith(
             Number,
           ),
         scoredSessions: count(),

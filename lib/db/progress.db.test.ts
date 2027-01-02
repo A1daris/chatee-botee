@@ -17,6 +17,7 @@ async function addSession(
   topic: string,
   ratings?: Ratings,
   age = "0 days",
+  firstRatings?: [correctness: number, clarity: number | null],
 ) {
   await getDb()
     .insert(sessions)
@@ -30,6 +31,11 @@ async function addSession(
         correctness: ratings[0],
         clarity: ratings[1],
         fix: "Add an example.",
+      }),
+      // Without them, the session is from before release 6.
+      ...(firstRatings && {
+        firstCorrectness: firstRatings[0],
+        firstClarity: firstRatings[1],
       }),
     });
 }
@@ -62,6 +68,30 @@ test("gives the averages from the example in the spec, for one visitor only", as
     { topic: "typescript", average: 1, scoredSessions: 1 },
   ]);
   expect(await readProgress(createTestVisitor())).toEqual([]);
+});
+
+test("a better score later in the chat doesn't change the average", async () => {
+  const visitorId = createTestVisitor();
+  const otherVisitorId = createTestVisitor();
+  await addSession(visitorId, "react", [5, 5], "0 days", [2, 3]);
+  await addSession(visitorId, "react", [4, 4]);
+  await addSession(otherVisitorId, "react", [4, 5], "0 days", [1, 1]);
+
+  // (2 + 3 + 4 + 4) / 4 = 3.25
+  expect(await readProgress(visitorId)).toEqual([
+    { topic: "react", average: 3.3, scoredSessions: 2 },
+  ]);
+  expect(await readProgress(otherVisitorId)).toEqual([
+    { topic: "react", average: 1, scoredSessions: 1 },
+  ]);
+});
+
+test("first ratings count only as a pair", async () => {
+  const visitorId = createTestVisitor();
+  await addSession(visitorId, "react", [4, 4], "0 days", [1, null]);
+  expect(await readProgress(visitorId)).toEqual([
+    { topic: "react", average: 4, scoredSessions: 1 },
+  ]);
 });
 
 test("leaves out expired sessions, sessions without a score and unknown topics", async () => {
