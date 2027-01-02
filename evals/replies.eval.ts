@@ -12,7 +12,9 @@ import {
 import { replyTalks, type ReplyTalk } from "@/evals/reply-talks";
 import { retryWhenBusy } from "@/evals/retry";
 import {
+  formatDurations,
   getQuestion,
+  measure,
   MIN_ACCEPTED_SHARE,
   model,
   PAUSE_MS,
@@ -69,7 +71,7 @@ async function play(talk: ReplyTalk) {
     });
     await wait(PAUSE_MS);
     const { output } = await retryWhenBusy(() =>
-      generateText({ ...options, ...request }),
+      measure("Reply", () => generateText({ ...options, ...request })),
     );
     const { reply, question: newQuestion } = output;
     const ownText = [reply, newQuestion].filter(Boolean).join("\n\n");
@@ -93,7 +95,9 @@ async function play(talk: ReplyTalk) {
   await wait(PAUSE_MS);
   messages.push({ role: "user", text: "Show me the answer." });
   const { text: answer } = await retryWhenBusy(() =>
-    generateText({ ...options, ...fullAnswerRequest(question, messages) }),
+    measure("Full answer", () =>
+      generateText({ ...options, ...fullAnswerRequest(question, messages) }),
+    ),
   );
   return { results, answer, correctness: await rate(question, answer) };
 }
@@ -108,7 +112,7 @@ test(`${model.modelId} doesn't give the answer away`, async () => {
   );
   publishReport(
     `${model.modelId}-replies`,
-    `${formatReplies(model.modelId, results)}\n#### Full answers\n\n${answers.join("\n\n")}\n\n`,
+    `${formatReplies(model.modelId, results)}\n#### Full answers\n\n${answers.join("\n\n")}\n\n#### Time\n\n${formatDurations()}\n`,
   );
 
   // A click on "Show the answer" ends the talk. Nobody gets the answer before it.

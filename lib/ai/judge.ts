@@ -51,6 +51,8 @@ export async function judgeMessage(
   model: LanguageModel,
   question: Question,
   { messages, mistakes = [] }: Talk,
+  /** For Stop, and for a time limit that also covers other calls. */
+  abortSignal?: AbortSignal,
 ): Promise<MessageJudgment> {
   const start = messages.findLastIndex(({ role }) => role === "assistant") + 1;
   const { output } = await generateText({
@@ -68,6 +70,7 @@ export async function judgeMessage(
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0,
     timeout: AI_TIMEOUT_MS,
+    abortSignal,
   });
   return {
     ...output,

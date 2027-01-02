@@ -14,6 +14,7 @@ import { useChatScroll } from "@/components/use-chat-scroll";
 import { getChatErrorText } from "@/lib/chat-error";
 import type { RestoredChat } from "@/lib/restore-chat";
 import { MAX_MESSAGES, sessionStatusSchema } from "@/lib/schemas/chat";
+import { guideSchema } from "@/lib/schemas/guide";
 import { scoreSchema } from "@/lib/schemas/score";
 import { isTouchScreen } from "@/lib/touch-screen";
 import { getMessageText, type ChatMessage } from "@/lib/ui-message";
@@ -75,7 +76,11 @@ export function PracticeChat({
     clearError,
   } = useChat<ChatMessage>({
     messages: savedChat?.messages,
-    dataPartSchemas: { score: scoreSchema, session: sessionStatusSchema },
+    dataPartSchemas: {
+      score: scoreSchema,
+      session: sessionStatusSchema,
+      guide: guideSchema,
+    },
     transport: new DefaultChatTransport({
       api: "/api/chat",
       prepareSendMessagesRequest: ({ messages, body }) => ({

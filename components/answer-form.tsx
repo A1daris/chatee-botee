@@ -1,6 +1,6 @@
 import { useId, type Ref } from "react";
 import { useIsHydrated } from "@/components/use-is-hydrated";
-import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/chat";
+import { MAX_MESSAGE_LENGTH } from "@/lib/schemas/limits";
 
 /** The text field with Send, or Stop while a reply is written. */
 export function AnswerForm({

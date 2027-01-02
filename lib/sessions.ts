@@ -1,8 +1,21 @@
 import "server-only";
-import { and, asc, desc, eq, gt, gte, lt, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  lt,
+  lte,
+  sql,
+} from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { getDb, runTransaction } from "@/lib/db/client";
 import { logDatabaseError } from "@/lib/db/errors";
 import { dailyRequests, messages, sessions } from "@/lib/db/schema";
+import { guideSchema, type Guide } from "@/lib/schemas/guide";
 import { topicSchema, type Question, type Topic } from "@/lib/schemas/question";
 import type { Score } from "@/lib/schemas/score";
 
@@ -17,9 +30,18 @@ interface NewMessage {
   text: string;
 }
 
+export interface NewReply extends NewMessage {
+  /** The bot's question at the end. */
+  question?: string;
+  /** The guide after this reply. Its ratings become those of the session. */
+  guide?: Guide;
+}
+
 /** A saved user message, with the place that is kept free for its reply. */
 export interface SavedMessage {
   sessionId: string;
+  /** True if the message was judged as the first answer. */
+  isFirstAnswer: boolean;
   position: number;
   replyPosition: number;
 }
@@ -39,6 +61,19 @@ const firstScore = ({ correctness, clarity, fix }: Score) => ({
   // An older session can have a score without these.
   firstCorrectness: sql`coalesce(${sessions.firstCorrectness}, ${sessions.correctness}, ${correctness})`,
   firstClarity: sql`coalesce(${sessions.firstClarity}, ${sessions.clarity}, ${clarity})`,
+});
+
+// The session keeps the last ratings of a talk. `fix` is from the old way, but the
+// three columns are only set together.
+const talkRatings = ({ correctness, clarity }: Guide) => ({
+  correctness,
+  clarity,
+  fix: "",
+});
+
+const firstRatings = ({ correctness, clarity }: Guide) => ({
+  firstCorrectness: sql`coalesce(${sessions.firstCorrectness}, ${correctness})`,
+  firstClarity: sql`coalesce(${sessions.firstClarity}, ${clarity})`,
 });
 
 const noScore = {
@@ -101,7 +136,10 @@ export interface SavedSession {
   topic: string;
   score: Score | null;
   /** In the order of the chat. */
-  messages: Pick<typeof messages.$inferSelect, "id" | "role" | "text">[];
+  messages: (Pick<typeof messages.$inferSelect, "id" | "role" | "text"> & {
+    question?: string;
+    guide?: Guide;
+  })[];
 }
 
 /**
@@ -121,7 +159,13 @@ export async function readSession(
           topic: sessions.topic,
           ...scoreColumns,
         },
-        message: { id: messages.id, role: messages.role, text: messages.text },
+        message: {
+          id: messages.id,
+          role: messages.role,
+          text: messages.text,
+          question: messages.question,
+          guide: messages.guide,
+        },
       })
       .from(sessions)
       .leftJoin(messages, eq(messages.sessionId, sessions.id))
@@ -139,7 +183,16 @@ export async function readSession(
       questionId: session.questionId,
       topic: session.topic,
       score: toSavedScore(session),
-      messages: rows.flatMap(({ message }) => message ?? []),
+      messages: rows.flatMap(({ message }) =>
+        message
+          ? {
+              ...message,
+              question: message.question ?? undefined,
+              // An older version of the app can have saved another shape.
+              guide: guideSchema.safeParse(message.guide).data,
+            }
+          : [],
+      ),
     };
   } catch (error) {
     logDatabaseError("readSession", error);
@@ -190,102 +243,32 @@ export async function listSessions(
   }
 }
 
+interface NewUserMessage {
+  sessionId: string;
+  question: Pick<Question, "id" | "topic">;
+  message: NewMessage;
+  /** Without it, a session that was deleted meanwhile doesn't come back. */
+  isNewSession: boolean;
+  /** True if the message gets the first score. */
+  isFirstAnswer: boolean;
+}
+
 /**
  * Saves a user message. If its id is already saved in the session, the new text
- * replaces the old one and the later messages are deleted. For a first answer,
- * all its ratings are deleted too, because they belong to the old text.
+ * replaces the old one and the later messages are deleted. The ratings that came
+ * from them go too: a first answer loses all, and a later message goes back to
+ * the ratings of the last reply that is left.
  */
 export async function saveUserMessage(
   visitorId: string,
-  {
-    sessionId,
-    question,
-    message,
-    isNewSession,
-    isFirstAnswer,
-  }: {
-    sessionId: string;
-    question: Pick<Question, "id" | "topic">;
-    message: NewMessage;
-    /** Without it, a session that was deleted meanwhile doesn't come back. */
-    isNewSession: boolean;
-    /** True if the message gets a score. */
-    isFirstAnswer: boolean;
-  },
+  newMessage: NewUserMessage,
 ): Promise<SavedMessage | "missing" | "unavailable"> {
   // First, because the id can be that of an expired session.
-  if (isNewSession) await deleteExpiredRows();
+  if (newMessage.isNewSession) await deleteExpiredRows();
   try {
-    return await runTransaction(async (tx) => {
-      if (isNewSession) {
-        await tx
-          .insert(sessions)
-          .values({
-            id: sessionId,
-            visitorId,
-            questionId: question.id,
-            topic: question.topic,
-          })
-          .onConflictDoNothing();
-      }
-      // Also locks the session, so its messages change one request at a time.
-      const [session] = await tx
-        .update(sessions)
-        .set({ updatedAt: sql`now()` })
-        .where(
-          and(
-            eq(sessions.id, sessionId),
-            eq(sessions.visitorId, visitorId),
-            gt(sessions.updatedAt, expiryTime),
-          ),
-        )
-        .returning({ id: sessions.id });
-      if (!session) return "missing";
-
-      const [resent] = await tx
-        .select({ position: messages.position })
-        .from(messages)
-        .where(
-          and(eq(messages.sessionId, sessionId), eq(messages.id, message.id)),
-        );
-      if (resent) {
-        await tx
-          .delete(messages)
-          .where(
-            and(
-              eq(messages.sessionId, sessionId),
-              gte(messages.position, resent.position),
-            ),
-          );
-        if (isFirstAnswer) {
-          await tx
-            .update(sessions)
-            .set(noScore)
-            .where(
-              and(
-                eq(sessions.id, sessionId),
-                eq(sessions.visitorId, visitorId),
-              ),
-            );
-        }
-      }
-
-      const [saved] = await tx
-        .insert(messages)
-        .values({ sessionId, id: message.id, role: "user", text: message.text })
-        .returning({ position: messages.position });
-      // After Stop, the next message can be saved before this reply. The reply
-      // still belongs before it, so take its position now.
-      const { rows } = await tx.execute<{ position: string }>(
-        sql`select nextval(pg_get_serial_sequence('messages', 'position')) as position`,
-      );
-      if (!saved || !rows[0]) throw new Error("The query returned no row");
-      return {
-        sessionId,
-        position: saved.position,
-        replyPosition: Number(rows[0].position),
-      };
-    });
+    return await runTransaction((tx) =>
+      insertUserMessage(tx, visitorId, newMessage),
+    );
   } catch (error) {
     logDatabaseError("saveUserMessage", error);
     return "unavailable";
@@ -293,60 +276,189 @@ export async function saveUserMessage(
 }
 
 /**
- * Saves the reply to a user message, and the score that came with it. Returns false if it isn't saved: the
- * database failed, or the session was deleted or the message sent again.
+ * Saves the reply to a user message, and the score or the ratings that came with
+ * it. Returns false if it isn't saved: the database failed, or the session was
+ * deleted or the message sent again.
  */
 export async function saveReply(
   visitorId: string,
-  { sessionId, position, replyPosition }: SavedMessage,
-  reply: NewMessage,
+  savedMessage: SavedMessage,
+  reply: NewReply,
   score?: Score,
 ): Promise<boolean> {
   try {
-    return await runTransaction(async (tx) => {
-      // Locks the session, so the message can't be replaced before the insert.
-      const [session] = await tx
-        .update(sessions)
-        .set({ updatedAt: sql`now()` })
-        .where(
-          and(eq(sessions.id, sessionId), eq(sessions.visitorId, visitorId)),
-        )
-        .returning({ id: sessions.id });
-      if (!session) return false;
-
-      // A message that was sent again has a new position.
-      const [answered] = await tx
-        .select({ id: messages.id })
-        .from(messages)
-        .where(
-          and(
-            eq(messages.sessionId, sessionId),
-            eq(messages.position, position),
-          ),
-        );
-      if (!answered) return false;
-
-      await tx.insert(messages).overridingSystemValue().values({
-        sessionId,
-        id: reply.id,
-        position: replyPosition,
-        role: "assistant",
-        text: reply.text,
-      });
-      if (score) {
-        await tx
-          .update(sessions)
-          .set(firstScore(score))
-          .where(
-            and(eq(sessions.id, sessionId), eq(sessions.visitorId, visitorId)),
-          );
-      }
-      return true;
-    });
+    return await runTransaction((tx) =>
+      insertReply(tx, visitorId, savedMessage, reply, score),
+    );
   } catch (error) {
     logDatabaseError("saveReply", error);
     return false;
   }
+}
+
+/**
+ * Saves a user message together with its reply, for "Show the answer". Without a
+ * reply, nothing is left in the session. Returns false if it isn't saved.
+ */
+export async function saveWithReply(
+  visitorId: string,
+  newMessage: Pick<NewUserMessage, "sessionId" | "question" | "message">,
+  reply: NewReply,
+): Promise<boolean> {
+  try {
+    return await runTransaction(async (tx) => {
+      const savedMessage = await insertUserMessage(tx, visitorId, {
+        ...newMessage,
+        isNewSession: false,
+        isFirstAnswer: false,
+      });
+      if (savedMessage === "missing") return false;
+      return insertReply(tx, visitorId, savedMessage, reply);
+    });
+  } catch (error) {
+    logDatabaseError("saveWithReply", error);
+    return false;
+  }
+}
+
+async function insertUserMessage(
+  tx: NodePgDatabase,
+  visitorId: string,
+  { sessionId, question, message, isNewSession, isFirstAnswer }: NewUserMessage,
+): Promise<SavedMessage | "missing"> {
+  if (isNewSession) {
+    await tx
+      .insert(sessions)
+      .values({
+        id: sessionId,
+        visitorId,
+        questionId: question.id,
+        topic: question.topic,
+      })
+      .onConflictDoNothing();
+  }
+  const isOwnSession = and(
+    eq(sessions.id, sessionId),
+    eq(sessions.visitorId, visitorId),
+  );
+  // Also locks the session, so its messages change one request at a time.
+  const [session] = await tx
+    .update(sessions)
+    .set({ updatedAt: sql`now()` })
+    .where(and(isOwnSession, gt(sessions.updatedAt, expiryTime)))
+    .returning({ id: sessions.id });
+  if (!session) return "missing";
+
+  const [resent] = await tx
+    .select({ position: messages.position })
+    .from(messages)
+    .where(and(eq(messages.sessionId, sessionId), eq(messages.id, message.id)));
+  if (resent) {
+    await tx
+      .delete(messages)
+      .where(
+        and(
+          eq(messages.sessionId, sessionId),
+          gte(messages.position, resent.position),
+        ),
+      );
+    const ratings = isFirstAnswer
+      ? noScore
+      : await readLastRatings(tx, sessionId);
+    if (ratings) await tx.update(sessions).set(ratings).where(isOwnSession);
+  }
+
+  const [saved] = await tx
+    .insert(messages)
+    .values({ sessionId, id: message.id, role: "user", text: message.text })
+    .returning({ position: messages.position });
+  // After Stop, the next message can be saved before this reply. The reply
+  // still belongs before it, so take its position now.
+  const { rows } = await tx.execute<{ position: string }>(
+    sql`select nextval(pg_get_serial_sequence('messages', 'position')) as position`,
+  );
+  if (!saved || !rows[0]) throw new Error("The query returned no row");
+  return {
+    sessionId,
+    isFirstAnswer,
+    position: saved.position,
+    replyPosition: Number(rows[0].position),
+  };
+}
+
+/** Undefined if no reply with a guide is left, as in a chat from the old way. */
+async function readLastRatings(tx: NodePgDatabase, sessionId: string) {
+  const [last] = await tx
+    .select({ guide: messages.guide })
+    .from(messages)
+    .where(and(eq(messages.sessionId, sessionId), isNotNull(messages.guide)))
+    .orderBy(desc(messages.position))
+    .limit(1);
+  const guide = guideSchema.safeParse(last?.guide).data;
+  return guide && talkRatings(guide);
+}
+
+async function insertReply(
+  tx: NodePgDatabase,
+  visitorId: string,
+  { sessionId, position, replyPosition, isFirstAnswer }: SavedMessage,
+  { id, text, question, guide }: NewReply,
+  score?: Score,
+): Promise<boolean> {
+  const isOwnSession = and(
+    eq(sessions.id, sessionId),
+    eq(sessions.visitorId, visitorId),
+  );
+  // Locks the session, so the message can't be replaced before the insert.
+  const [session] = await tx
+    .update(sessions)
+    .set({ updatedAt: sql`now()` })
+    .where(isOwnSession)
+    .returning({ id: sessions.id });
+  if (!session) return false;
+
+  // A message that was sent again has a new position.
+  const [answered] = await tx
+    .select({ id: messages.id })
+    .from(messages)
+    .where(
+      and(eq(messages.sessionId, sessionId), eq(messages.position, position)),
+    );
+  if (!answered) return false;
+
+  await tx.insert(messages).overridingSystemValue().values({
+    sessionId,
+    id,
+    position: replyPosition,
+    role: "assistant",
+    text,
+    question,
+    guide,
+  });
+  if (score)
+    await tx.update(sessions).set(firstScore(score)).where(isOwnSession);
+  if (guide) {
+    // After Stop, the reply to the next message can be saved before this one.
+    const [newerReply] = await tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.sessionId, sessionId),
+          eq(messages.role, "assistant"),
+          gt(messages.position, replyPosition),
+        ),
+      )
+      .limit(1);
+    const ratings = {
+      ...(newerReply ? {} : talkRatings(guide)),
+      ...(isFirstAnswer ? firstRatings(guide) : {}),
+    };
+    if (Object.keys(ratings).length > 0) {
+      await tx.update(sessions).set(ratings).where(isOwnSession);
+    }
+  }
+  return true;
 }
 
 /**

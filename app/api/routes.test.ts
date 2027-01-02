@@ -3,7 +3,11 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { POST as postChat } from "@/app/api/chat/route";
 import { POST as postScore } from "@/app/api/score/route";
-import { MAIN_TIMEOUT_MS, withBackup } from "@/lib/ai/backup";
+import {
+  GUIDED_MAIN_TIMEOUT_MS,
+  MAIN_TIMEOUT_MS,
+  withBackup,
+} from "@/lib/ai/backup";
 import { getModel } from "@/lib/ai/model";
 import { countRequest } from "@/lib/daily-limit";
 import { ensureVisitorId, renewVisitorId } from "@/lib/visitor";
@@ -392,4 +396,53 @@ test("a timeout after the stream starts keeps the text and sends AI_TIMEOUT", as
   await vi.advanceTimersByTimeAsync(25_000);
   expect(await body).toContain('"delta":"Good "');
   expect(await body).toContain('"errorText":"AI_TIMEOUT"');
+});
+
+test("one limit covers both calls of a guided message", async () => {
+  useFakeTimeout();
+  const judgment = {
+    kind: "answer",
+    coveredPoints: [1],
+    wrongStatements: [],
+    correctedMistakes: [],
+    clarity: 3,
+  };
+  // The judgment takes 20 seconds, and the reply never comes.
+  const model = new MockLanguageModelV4({
+    doGenerate: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20_000));
+      return {
+        content: [{ type: "text", text: JSON.stringify(judgment) }],
+        finishReason,
+        usage,
+        warnings: [],
+      };
+    },
+    doStream: ({ abortSignal }) =>
+      new Promise<never>((_resolve, reject) => {
+        abortSignal?.addEventListener("abort", () =>
+          reject(abortSignal.reason),
+        );
+      }),
+  });
+  vi.mocked(getModel).mockReturnValue(model as never);
+
+  const onDone = vi.fn();
+  const pending = postChat(
+    request({
+      questionId: "js-request-race-1",
+      messages: [message],
+      guided: true,
+    }),
+  ).finally(onDone);
+  await vi.advanceTimersByTimeAsync(24_999);
+  expect(model.doStreamCalls).toHaveLength(1);
+  expect(onDone).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  await expectError(await pending, 504, "AI_TIMEOUT");
+  // The first model gets less time than in the old way, because there are two calls.
+  expect(vi.mocked(getModel).mock.calls.map(([, ms]) => ms)).toEqual([
+    GUIDED_MAIN_TIMEOUT_MS,
+    GUIDED_MAIN_TIMEOUT_MS,
+  ]);
 });

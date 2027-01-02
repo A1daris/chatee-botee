@@ -16,6 +16,9 @@ export const RETRY_DELAY_MS = 500;
  */
 export const MAIN_TIMEOUT_MS = 12_000;
 
+/** The same for each of the two calls of a guided message. */
+export const GUIDED_MAIN_TIMEOUT_MS = 8_000;
+
 /**
  * Calls `main`. If the provider is busy, tries `main` once more and then asks
  * `backup`. A `main` that doesn't answer in time goes to `backup` at once. The
@@ -25,12 +28,14 @@ export function withBackup(
   main: Model,
   backup: Model,
   isReadable: IsReadable = (text) => text !== "",
+  mainTimeoutMs = MAIN_TIMEOUT_MS,
 ): Model {
   const middleware: LanguageModelMiddleware = {
     wrapGenerate: ({ params }) =>
       callWithBackup(
         (abortSignal) => main.doGenerate({ ...params, abortSignal }),
         () => backup.doGenerate(params),
+        mainTimeoutMs,
         params.abortSignal,
       ),
     // Covers only failures before the first readable text. After that, a second
@@ -43,6 +48,7 @@ export function withBackup(
             isReadable,
           ),
         () => backup.doStream(params),
+        mainTimeoutMs,
         params.abortSignal,
       ),
   };
@@ -52,10 +58,11 @@ export function withBackup(
 async function callWithBackup<T>(
   callMain: (signal: AbortSignal) => PromiseLike<T>,
   callBackup: () => PromiseLike<T>,
+  mainTimeoutMs: number,
   signal?: AbortSignal,
 ): Promise<T> {
   const limit = new AbortController();
-  const timer = setTimeout(() => limit.abort(), MAIN_TIMEOUT_MS);
+  const timer = setTimeout(() => limit.abort(), mainTimeoutMs);
   const mainSignal = signal
     ? AbortSignal.any([signal, limit.signal])
     : limit.signal;
@@ -65,7 +72,7 @@ async function callWithBackup<T>(
   } catch (error) {
     signal?.throwIfAborted();
     if (limit.signal.aborted) {
-      console.warn(`AI model is slow: no answer in ${MAIN_TIMEOUT_MS} ms`);
+      console.warn(`AI model is slow: no answer in ${mainTimeoutMs} ms`);
     } else if (isBusy(error)) {
       logBusy(error);
     } else {

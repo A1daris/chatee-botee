@@ -5,7 +5,7 @@ import { logDatabaseError } from "@/lib/db/errors";
 import { dailyRequests } from "@/lib/db/schema";
 
 // Chat and score requests together, from section 6 of docs/spec.md.
-const DAILY_LIMIT = 30;
+const DAILY_LIMIT = 60;
 
 /**
  * Counts a request of this visitor. Returns false when the limit is already
