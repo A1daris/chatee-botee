@@ -1,0 +1,49 @@
+import { z } from "zod";
+import { MAX_KEY_POINTS, ratingSchema } from "@/lib/schemas/score";
+
+export const MAX_MISTAKES = 3;
+export const MAX_MISTAKE_LENGTH = 200;
+
+const pointNumbersSchema = z
+  .array(z.int().min(1).max(MAX_KEY_POINTS))
+  .max(MAX_KEY_POINTS)
+  .refine((numbers) => new Set(numbers).size === numbers.length, {
+    error: "A key point is there twice",
+  });
+
+// The state of a talk after a reply, from section 6 of docs/spec.md. The browser
+// sends it back with the next message, so it has limits.
+export const guideSchema = z.object({
+  /** Key points that count, by their number in the question bank. */
+  covered: pointNumbersSchema,
+  /** Key points that the bot explained. They don't count. */
+  explained: pointNumbersSchema,
+  /** Mistakes that nobody has corrected yet, as short quotes. The oldest first. */
+  mistakes: z
+    .array(z.string().trim().min(1).max(MAX_MISTAKE_LENGTH))
+    .max(MAX_MISTAKES),
+  /** How much help the open question gives. */
+  step: z.literal([1, 2, 3]),
+  correctness: ratingSchema,
+  clarity: ratingSchema,
+  /** True if the bot has nothing more to ask about. */
+  isFinished: z.boolean(),
+  isAnswerShown: z.boolean(),
+});
+
+export type Guide = z.infer<typeof guideSchema>;
+
+// What the AI model says about one message of a talk. `lib/guide.ts` decides what
+// follows from it.
+export const messageJudgmentSchema = z.object({
+  /** "stuck" is for "I don't know", "question" for a question to the bot. */
+  kind: z.enum(["answer", "stuck", "question", "other"]),
+  /** Numbers from the list of key points in the prompt. */
+  coveredPoints: z.array(z.int().min(1).max(MAX_KEY_POINTS)),
+  wrongStatements: z.array(z.string()),
+  /** Numbers from the list of open mistakes in the prompt, from 1. */
+  correctedMistakes: z.array(z.int().min(1).max(MAX_MISTAKES)),
+  clarity: ratingSchema,
+});
+
+export type MessageJudgment = z.infer<typeof messageJudgmentSchema>;
