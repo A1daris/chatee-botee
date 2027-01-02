@@ -12,9 +12,14 @@ export type ChatMessage = UIMessage<
   { score: Score; session: SessionStatus; guide: Guide }
 >;
 
-/** All texts of a message. The question of a guided reply is a paragraph. */
+/** All texts of a message. The question of a guided reply is the last paragraph. */
 export function getMessageText(message: Pick<ChatMessage, "parts">) {
   return getTexts(message).join("\n\n");
+}
+
+/** The text without the question, which the score card shows. */
+export function getReplyText(message: Pick<ChatMessage, "parts">) {
+  return getTexts(message)[0];
 }
 
 /** The bot's question at the end of a guided reply. */
@@ -30,4 +35,13 @@ function getTexts({ parts }: Pick<ChatMessage, "parts">) {
 
 export function getMessageScore({ parts }: ChatMessage) {
   return parts.find((part) => part.type === "data-score")?.data;
+}
+
+/** The guide after a guided reply. */
+export function getMessageGuide({ parts }: ChatMessage) {
+  return parts.find((part) => part.type === "data-guide")?.data;
+}
+
+export function hasText(message: ChatMessage) {
+  return getMessageText(message).trim() !== "";
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { NextQuestionLink } from "@/components/next-question-link";
 import { PracticeChat } from "@/components/practice-chat";
 import { ResetOnVisit } from "@/components/reset-on-visit";
 import { findNextQuestion } from "@/lib/next-question";
@@ -80,7 +79,7 @@ export default async function PracticePage({
               </p>
             )
           }
-          nextLink={next && <NextQuestionLink question={next} />}
+          nextQuestion={next && { id: next.id, topic: next.topic }}
         >
           <section
             aria-labelledby={headingId}

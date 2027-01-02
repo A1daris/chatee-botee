@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { FAKE_REPLY } from "@/lib/ai/fake-model";
 
 test("the time stops at Send and fits the bar of a phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
@@ -14,7 +14,7 @@ test("the time stops at Send and fits the bar of a phone", async ({ page }) => {
   await page.clock.fastForward("12:34");
   await expect(timer).toHaveText(/^12:3\d$/);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
   const time = await timer.textContent();
 
   // The bar has the most buttons at the end of the chat.

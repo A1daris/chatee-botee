@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
+import { FAKE_REPLY, getFakeQuestion } from "@/lib/ai/fake-model";
 import { apiErrors } from "@/lib/api-error";
 
 const ANSWER = "My test answer";
@@ -10,21 +10,30 @@ async function sendAnswer(page: Page) {
   await page.getByRole("button", { name: "Send" }).click();
 }
 
-test("Stop ends the feedback and keeps the partial text", async ({ page }) => {
+test("Stop ends the reply, keeps the partial text, and the talk goes on", async ({
+  page,
+}) => {
   await sendAnswer(page);
-  const partialFeedback = page.getByText("The main idea is correct.");
-  await expect(partialFeedback).toBeVisible();
+  const partialReply = page.getByText("Good, that is one more point.");
+  await expect(partialReply).toBeVisible();
 
   await page.getByRole("button", { name: "Stop" }).click();
 
-  // The button works only after the feedback ends, so no more text can arrive.
-  const scoreCard = page.getByRole("region", { name: "Score" });
+  // The button works only after the reply ends, so no more text can arrive.
+  const card = page.getByRole("region", { name: "Score" });
   await expect(
-    scoreCard.getByRole("button", { name: "Try again" }),
+    card.getByRole("button", { name: "Show the answer" }),
   ).toBeEnabled();
-  await expect(scoreCard).toContainText(FAKE_SCORE.fix);
-  await expect(partialFeedback).toBeVisible();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
+  await expect(card).toContainText("2 out of 5");
+  await expect(partialReply).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeHidden();
+  // The question comes after the text.
+  await expect(card).not.toContainText("?");
+
+  await page.getByRole("textbox").fill("My second answer");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(card).toContainText("3 out of 5");
+  await expect(card).toContainText(getFakeQuestion(1));
 });
 
 test("a provider error shows a message and keeps the answer", async ({
@@ -63,5 +72,5 @@ test("the daily limit shows its message", async ({ page }) => {
   await expect(
     page.getByRole("alert").filter({ hasText: message }),
   ).toBeVisible();
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeHidden();
+  await expect(page.getByText(FAKE_REPLY)).toBeHidden();
 });

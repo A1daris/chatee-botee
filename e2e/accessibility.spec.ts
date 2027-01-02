@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { FAKE_REPLY } from "@/lib/ai/fake-model";
 import { apiErrors } from "@/lib/api-error";
 import { expectNoViolations, viewports } from "./testing/accessibility";
 
@@ -126,8 +126,8 @@ for (const [name, viewport] of viewports) {
       await expect(page.getByRole("region", { name: "Score" })).toContainText(
         "out of 5",
       );
-      // The score comes first, so wait for the end of the feedback too.
-      await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+      // The score comes first, so wait for the end of the reply too.
+      await expect(page.getByText(FAKE_REPLY)).toBeVisible();
       await expectNoViolations(page);
     });
 
@@ -140,24 +140,19 @@ for (const [name, viewport] of viewports) {
       await expectNoViolations(page);
     });
 
-    test("score error", async ({ page }) => {
-      // The app requests a score only if the feedback came without one.
-      const chunks = [
-        { type: "text-start", id: "1" },
-        { type: "text-delta", id: "1", delta: "Feedback without a score" },
-        { type: "text-end", id: "1" },
-      ];
-      await page.route("/api/chat", (route) =>
-        route.fulfill({
-          contentType: "text/event-stream",
-          body: chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join(""),
-        }),
-      );
-      const message = await failRequests(page, "/api/score");
+    test("finished talk", async ({ page }) => {
       await sendAnswer(page);
-      await expect(page.getByRole("region", { name: "Score" })).toContainText(
-        message,
-      );
+      const card = page.getByRole("region", { name: "Score" });
+      for (const correctness of [2, 3]) {
+        await expect(card).toContainText(`${correctness} out of 5`);
+        await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
+        await page.getByRole("textbox").fill("One more answer");
+        await page.getByRole("button", { name: "Send" }).click();
+      }
+      await expect(
+        card.getByRole("link", { name: "Next question" }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Stop" })).toBeHidden();
       await expectNoViolations(page);
     });
   });

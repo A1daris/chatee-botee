@@ -26,9 +26,5 @@ export function useAnswerTimer() {
     setTime({ elapsed: time.elapsed + Date.now() - time.startedAt });
   }
 
-  function resetTimer() {
-    setTime(undefined);
-  }
-
-  return { time, startTimer, stopTimer, resetTimer };
+  return { time, startTimer, stopTimer };
 }

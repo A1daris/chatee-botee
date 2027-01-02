@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { FAKE_FEEDBACK } from "@/lib/ai/fake-model";
+import { FAKE_REPLY } from "@/lib/ai/fake-model";
 import type { SessionListItem } from "@/lib/schemas/session";
 
 // Next.js hides a page when the user leaves it, and Back shows it again.
@@ -8,7 +8,7 @@ const getField = (page: Page) =>
   page.getByRole("textbox", { name: /^Your (answer|message)$/ });
 // Chats that Next.js keeps hidden don't count.
 const getFeedback = (page: Page) =>
-  page.getByText(FAKE_FEEDBACK).filter({ visible: true });
+  page.getByText(FAKE_REPLY).filter({ visible: true });
 
 async function goHome(page: Page) {
   await page.getByRole("link", { name: "ChateeBotee" }).click();
@@ -60,7 +60,7 @@ test("leaving stops the reply, and after Back the chat still works", async ({
   await page.goto("/");
   await page.getByRole("link", { name: "JavaScript" }).click();
   await sendAnswer(page);
-  const firstWord = FAKE_FEEDBACK.split(" ")[0]!;
+  const firstWord = FAKE_REPLY.split(" ")[0]!;
   await expect(
     page.getByRole("listitem").filter({ hasText: firstWord }),
   ).toBeVisible();

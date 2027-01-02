@@ -1,94 +1,70 @@
-import { useId, type Ref } from "react";
-import { ScoreResult } from "@/components/score-result";
-import type { Score } from "@/lib/schemas/score";
+import { useId, type FocusEventHandler, type Ref } from "react";
+import { NextQuestionLink } from "@/components/next-question-link";
+import { Ratings } from "@/components/ratings";
+import type { Question } from "@/lib/schemas/question";
+import { SHOW_ANSWER_LABEL } from "@/lib/show-answer";
+import type { ScoreCardState } from "@/lib/talk";
 
-export type ScoreState =
-  | { status: "loading" }
-  | { status: "error"; message: string; canRetry: boolean }
-  | { status: "done"; score: Score };
-
+/** The one card of a chat, under the bot's last reply. */
 export function ScoreCard({
   ref,
-  state,
-  previousScore,
+  state: { ratings, question, isFinished, isAnswerShown },
+  nextQuestion,
   isBusy,
-  onRetry,
-  onTryAgain,
+  onShowAnswer,
+  onFocus,
+  onBlur,
 }: {
   ref: Ref<HTMLElement>;
-  state: ScoreState;
-  /** The score of the previous attempt at the same question. */
-  previousScore?: Score;
-  /** True while a reply is written, so a new attempt has to wait. */
+  state: ScoreCardState;
+  nextQuestion?: Pick<Question, "id" | "topic">;
+  /** True while a reply is written. */
   isBusy: boolean;
-  /** Asks for the same score again after an error. */
-  onRetry: () => void;
-  /** Starts a new attempt. Undefined if the question can't be answered again. */
-  onTryAgain?: () => void;
+  /** Undefined if the question is no longer in the bank. */
+  onShowAnswer?: () => void;
+  onFocus?: FocusEventHandler;
+  onBlur?: FocusEventHandler;
 }) {
   const headingId = useId();
+  const canShowAnswer = onShowAnswer && !isAnswerShown;
+  const nextLink = isFinished && nextQuestion;
   return (
     <section
       ref={ref}
       aria-labelledby={headingId}
-      // Lets the "Score" and "Retry" buttons move the focus here.
+      // Lets the "Score" button move the focus here.
       tabIndex={-1}
+      onFocus={onFocus}
+      onBlur={onBlur}
       // The scroll margin keeps the card clear of the sticky topic bar.
       className="mt-4 scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
     >
       <h3 id={headingId} className="font-semibold">
         Score
       </h3>
-      {state.status === "loading" && <Loading />}
-      {state.status === "error" && (
-        <>
-          <p className="mt-2 text-red-800">{state.message}</p>
-          {state.canRetry && (
-            <button
-              type="button"
-              className="mt-3 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100"
-              onClick={onRetry}
-            >
-              Retry
-            </button>
-          )}
-        </>
+      <dl className="mt-3 grid gap-4 sm:grid-cols-2">
+        <Ratings {...ratings} />
+      </dl>
+      {question && (
+        <p className="mt-4 leading-relaxed font-medium wrap-anywhere">
+          {question}
+        </p>
       )}
-      {state.status === "done" && (
-        <>
-          <ScoreResult score={state.score} />
-          {previousScore && (
-            <p className="mt-4 text-sm text-slate-600">
-              Your last try: correctness {previousScore.correctness}, clarity{" "}
-              {previousScore.clarity}.
-            </p>
-          )}
-          {onTryAgain && (
+      {(nextLink || canShowAnswer) && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {nextLink && <NextQuestionLink question={nextLink} isMainAction />}
+          {canShowAnswer && (
             <button
               type="button"
-              className="mt-4 rounded-full border border-slate-300 px-5 py-2 text-sm font-medium transition-colors hover:bg-slate-100 disabled:bg-slate-200 disabled:text-slate-600"
+              className="rounded-full py-2 text-sm font-medium text-indigo-700 underline underline-offset-4 transition-colors hover:text-indigo-900 disabled:text-slate-600 disabled:no-underline"
               disabled={isBusy}
-              onClick={onTryAgain}
+              onClick={onShowAnswer}
             >
-              Try again
+              {SHOW_ANSWER_LABEL}
             </button>
           )}
-        </>
+        </div>
       )}
     </section>
-  );
-}
-
-// About as tall as the result, so the page moves little when the score arrives.
-function Loading() {
-  return (
-    <div className="mt-3 animate-pulse motion-reduce:animate-none">
-      <p className="text-sm text-slate-600">Scoring your answer…</p>
-      <div aria-hidden="true" className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div className="h-12 rounded-xl bg-slate-100" />
-        <div className="h-12 rounded-xl bg-slate-100" />
-        <div className="h-20 rounded-xl bg-slate-100 sm:col-span-2 sm:h-14" />
-      </div>
-    </div>
   );
 }

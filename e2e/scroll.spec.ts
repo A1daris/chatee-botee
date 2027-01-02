@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { FAKE_FEEDBACK, FAKE_SCORE } from "@/lib/ai/fake-model";
+import { FAKE_REPLY, getFakeQuestion } from "@/lib/ai/fake-model";
 
 // Taller than the screen, so the page has to scroll.
 const LONG_ANSWER = "One more line of my answer.\n".repeat(30);
@@ -15,7 +15,7 @@ async function sendLongAnswer(page: Page) {
 function getScore(page: Page) {
   return page
     .getByRole("region", { name: "Score" })
-    .getByText(FAKE_SCORE.fix, { exact: true });
+    .getByText(getFakeQuestion(0), { exact: true });
 }
 
 /** How far the page is from its end, in pixels. */
@@ -35,14 +35,14 @@ async function scrollToStart(page: Page) {
 test("the chat follows new text to its end", async ({ page }) => {
   await sendLongAnswer(page);
 
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
   await expect(getScore(page)).toBeInViewport();
   expect(await distanceToEnd(page)).toBeLessThan(10);
 });
 
 test("the chat stays in place after the user scrolls up", async ({ page }) => {
   await sendLongAnswer(page);
-  await expect(page.getByText("The main idea is correct.")).toBeVisible();
+  await expect(page.getByText("Good, that is one more point.")).toBeVisible();
 
   await page.mouse.move(195, 300);
   await page.mouse.wheel(0, -300);
@@ -50,7 +50,7 @@ test("the chat stays in place after the user scrolls up", async ({ page }) => {
   const scrollY = await page.evaluate(() => window.scrollY);
 
   // The rest of the feedback and the score still arrive.
-  await expect(page.getByText(FAKE_FEEDBACK)).toBeVisible();
+  await expect(page.getByText(FAKE_REPLY)).toBeVisible();
   await expect(getScore(page)).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
 });
