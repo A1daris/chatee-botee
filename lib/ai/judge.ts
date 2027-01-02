@@ -8,7 +8,7 @@ import {
   type TalkMessage,
 } from "@/lib/ai/prompts";
 import {
-  messageVerdictSchema,
+  writtenJudgmentSchema,
   type MessageJudgment,
 } from "@/lib/schemas/guide";
 import type { Question } from "@/lib/schemas/question";
@@ -64,7 +64,7 @@ export async function judgeMessage(
         .map(({ text }) => text)
         .join("\n\n"),
     }),
-    output: Output.object({ schema: messageVerdictSchema }),
+    output: Output.object({ schema: writtenJudgmentSchema }),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0,
     timeout: AI_TIMEOUT_MS,

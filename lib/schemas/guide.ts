@@ -49,7 +49,7 @@ export type MessageJudgment = z.infer<typeof messageJudgmentSchema>;
 
 // The same, as the AI model writes it. Models list a mistake again when the user
 // repeats it, so each statement says if it is new. `judgeMessage` drops the others.
-export const messageVerdictSchema = messageJudgmentSchema.extend({
+export const writtenJudgmentSchema = messageJudgmentSchema.extend({
   wrongStatements: z.array(
     z.object({
       quote: z.string(),
