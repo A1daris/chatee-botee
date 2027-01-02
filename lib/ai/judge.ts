@@ -8,7 +8,7 @@ import {
   type TalkMessage,
 } from "@/lib/ai/prompts";
 import {
-  messageJudgmentSchema,
+  messageVerdictSchema,
   type MessageJudgment,
 } from "@/lib/schemas/guide";
 import type { Question } from "@/lib/schemas/question";
@@ -64,10 +64,16 @@ export async function judgeMessage(
         .map(({ text }) => text)
         .join("\n\n"),
     }),
-    output: Output.object({ schema: messageJudgmentSchema }),
+    output: Output.object({ schema: messageVerdictSchema }),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     maxRetries: 0,
     timeout: AI_TIMEOUT_MS,
   });
-  return output;
+  return {
+    ...output,
+    wrongStatements: output.wrongStatements
+      // A number without an open mistake can't be a repetition.
+      .filter(({ repeats }) => repeats === 0 || repeats > mistakes.length)
+      .map(({ quote }) => quote),
+  };
 }
