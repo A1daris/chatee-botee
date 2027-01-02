@@ -3,6 +3,7 @@ import { MAX_KEY_POINTS, ratingSchema } from "@/lib/schemas/score";
 
 export const MAX_MISTAKES = 3;
 export const MAX_MISTAKE_LENGTH = 200;
+export const MAX_QUESTION_LENGTH = 200;
 
 const pointNumbersSchema = z
   .array(z.int().min(1).max(MAX_KEY_POINTS))
@@ -58,3 +59,19 @@ export const writtenJudgmentSchema = messageJudgmentSchema.extend({
     }),
   ),
 });
+
+// What the AI model writes in a talk. The question is apart, for the score card.
+export const replySchema = z.object({ reply: z.string().trim().min(1) });
+
+// The model writes the fields in this order, so it first names what it must not say.
+export const replyWithQuestionSchema = z.object({
+  /** Words that would give the answer away. The user never sees them. */
+  avoid: z.array(z.string()),
+  ...replySchema.shape,
+  question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH),
+});
+
+export type GuidedReply = z.infer<typeof replySchema> & {
+  /** Left out when the app repeats the last question, or the talk is finished. */
+  question?: string;
+};

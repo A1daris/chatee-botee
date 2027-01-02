@@ -8,8 +8,8 @@ import { rateCorrectness } from "@/lib/score";
 
 // The rules of the talk, from "Guided chat" in section 5 of docs/spec.md.
 
-// From this correctness on, the bot stops asking.
-const GOOD_CORRECTNESS = 4;
+/** From this correctness on, the bot stops asking. */
+export const GOOD_CORRECTNESS = 4;
 const LAST_STEP = 3;
 
 /** What the bot can ask about or explain. */

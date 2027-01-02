@@ -20,6 +20,10 @@ on:
         description: Which model to check
         type: choice
         options: [main, backup]
+      eval:
+        description: Which eval to run
+        type: choice
+        options: [all, scoring, judging, replies]
 
 permissions:
   contents: read
@@ -32,10 +36,12 @@ jobs:
   eval:
     name: Scoring eval
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       EVAL_MODEL: ${{ inputs.model || 'main' }}
+      # A part of the file name. Without it, all evals run.
+      EVAL_FILE: ${{ inputs.eval != 'all' && inputs.eval || '' }}
     steps:
       # Pull requests from forks get no secrets.
       - name: Skip without a key
@@ -50,5 +56,5 @@ jobs:
           cache: npm
       - run: npm ci
         if: env.GEMINI_API_KEY != ''
-      - run: npm run eval
+      - run: npm run eval -- $EVAL_FILE
         if: env.GEMINI_API_KEY != ''

@@ -144,16 +144,12 @@ export function messagePrompt({
   mistakes: string[];
   message: string;
 }) {
-  const chatLines = chat.map(
-    ({ role, text }) =>
-      `${role === "user" ? "User" : "Interviewer (you)"}: ${escapeTags(text)}`,
-  );
   // As JSON, so a quote from the browser stays one line in quotes.
   const mistakeLines = mistakes.map(
     (quote, index) => `${index + 1}. ${JSON.stringify(escapeTags(quote))}`,
   );
   return [
-    chat.length > 0 && `<chat>\n${chatLines.join("\n\n")}\n</chat>`,
+    chat.length > 0 && chatPrompt(chat),
     mistakes.length > 0 &&
       `<open_mistakes>\nQuotes from the user, by number:\n${mistakeLines.join("\n")}\n</open_mistakes>`,
     `<message>\n${escapeTags(message)}\n</message>`,
@@ -163,25 +159,39 @@ export function messagePrompt({
     .join("\n\n");
 }
 
+/** The messages of a talk in one pair of tags. */
+export function chatPrompt(messages: TalkMessage[]) {
+  const lines = messages.map(
+    ({ role, text }) =>
+      `${role === "user" ? "User" : "Interviewer (you)"}: ${escapeTags(text)}`,
+  );
+  return `<chat>\n${lines.join("\n\n")}\n</chat>`;
+}
+
 /**
  * Keeps a text from closing its tag and going on as another part of the prompt.
  * Other tags stay, because an answer can have JSX.
  */
-function escapeTags(text: string) {
+export function escapeTags(text: string) {
   return text.replace(
     /<(?=\s*\/?\s*(?:chat|open_mistakes|message)\b)/gi,
     "&lt;",
   );
 }
 
-function interviewContext({ text, code, level, keyPoints }: Question) {
+/** With all key points. A guided reply gets only `questionContext`. */
+export function interviewContext(question: Question) {
+  return `${questionContext(question)}
+
+Key points of a good answer, for you only. Use them to judge the answer, but never show or mention this list or its numbers:
+${question.keyPoints.map((point, index) => `${index + 1}. ${point}`).join("\n")}`;
+}
+
+export function questionContext({ text, code, level }: Question) {
   const question = code ? `${text}\n\nCode:\n${code}` : text;
 
   return `You are a friendly senior interviewer. You help a ${level} frontend developer practice for an interview. Be direct and specific. Don't give empty praise.
 
 The interview question:
-${question}
-
-Key points of a good answer, for you only. Use them to judge the answer, but never show or mention this list or its numbers:
-${keyPoints.map((point, index) => `${index + 1}. ${point}`).join("\n")}`;
+${question}`;
 }

@@ -16,7 +16,7 @@ export default defineConfig({
   },
   test: {
     include: ["evals/**/*.eval.ts"],
-    testTimeout: 15 * 60_000,
+    testTimeout: 30 * 60_000,
     // All the evals share one free quota, so they run one after another.
     fileParallelism: false,
   },

@@ -20,6 +20,8 @@ export async function retryWhenBusy<T>(call: () => Promise<T>): Promise<T> {
 
 function getBusyReason(error: unknown) {
   if (APICallError.isInstance(error) && error.isRetryable) {
+    // The quota of the day comes back tomorrow, so waiting doesn't help.
+    if (error.responseBody?.includes("requests per day")) return;
     return `status ${error.statusCode}`;
   }
   if (error instanceof Error && error.name === "TimeoutError") return "timeout";
