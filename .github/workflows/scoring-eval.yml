@@ -1,6 +1,6 @@
 name: Scoring eval
 
-# Scores the saved answers in evals/cases.ts with the real AI. It uses the free
+# Checks the scores and judgments of the cases in evals/ with the real AI. It uses the free
 # quota, so it runs only when a pull request changes the scoring, or by hand.
 on:
   pull_request:
@@ -8,7 +8,9 @@ on:
       - data/questions.json
       - evals/**
       - lib/ai/**
+      - lib/guide.ts
       - lib/score.ts
+      - lib/schemas/guide.ts
       - lib/schemas/score.ts
       - .github/workflows/scoring-eval.yml
   workflow_dispatch:
@@ -29,7 +31,7 @@ jobs:
   eval:
     name: Scoring eval
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       EVAL_MODEL: ${{ inputs.model || 'main' }}
