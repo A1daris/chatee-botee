@@ -33,8 +33,7 @@ export const guideSchema = z.object({
 
 export type Guide = z.infer<typeof guideSchema>;
 
-// What the AI model says about one message of a talk. `lib/guide.ts` decides what
-// follows from it.
+// What is in one message of a talk. `lib/guide.ts` decides what follows from it.
 export const messageJudgmentSchema = z.object({
   /** "stuck" is for "I don't know", "question" for a question to the bot. */
   kind: z.enum(["answer", "stuck", "question", "other"]),
@@ -47,3 +46,15 @@ export const messageJudgmentSchema = z.object({
 });
 
 export type MessageJudgment = z.infer<typeof messageJudgmentSchema>;
+
+// The same, as the AI model writes it. Models list a mistake again when the user
+// repeats it, so each statement says if it is new. `judgeMessage` drops the others.
+export const writtenJudgmentSchema = messageJudgmentSchema.extend({
+  wrongStatements: z.array(
+    z.object({
+      quote: z.string(),
+      /** The number of the open mistake that it repeats, or 0. */
+      repeats: z.int().min(0).max(MAX_MISTAKES),
+    }),
+  ),
+});
